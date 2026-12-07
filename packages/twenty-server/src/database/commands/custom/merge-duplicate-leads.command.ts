@@ -42,6 +42,10 @@ const parsePositiveInteger = (value: string, flag: string): number => {
   return parsed;
 };
 
+// Record events are handled after the merge returns; closing Redis before
+// they finish drops the webhook for the last merges.
+const EVENT_SETTLE_DELAY_MS = 10_000;
+
 const sleep = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -174,6 +178,10 @@ export class MergeDuplicateLeadsCommand extends ProvisionedWorkspaceCommandRunne
       if (isEndOfBatch && index < merges.length - 1) {
         await sleep(delayMs);
       }
+    }
+
+    if (merges.length > 0) {
+      await sleep(EVENT_SETTLE_DELAY_MS);
     }
   }
 

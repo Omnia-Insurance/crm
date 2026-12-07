@@ -58,10 +58,23 @@ const setup = async () => {
 };
 
 describe('MergeDuplicateLeadsCommand', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  const runToCompletion = async (runPromise: Promise<void>) => {
+    await jest.runAllTimersAsync();
+    await runPromise;
+  };
+
   it('merges nothing on a dry run', async () => {
     const { run, mergeLeadsInto } = await setup();
 
-    await run({ dryRun: true });
+    await runToCompletion(run({ dryRun: true }));
 
     expect(mergeLeadsInto).not.toHaveBeenCalled();
   });
@@ -69,7 +82,7 @@ describe('MergeDuplicateLeadsCommand', () => {
   it('keeps the oldest lead on each number', async () => {
     const { run, mergeLeadsInto } = await setup();
 
-    await run({ delayMs: 1 });
+    await runToCompletion(run({ delayMs: 1 }));
 
     expect(mergeLeadsInto).toHaveBeenCalledTimes(2);
     expect(mergeLeadsInto).toHaveBeenCalledWith(
@@ -89,7 +102,7 @@ describe('MergeDuplicateLeadsCommand', () => {
   it('stops after the limit, oldest numbers first', async () => {
     const { run, mergeLeadsInto } = await setup();
 
-    await run({ limit: 1 });
+    await runToCompletion(run({ limit: 1 }));
 
     expect(mergeLeadsInto).toHaveBeenCalledTimes(1);
     expect(mergeLeadsInto).toHaveBeenCalledWith(
