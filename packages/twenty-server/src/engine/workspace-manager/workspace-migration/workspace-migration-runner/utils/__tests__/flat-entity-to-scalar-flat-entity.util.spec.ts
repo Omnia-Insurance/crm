@@ -47,7 +47,6 @@ describe('flatEntityToScalarFlatEntity', () => {
       flatEntity,
     });
 
-    // OMNIA-CUSTOM: fieldMetadata carries requiredCondition (contract C5)
     expect(result).toMatchInlineSnapshot(`
 {
   "applicationId": "application-id",
@@ -74,7 +73,6 @@ describe('flatEntityToScalarFlatEntity', () => {
   "overrides": null,
   "relationTargetFieldMetadataId": "relation-target-field-id",
   "relationTargetObjectMetadataId": "relation-target-object-id",
-  "requiredCondition": null,
   "settings": null,
   "type": "TEXT",
   "universalIdentifier": "universal-identifier",

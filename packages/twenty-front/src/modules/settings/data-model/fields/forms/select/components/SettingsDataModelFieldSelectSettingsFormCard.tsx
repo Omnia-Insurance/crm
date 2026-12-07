@@ -1,10 +1,7 @@
 import { useFormContext } from 'react-hook-form';
 import { type z } from 'zod';
 
-import { SettingsCardSeparator } from '@/settings/components/SettingsCardSeparator';
 import { SettingsDataModelPreviewFormCard } from '@/settings/data-model/components/SettingsDataModelPreviewFormCard';
-// OMNIA-CUSTOM: soft Required rule (contract C5)
-import { SettingsDataModelFieldRequiredForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm';
 import {
   type settingsDataModelFieldMultiSelectFormSchema,
   SettingsDataModelFieldSelectForm,
@@ -52,20 +49,11 @@ export const SettingsDataModelFieldSelectSettingsFormCard = ({
         />
       }
       form={
-        <>
-          <SettingsDataModelFieldSelectForm
-            fieldType={fieldType}
-            existingFieldMetadataId={existingFieldMetadataId}
-            disabled={disabled}
-          />
-          {/* OMNIA-CUSTOM: soft Required rule (contract C5) */}
-          <SettingsCardSeparator />
-          <SettingsDataModelFieldRequiredForm
-            existingFieldMetadataId={existingFieldMetadataId}
-            objectNameSingular={objectNameSingular}
-            disabled={disabled}
-          />
-        </>
+        <SettingsDataModelFieldSelectForm
+          fieldType={fieldType}
+          existingFieldMetadataId={existingFieldMetadataId}
+          disabled={disabled}
+        />
       }
     />
   );

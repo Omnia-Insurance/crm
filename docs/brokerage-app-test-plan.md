@@ -238,7 +238,6 @@ Expected:
 select
   om."nameSingular",
   fm.name,
-  fm."requiredCondition",
   fm."defaultValue"
 from core."fieldMetadata" fm
 join core."objectMetadata" om on om.id = fm."objectMetadataId"
@@ -271,14 +270,16 @@ order by om."nameSingular", fm.name;
 
 Expected:
 
-- Lead `name`, `addressCustom`, `emails`, `phones`, and `dateOfBirth` are always
-  required.
 - Lead `leadStatus` defaults to `Assigned`.
-- Policy `premium`, `carrier`, `lead`, `effectiveDate`, `agent`, `product`, and
-  `applicantCount` are always required.
-- Policy `applicationId` is required when `policyNumber` is empty.
-- Policy `policyNumber` is required when `applicationId` is empty.
 - Policy `status` defaults to `Submitted`.
+
+Required fields are workspace validation rules, not app metadata. List them with
+`select om."nameSingular", vr.name, vr."isActive" from core."validationRule" vr
+join core."objectMetadata" om on om.id = vr."objectMetadataId" where
+vr."workspaceId" = :'workspace_id' order by 1, 2;` and expect rules for Lead
+`name`, `addressCustom`, `emails`, `phones` and `dateOfBirth`; Policy `premium`,
+`carrier`, `lead`, `effectiveDate`, `agent`, `product` and `applicantCount`; and
+Policy application ID or policy number.
 
 ## Test Cases
 

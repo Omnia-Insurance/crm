@@ -17,7 +17,6 @@ import {
   FieldInputEventContext,
   type FieldInputEvent,
 } from '@/object-record/record-field/ui/contexts/FieldInputEventContext';
-import { useIsFieldRequired } from '@/object-record/record-field/ui/hooks/useIsFieldRequired';
 import { usePersistField } from '@/object-record/record-field/ui/hooks/usePersistField';
 import { type FieldRelationMetadata } from '@/object-record/record-field/ui/types/FieldMetadata';
 import { recordStoreFamilySelector } from '@/object-record/record-store/states/selectors/recordStoreFamilySelector';
@@ -71,9 +70,7 @@ const StyledTitle = styled.div`
   gap: ${themeCssVariables.spacing[1]};
 `;
 
-const StyledTitleLabel = styled.div<{ isRequiredEmpty: boolean }>`
-  color: ${({ isRequiredEmpty }) =>
-    isRequiredEmpty ? themeCssVariables.color.red : 'inherit'};
+const StyledTitleLabel = styled.div`
   font-weight: ${themeCssVariables.font.weight.medium};
 `;
 
@@ -149,7 +146,6 @@ export const ReconciliationRecordRelationSection = ({
     objectMetadataNameSingular,
   } = relationFieldMetadata;
 
-  const isRequiredEmpty = useIsFieldRequired();
 
   const { objectMetadataItem } = useObjectMetadataItem({
     objectNameSingular: objectMetadataNameSingular ?? '',
@@ -216,7 +212,7 @@ export const ReconciliationRecordRelationSection = ({
       <StyledSection>
         <StyledHeader hasRelationRecords={hasRelationRecords}>
           <StyledTitle>
-            <StyledTitleLabel isRequiredEmpty={isRequiredEmpty}>
+            <StyledTitleLabel>
               {fieldDefinition.label}
             </StyledTitleLabel>
             {relationType === RelationType.ONE_TO_MANY && isRecordPersisted && (

@@ -4,7 +4,6 @@ import {
   FieldMetadataSettings,
   FieldMetadataType,
   MetadataWritability,
-  type RequiredCondition,
 } from 'twenty-shared/types';
 import { type FieldPermissionAction } from 'twenty-shared/application';
 import {
@@ -187,11 +186,6 @@ export class FieldMetadataEntity<
   isUnique: boolean | null;
 
   isSearchable: boolean;
-
-  // OMNIA-CUSTOM: soft, UI-only required rule (contract C5); the server never enforces it.
-  // No upgrade decorator: legacy migration 1773069763255 created the column.
-  @Column({ type: 'jsonb', nullable: true })
-  requiredCondition: JsonbProperty<RequiredCondition> | null;
 
   @Column({ default: false })
   isLabelSyncedWithName: boolean;

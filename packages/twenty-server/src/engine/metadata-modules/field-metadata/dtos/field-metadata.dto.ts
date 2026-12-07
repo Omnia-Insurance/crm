@@ -22,7 +22,6 @@ import {
   type FieldMetadataSettings,
   FieldMetadataType,
   type FieldMetadataDefaultValue,
-  type RequiredCondition,
 } from 'twenty-shared/types';
 import { type FieldPermissionAction } from 'twenty-shared/application';
 
@@ -129,11 +128,6 @@ export class FieldMetadataDTO<T extends FieldMetadataType = FieldMetadataType> {
   @IsOptional()
   @Field({ nullable: true })
   isAuditLogged?: boolean;
-
-  // OMNIA-CUSTOM: soft, UI-only required rule (contract C5); inherited by Create/UpdateFieldInput.
-  @IsOptional()
-  @Field(() => GraphQLJSON, { nullable: true })
-  requiredCondition?: RequiredCondition | null;
 
   @IsOptional()
   @Field(() => GraphQLJSON, { nullable: true })

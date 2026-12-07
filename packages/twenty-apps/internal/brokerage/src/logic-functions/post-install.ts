@@ -7,20 +7,10 @@ type GraphqlError = {
   message: string;
 };
 
-type RequiredCondition =
-  | {
-      type: 'always';
-    }
-  | {
-      type: 'fieldEmpty' | 'fieldNotEmpty';
-      fieldId: string;
-    };
-
 type ObjectFieldRecord = {
   id: string;
   name: string;
   defaultValue?: unknown;
-  requiredCondition?: RequiredCondition | null;
 };
 
 type ObjectMetadataRecord = {
@@ -165,7 +155,7 @@ type RoleRecord = {
 
 type BrokeragePostInstallResult = {
   viewSorts: ViewSortSetupResult;
-  requiredFields: SetupResult;
+  fieldDefaults: SetupResult;
   agentPolicyRls: SetupResult;
 };
 
@@ -187,31 +177,11 @@ const VIEW_SORT_TARGETS: ViewSortTarget[] = [
   },
 ];
 
-const REQUIRED_LEAD_FIELD_NAMES = [
-  'name',
-  'addressCustom',
-  'emails',
-  'phones',
-  'dateOfBirth',
-];
 
 const LEAD_STATUS_FIELD_NAME = 'leadStatus';
 const LEAD_STATUS_DEFAULT_VALUE = "'ASSIGNED'";
 
-const REQUIRED_POLICY_FIELD_NAMES = [
-  'premium',
-  'carrier',
-  'lead',
-  'effectiveDate',
-  'agent',
-  'product',
-  'applicantCount',
-];
 
-const POLICY_APPLICATION_ID_FIELD_NAME = 'applicationId';
-const POLICY_APPLICATION_ID_DEPENDENCY_FIELD_NAME = 'policyNumber';
-const POLICY_POLICY_NUMBER_FIELD_NAME = 'policyNumber';
-const POLICY_POLICY_NUMBER_DEPENDENCY_FIELD_NAME = 'applicationId';
 const POLICY_STATUS_FIELD_NAME = 'status';
 const POLICY_STATUS_DEFAULT_VALUE = "'SUBMITTED'";
 const AGENT_ROLE_LABEL = 'Agent';
@@ -243,10 +213,6 @@ const AGENT_POLICY_RULE_GRANTS: RowLevelPermissionRuleGrants = {
 const VIEW_MODIFICATION_PERMISSION_ERROR_MESSAGE =
   'You do not have permission to modify this view';
 
-const ALWAYS_REQUIRED_CONDITION: RequiredCondition = {
-  type: 'always',
-};
-
 const FIND_VIEW_SORT_SETUP_QUERY = `
   query FindBrokerageViewSortSetup {
     objects(paging: { first: 200 }) {
@@ -258,7 +224,6 @@ const FIND_VIEW_SORT_SETUP_QUERY = `
             id
             name
             defaultValue
-            requiredCondition
           }
         }
       }
@@ -316,14 +281,13 @@ const FIND_VIEW_SORT_SETUP_QUERY = `
   }
 `;
 
-const UPDATE_FIELD_REQUIRED_CONDITION_MUTATION = `
-  mutation UpdateBrokerageRequiredField(
+const UPDATE_FIELD_DEFAULT_VALUE_MUTATION = `
+  mutation UpdateBrokerageFieldDefaultValue(
     $input: UpdateOneFieldMetadataInput!
   ) {
     updateOneField(input: $input) {
       id
       defaultValue
-      requiredCondition
     }
   }
 `;
@@ -381,30 +345,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isGraphqlError = (value: unknown): value is GraphqlError =>
   isRecord(value) && typeof value.message === 'string';
 
-const isRequiredConditionType = (
-  value: unknown,
-): value is RequiredCondition['type'] =>
-  value === 'always' || value === 'fieldEmpty' || value === 'fieldNotEmpty';
-
-const isRequiredCondition = (value: unknown): value is RequiredCondition => {
-  if (!isRecord(value) || !isRequiredConditionType(value.type)) {
-    return false;
-  }
-
-  if (value.type === 'always') {
-    return true;
-  }
-
-  return typeof value.fieldId === 'string';
-};
-
 const isObjectFieldRecord = (value: unknown): value is ObjectFieldRecord =>
   isRecord(value) &&
   typeof value.id === 'string' &&
-  typeof value.name === 'string' &&
-  (value.requiredCondition === undefined ||
-    value.requiredCondition === null ||
-    isRequiredCondition(value.requiredCondition));
+  typeof value.name === 'string';
 
 const isObjectMetadataRecord = (
   value: unknown,
@@ -556,27 +500,6 @@ const isFindViewSortSetupData = (
   Array.isArray(value.getRoles) &&
   value.getRoles.every(isRoleRecord);
 
-const areRequiredConditionsEqual = ({
-  currentCondition,
-  targetCondition,
-}: {
-  currentCondition: RequiredCondition | null | undefined;
-  targetCondition: RequiredCondition;
-}) => {
-  if (currentCondition === null || currentCondition === undefined) {
-    return false;
-  }
-
-  if (targetCondition.type === 'always') {
-    return currentCondition.type === 'always';
-  }
-
-  return (
-    currentCondition.type === targetCondition.type &&
-    currentCondition.fieldId === targetCondition.fieldId
-  );
-};
-
 const isViewModificationPermissionError = (error: unknown): boolean =>
   error instanceof Error &&
   error.message.includes(VIEW_MODIFICATION_PERMISSION_ERROR_MESSAGE);
@@ -705,26 +628,6 @@ const updateViewSortToDescending = async (viewSortId: string) => {
   });
 };
 
-const updateFieldRequiredCondition = async ({
-  fieldMetadataId,
-  requiredCondition,
-}: {
-  fieldMetadataId: string;
-  requiredCondition: RequiredCondition;
-}) => {
-  await metadataGraphqlRequest({
-    query: UPDATE_FIELD_REQUIRED_CONDITION_MUTATION,
-    variables: {
-      input: {
-        id: fieldMetadataId,
-        update: {
-          requiredCondition,
-        },
-      },
-    },
-  });
-};
-
 const updateFieldDefaultValue = async ({
   fieldMetadataId,
   defaultValue,
@@ -733,7 +636,7 @@ const updateFieldDefaultValue = async ({
   defaultValue: string;
 }) => {
   await metadataGraphqlRequest({
-    query: UPDATE_FIELD_REQUIRED_CONDITION_MUTATION,
+    query: UPDATE_FIELD_DEFAULT_VALUE_MUTATION,
     variables: {
       input: {
         id: fieldMetadataId,
@@ -924,153 +827,6 @@ const mergeSetupResults = (
   skipped: [...currentResult.skipped, ...nextResult.skipped],
 });
 
-const ensureRequiredConditionForField = async ({
-  objectMetadata,
-  fieldName,
-  requiredCondition,
-  result,
-}: {
-  objectMetadata: ObjectMetadataRecord;
-  fieldName: string;
-  requiredCondition: RequiredCondition;
-  result: SetupResult;
-}) => {
-  const fieldMetadata = findObjectField({
-    objectMetadata,
-    fieldName,
-  });
-
-  if (fieldMetadata === undefined) {
-    result.skipped.push(
-      `${objectMetadata.nameSingular}.${fieldName}: field metadata was not found`,
-    );
-
-    return;
-  }
-
-  if (
-    areRequiredConditionsEqual({
-      currentCondition: fieldMetadata.requiredCondition,
-      targetCondition: requiredCondition,
-    })
-  ) {
-    result.unchanged += 1;
-
-    return;
-  }
-
-  await updateFieldRequiredCondition({
-    fieldMetadataId: fieldMetadata.id,
-    requiredCondition,
-  });
-  result.updated += 1;
-};
-
-const ensureAlwaysRequiredFieldsForObject = async ({
-  objects,
-  objectNameSingular,
-  fieldNames,
-}: {
-  objects: ObjectMetadataRecord[];
-  objectNameSingular: string;
-  fieldNames: string[];
-}): Promise<SetupResult> => {
-  const result: SetupResult = {
-    updated: 0,
-    unchanged: 0,
-    skipped: [],
-  };
-
-  const objectMetadata = objects.find(
-    (candidate) => candidate.nameSingular === objectNameSingular,
-  );
-
-  if (objectMetadata === undefined) {
-    result.skipped.push(`${objectNameSingular}: object metadata was not found`);
-
-    return result;
-  }
-
-  for (const fieldName of fieldNames) {
-    await ensureRequiredConditionForField({
-      objectMetadata,
-      fieldName,
-      requiredCondition: ALWAYS_REQUIRED_CONDITION,
-      result,
-    });
-  }
-
-  return result;
-};
-
-const ensurePolicyIdentifierRequiredConditions = async (
-  objects: ObjectMetadataRecord[],
-): Promise<SetupResult> => {
-  const result: SetupResult = {
-    updated: 0,
-    unchanged: 0,
-    skipped: [],
-  };
-
-  const policyObject = objects.find(
-    (objectMetadata) => objectMetadata.nameSingular === 'policy',
-  );
-
-  if (policyObject === undefined) {
-    result.skipped.push('policy: object metadata was not found');
-
-    return result;
-  }
-
-  const policyNumberFieldMetadata = findObjectField({
-    objectMetadata: policyObject,
-    fieldName: POLICY_APPLICATION_ID_DEPENDENCY_FIELD_NAME,
-  });
-
-  if (policyNumberFieldMetadata === undefined) {
-    result.skipped.push(
-      `policy.${POLICY_APPLICATION_ID_DEPENDENCY_FIELD_NAME}: field metadata was not found`,
-    );
-
-    return result;
-  }
-
-  const applicationIdFieldMetadata = findObjectField({
-    objectMetadata: policyObject,
-    fieldName: POLICY_POLICY_NUMBER_DEPENDENCY_FIELD_NAME,
-  });
-
-  if (applicationIdFieldMetadata === undefined) {
-    result.skipped.push(
-      `policy.${POLICY_POLICY_NUMBER_DEPENDENCY_FIELD_NAME}: field metadata was not found`,
-    );
-
-    return result;
-  }
-
-  await ensureRequiredConditionForField({
-    objectMetadata: policyObject,
-    fieldName: POLICY_APPLICATION_ID_FIELD_NAME,
-    requiredCondition: {
-      type: 'fieldEmpty',
-      fieldId: policyNumberFieldMetadata.id,
-    },
-    result,
-  });
-
-  await ensureRequiredConditionForField({
-    objectMetadata: policyObject,
-    fieldName: POLICY_POLICY_NUMBER_FIELD_NAME,
-    requiredCondition: {
-      type: 'fieldEmpty',
-      fieldId: applicationIdFieldMetadata.id,
-    },
-    result,
-  });
-
-  return result;
-};
-
 const ensureFieldDefaultValue = async ({
   objects,
   objectNameSingular,
@@ -1126,7 +882,7 @@ const ensureFieldDefaultValue = async ({
   return result;
 };
 
-const ensureBrokerageRequiredFields = async (
+const ensureBrokerageFieldDefaults = async (
   objects: ObjectMetadataRecord[],
 ): Promise<SetupResult> => {
   let result: SetupResult = {
@@ -1134,29 +890,6 @@ const ensureBrokerageRequiredFields = async (
     unchanged: 0,
     skipped: [],
   };
-
-  result = mergeSetupResults(
-    result,
-    await ensureAlwaysRequiredFieldsForObject({
-      objects,
-      objectNameSingular: 'person',
-      fieldNames: REQUIRED_LEAD_FIELD_NAMES,
-    }),
-  );
-
-  result = mergeSetupResults(
-    result,
-    await ensureAlwaysRequiredFieldsForObject({
-      objects,
-      objectNameSingular: 'policy',
-      fieldNames: REQUIRED_POLICY_FIELD_NAMES,
-    }),
-  );
-
-  result = mergeSetupResults(
-    result,
-    await ensurePolicyIdentifierRequiredConditions(objects),
-  );
 
   result = mergeSetupResults(
     result,
@@ -1493,7 +1226,7 @@ const ensureBrokerageSetup = async (): Promise<BrokeragePostInstallResult> => {
       objects,
       views: data.getViews,
     }),
-    requiredFields: await ensureBrokerageRequiredFields(objects),
+    fieldDefaults: await ensureBrokerageFieldDefaults(objects),
     agentPolicyRls: await ensureAgentPolicyOwnershipRls({
       objects,
       roles: data.getRoles,
@@ -1509,7 +1242,7 @@ export default definePostInstallLogicFunction({
   universalIdentifier: 'b8ccd0f8-8497-463f-87c2-61b55b2ecf4a',
   name: 'post-install',
   description:
-    'Ensures Brokerage workspace views and required fields are normalized.',
+    'Ensures Brokerage workspace views and field defaults are normalized.',
   timeoutSeconds: 60,
   shouldRunOnVersionUpgrade: true,
   shouldRunSynchronously: true,

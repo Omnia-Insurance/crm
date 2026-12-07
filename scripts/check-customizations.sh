@@ -592,9 +592,6 @@ check_file_exists \
   "packages/twenty-server/src/database/typeorm/core/legacy-typeorm-migrations-do-not-add/common/1772600000000-change-submitted-date-to-datetime.ts" \
   "SubmittedDate datetime migration"
 check_file_exists \
-  "packages/twenty-server/src/database/typeorm/core/legacy-typeorm-migrations-do-not-add/common/1773069763255-add-field-metadata-required.ts" \
-  "Required fields migration"
-check_file_exists \
   "packages/twenty-server/src/database/typeorm/core/legacy-typeorm-migrations-do-not-add/common/1775300000000-dedup-calls-and-add-unique-index.ts" \
   "Call dedup migration + unique index on convosoCallId"
 check_file_exists \
@@ -1481,18 +1478,6 @@ check_file_not_exists \
 
 echo ""
 echo "--- Upgrade-command literal compat (G7 literal exception, C5) ---"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/2-10/2-10-workspace-command-1799000055000-sync-call-recording-standard-objects.command.ts" \
-  "requiredCondition: null" \
-  "2-10 legacy FlatFieldMetadata literal must carry Omnia's requiredCondition column"
-check_file_contains \
-  "packages/twenty-server/src/utils/__test__/get-field-metadata-entity.mock.ts" \
-  "requiredCondition: null" \
-  "Field metadata entity mock must carry Omnia's requiredCondition column (C5)"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/2-23/utils/build-legacy-workflow-core-workflow-id-flat-field-metadata.util.ts" \
-  "OMNIA-CUSTOM: FlatFieldMetadata carries the requiredCondition column (cont" \
-  "Omnia hunk (G2): FlatFieldMetadata carries the requiredCondition column (contract C5)"
 
 echo ""
 echo "--- Search surface default: integration coverage (Q14, U46) ---"
@@ -2093,6 +2078,16 @@ check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/utils/compute-omnia-initial-object-view-position-updates.util.ts" \
   "view.id.localeCompare(otherView.id) < 0" \
   "W10 must break position ties by id, like the front's computeObjectViewTargetIds"
+
+echo "--- Omnia upgrade command I3: retire the required-field column ---"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-instance-command-fast-1798100001000-omnia-drop-field-metadata-required-condition.ts" \
+  "@RegisteredInstanceCommand('2.58.0', 1798100001000)" \
+  "I3 must drop the retired Omnia required-field column; required fields are validation rules"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/omnia-upgrade-version-command.module.ts" \
+  "OmniaDropFieldMetadataRequiredConditionFastInstanceCommand," \
+  "I3 must be provided by OmniaUpgradeVersionCommandModule"
 
 echo "--- Omnia upgrade command W11: lead source cost per lead ---"
 check_file_contains \
@@ -2709,13 +2704,6 @@ check_file_not_contains \
   "packages/twenty-shared/src/types/FileFolder.ts" \
   "Export = 'export'" \
   "FileFolder.Export stays removed: exports use upstream record-export; legacy CSVs are purged by W8"
-check_file_exists \
-  "packages/twenty-shared/src/types/RequiredCondition.ts" \
-  "Shared soft requiredCondition type (contract C5)"
-check_file_contains \
-  "packages/twenty-shared/src/types/RequiredCondition.ts" \
-  "'fieldEmpty' | 'fieldNotEmpty'" \
-  "RequiredCondition must keep its conditional variants (contract C5)"
 check_file_contains \
   "packages/twenty-shared/src/types/SettingsPath.ts" \
   "IngestionPipelines = 'ingestion-pipelines'" \
@@ -2785,10 +2773,6 @@ check_file_contains \
   "packages/twenty-shared/src/utils/index.ts" \
   "normalizeUsState" \
   "Generated utils barrel must export the Omnia helpers (rerun nx run twenty-shared:generateBarrels)"
-check_file_contains \
-  "packages/twenty-shared/src/types/index.ts" \
-  "RequiredCondition" \
-  "Generated types barrel must export RequiredCondition (rerun nx run twenty-shared:generateBarrels)"
 check_file_exists \
   "packages/twenty-shared/src/utils/address/__tests__/normalizeUsState.test.ts" \
   "Omnia test from the v2.58 merge (G2): normalizeUsState.test.ts"
@@ -2929,30 +2913,6 @@ check_file_not_contains \
 echo ""
 echo "--- Field metadata: requiredCondition (C5) and navigation target FKs ---"
 check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-entity/constant/workspace-owned-properties-by-metadata-name.constant.ts" \
-  "fieldMetadata: ['requiredCondition']" \
-  "requiredCondition must be workspace-owned so app and standard syncs keep each workspace's required rules (C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-field-metadata/constants/flat-field-metadata-relation-properties-to-compare.constant.ts" \
-  "'requiredCondition'" \
-  "Relation fields must accept requiredCondition updates (Policy carrier/lead/agent/product rules)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-field-metadata/utils/from-flat-field-metadata-to-field-metadata-dto.util.ts" \
-  "requiredCondition: flatFieldMetadata.requiredCondition ?? undefined" \
-  "fieldsList DTO mapper must return requiredCondition"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/field-metadata/utils/from-field-metadata-entity-to-field-metadata-dto.util.ts" \
-  "requiredCondition: entity.requiredCondition ?? undefined" \
-  "field/fields queries and REST metadata DTO mapper must return requiredCondition"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-field-metadata/utils/get-default-flat-field-metadata-from-create-field-input.util.ts" \
-  "requiredCondition: createFieldInput.requiredCondition ?? null" \
-  "Field create must persist the requiredCondition sent in CreateFieldInput"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-entity/constant/all-entity-properties-configuration-by-metadata-name.constant.ts" \
-  "requiredCondition: {" \
-  "requiredCondition must be a compared and stringified fieldMetadata property"
-check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/flat-entity/constant/all-entity-properties-configuration-by-metadata-name.constant.ts" \
   "OMNIA-CUSTOM: relation sub-field table columns (contract C6)" \
   "viewField.subFieldName must stay a compared property (relation sub-field columns)"
@@ -2972,66 +2932,6 @@ check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/flat-entity/constant/all-entity-properties-configuration-by-metadata-name.constant.ts" \
   "OMNIA-CUSTOM: app manifests must diff navigation target FKs" \
   "Navigation menu item target FKs must be included in app manifest diffs"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/field-metadata/field-metadata.entity.ts" \
-  "requiredCondition: JsonbProperty<RequiredCondition> | null" \
-  "FieldMetadata entity must have requiredCondition JSONB column"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/field-metadata/dtos/field-metadata.dto.ts" \
-  "requiredCondition?: RequiredCondition | null" \
-  "FieldMetadata DTO must expose requiredCondition GraphQL field"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-field-metadata/constants/flat-field-metadata-editable-properties.constant.ts" \
-  "requiredCondition" \
-  "requiredCondition must be in editable properties"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/agent-history/utils/get-legacy-agent-history-flat-field-metadatas.util.ts" \
-  "OMNIA-CUSTOM: FlatFieldMetadata carries the requiredCondition column (cont" \
-  "Omnia hunk (G2): FlatFieldMetadata carries the requiredCondition column (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-entity/types/__tests__/flat-entity-update.type-test.ts" \
-  "OMNIA-CUSTOM: soft required rule (contract C5)" \
-  "Omnia hunk (G2): soft required rule (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-field-metadata/__mocks__/get-flat-field-metadata.mock.ts" \
-  "OMNIA-CUSTOM: soft required rule (contract C5)" \
-  "Omnia hunk (G2): soft required rule (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/object-metadata/constants/partial-system-flat-field-metadatas.constant.ts" \
-  "OMNIA-CUSTOM: soft required rule (contract C5)" \
-  "Omnia hunk (G2): soft required rule (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/object-metadata/utils/build-name-flat-field-metadata-for-custom-object.util.ts" \
-  "OMNIA-CUSTOM: soft required rule (contract C5)" \
-  "Omnia hunk (G2): soft required rule (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/create-standard-field-flat-metadata.util.ts" \
-  "OMNIA-CUSTOM: soft required rule (contract C5)" \
-  "Omnia hunk (G2): soft required rule (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/create-standard-relation-field-flat-metadata.util.ts" \
-  "OMNIA-CUSTOM: soft required rule (contract C5)" \
-  "Omnia hunk (G2): soft required rule (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/__tests__/universal-flat-entity-update.test-type.ts" \
-  "OMNIA-CUSTOM: soft required rule (contract C5)" \
-  "Omnia hunk (G2): soft required rule (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/workspace-migration/universal-flat-entity/types/metadata-universal-flat-entity-properties-to-compare.type.ts" \
-  "OMNIA-CUSTOM: soft required rule (contract C5)" \
-  "Omnia hunk (G2): soft required rule (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/workspace-migration/universal-flat-entity/utils/__tests__/add-universal-flat-entity-to-universal-flat-entity-and-related-entity-maps-through-mutation-or-throw.util.spec.ts" \
-  "OMNIA-CUSTOM: soft required rule (contract C5)" \
-  "Omnia hunk (G2): soft required rule (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/workspace-migration/universal-flat-entity/utils/__tests__/delete-universal-flat-entity-from-universal-flat-entity-and-related-entity-maps-through-mutation-or-throw.util.spec.ts" \
-  "OMNIA-CUSTOM: soft required rule (contract C5)" \
-  "Omnia hunk (G2): soft required rule (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-runner/utils/__tests__/flat-entity-to-scalar-flat-entity.util.spec.ts" \
-  "OMNIA-CUSTOM: fieldMetadata carries requiredCondition (contract C5)" \
-  "Omnia hunk (G2): fieldMetadata carries requiredCondition (contract C5)"
 
 echo ""
 echo "--- Pinned Delete: consolidated standard record commands (W4) ---"
@@ -5195,14 +5095,6 @@ echo "=== Apps platform and internal apps (Compliance QA, Brokerage) ==="
 echo ""
 echo "--- App manifests on v2.58 (requiredCondition, subFieldName, no install user context) ---"
 check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/from-field-manifest-to-universal-flat-field-metadata.util.ts" \
-  "requiredCondition: fieldManifest.requiredCondition ?? null" \
-  "App field manifests must carry the soft required rule into field metadata (contract C5)"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/__tests__/from-flat-field-metadata-to-field-manifest.util.spec.ts" \
-  "should take the required rule from the manifest and leave it out of the export" \
-  "Field manifest spec must cover the required rule: read from manifests, left out of exports (contract C5)"
-check_file_contains \
   "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/from-view-field-manifest-to-universal-flat-view-field.util.ts" \
   "subFieldName: null" \
   "App view-field manifests must emit subFieldName: null; only user-added sub-field columns set it (contract C6)"
@@ -5586,10 +5478,6 @@ check_file_contains \
   "Brokerage default function role must be able to normalize app-managed view sorts"
 check_file_contains \
   "packages/twenty-apps/internal/brokerage/src/roles/default-function.role.ts" \
-  "PermissionFlag.DATA_MODEL" \
-  "Brokerage default function role must be able to normalize Lead/Policy required-field metadata"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/default-function.role.ts" \
   "PermissionFlag.ROLES" \
   "Brokerage default function role keeps ROLES until U15; on v2.58 app tokens cannot write roles (see the README deploy gate)"
 check_file_contains \
@@ -5730,26 +5618,6 @@ check_file_contains \
   "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
   "VIEW_MODIFICATION_PERMISSION_ERROR_MESSAGE" \
   "Brokerage post-install view sort normalization must not fail installs when locked views cannot be modified"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "REQUIRED_LEAD_FIELD_NAMES" \
-  "Brokerage post-install must keep required Lead field setup"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "requiredCondition: ALWAYS_REQUIRED_CONDITION" \
-  "Brokerage post-install must mark required Lead fields through metadata required conditions"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "REQUIRED_POLICY_FIELD_NAMES" \
-  "Brokerage post-install must keep required Policy field setup"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "POLICY_APPLICATION_ID_DEPENDENCY_FIELD_NAME" \
-  "Brokerage post-install must require Application ID when Policy Number is empty"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "POLICY_POLICY_NUMBER_DEPENDENCY_FIELD_NAME" \
-  "Brokerage post-install must require Policy Number when Application ID is empty"
 check_file_contains \
   "packages/twenty-apps/internal/brokerage/src/fields/lead-status.field.ts" \
   "defaultValue: \"'ASSIGNED'\"" \
@@ -7730,58 +7598,6 @@ check_file_contains \
   "packages/twenty-front/src/modules/side-panel/pages/record-creation-form/components/SidePanelRecordCreationFormPage.tsx" \
   "{ shouldKeepNullValues: true }" \
   "A draft edited before the AgentProfile loaded must still get the Agent"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/hooks/useRequiredConditionViolations.ts" \
-  "requiredCondition bridge for the creation form must exist"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/computeDraftRequiredConditionViolations.ts" \
-  "Draft requiredCondition evaluation must exist"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/getRelatedRecordRequiredConditionChecks.ts" \
-  "Related-record requiredCondition lookup must exist"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/getRelatedRecordRequiredConditionChecks.ts" \
-  "canReadField" \
-  "Related-record check must never request fields the user cannot read"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/computeRelatedRecordRequiredConditionCheckViolations.ts" \
-  "Related-record requiredCondition evaluation must exist"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/normalizeRequiredConditionRecord.ts" \
-  "Join column normalization for the requiredCondition evaluator must exist"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/getRequiredConditionViolationMessage.ts" \
-  "requiredCondition message wording must exist"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/getRequiredConditionViolationMessage.ts" \
-  "No agent profile is linked to your account" \
-  "Unlinked AgentProfile message must be kept"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/types/RelatedRecordRequiredConditionCheck.ts" \
-  "Related-record check type must exist"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/constants/RequiredConditionRuleIdPrefix.ts" \
-  "requiredCondition violation id prefix must exist"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-form/constants/RequiredConditionServerFilledFieldNamesByObjectNameSingular.ts" \
-  "submittedDate" \
-  "Creation form must never ask for the policy submittedDate the server stamps"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-form/hooks/useRequiredConditionViolations.ts" \
-  "generateFindManyRecordsQuery" \
-  "Related records must load through the user's permission-checked record query"
-check_file_contains \
-  "packages/twenty-front/src/modules/side-panel/pages/record-creation-form/components/SidePanelRecordCreationFormPage.tsx" \
-  "useRequiredConditionViolations" \
-  "Creation form must evaluate requiredCondition rules"
-check_file_contains \
-  "packages/twenty-front/src/modules/side-panel/pages/record-creation-form/components/SidePanelRecordCreationFormPage.tsx" \
-  "validationRules.length > 0 || hasRequiredConditions" \
-  "requiredCondition rules must run the creation form pre-check even without validation rules"
-check_file_contains \
-  "packages/twenty-front/src/modules/side-panel/pages/record-creation-form/components/SidePanelRecordCreationFormPage.tsx" \
-  "await computeRelatedRecordRequiredConditionViolations(draftRecord)" \
-  "Create must stay blocked while a linked record misses required fields (Q4)"
 check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-form/components/RecordCreationFormProvider.tsx" \
   "beforeunload" \
@@ -7794,26 +7610,8 @@ check_file_exists \
   "packages/twenty-front/src/modules/object-record/record-form/hooks/__tests__/useOmniaRecordCreationDefaults.test.tsx" \
   "Agent prefill spec"
 check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/hooks/__tests__/useRequiredConditionViolations.test.tsx" \
-  "requiredCondition bridge spec"
-check_file_exists \
   "packages/twenty-front/src/modules/object-record/record-form/components/__tests__/OmniaCurrentAgentProfileIdEffect.test.tsx" \
   "AgentProfile lookup spec"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/__tests__/computeDraftRequiredConditionViolations.test.ts" \
-  "Draft requiredCondition spec"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/__tests__/getRequiredConditionViolationMessage.test.ts" \
-  "requiredCondition wording spec (ported from getMissingRequiredFieldsMessage.test.ts)"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/__tests__/getRelatedRecordRequiredConditionChecks.test.ts" \
-  "Related-record lookup spec"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/__tests__/computeRelatedRecordRequiredConditionCheckViolations.test.ts" \
-  "Related-record evaluation spec"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-form/utils/__tests__/normalizeRequiredConditionRecord.test.ts" \
-  "Join column normalization spec"
 check_file_exists \
   "packages/twenty-front/src/modules/object-record/record-form/utils/__tests__/applyAgentProfileJoinColumnDefaults.test.ts" \
   "Agent prefill fill rule spec"
@@ -8220,10 +8018,6 @@ check_file_contains \
   "packages/twenty-front/src/pages/settings/ingestion-pipelines/SettingsIngestionPipelineDetail.tsx" \
   '${REACT_APP_SERVER_BASE_URL}/ingestion/${pipeline.id}' \
   "Push webhook URL points at the server base URL and carries only the pipeline id"
-check_file_contains \
-  "packages/twenty-front/src/pages/settings/data-model/SettingsObjectFieldEdit.tsx" \
-  "requiredCondition: fieldMetadataItem?.requiredCondition ?? null" \
-  "Field edit form must seed requiredCondition so the soft Required rule can be edited (contract C5)"
 check_file_contains \
   "packages/twenty-front/src/modules/app/components/SettingsRoutes.tsx" \
   "SettingsIngestionPipelines" \
@@ -8884,18 +8678,6 @@ check_file_contains \
   "subFieldName?: InputMaybe<Scalars['String']['input']>;" \
   "Generated metadata inputs must accept subFieldName"
 check_file_contains \
-  "packages/twenty-front/src/modules/object-metadata/graphql/mutations.ts" \
-  "requiredCondition" \
-  "createOneField and updateOneField must select requiredCondition, or a saved Required rule stays stale in the metadata store until reload"
-check_file_contains \
-  "packages/twenty-front/src/generated-metadata/graphql.ts" \
-  '{"kind":"Field","name":{"kind":"Name","value":"isSearchable"}},{"kind":"Field","name":{"kind":"Name","value":"requiredCondition"}},{"kind":"Field","name":{"kind":"Name","value":"isNullable"}}' \
-  "Generated create/update field mutation documents must select requiredCondition (rerun codegen after editing object-metadata/graphql/mutations.ts)"
-check_file_contains \
-  "packages/twenty-front/src/pages/settings/data-model/__stories__/SettingsObjectNewField/SettingsObjectNewFieldConfigure.stories.tsx" \
-  "variables.input.field.requiredCondition ?? null" \
-  "New-field story mock must return requiredCondition (createOneField selects it)"
-check_file_contains \
   "packages/twenty-front/src/generated-metadata/graphql.ts" \
   "export type ViewFieldFragmentFragment = { __typename: 'ViewField', id: string, fieldMetadataId: string, viewId: string, isVisible: boolean, position: number, size: number, aggregateOperation: Types.AggregateOperations | null, viewFieldGroupId: string | null, subFieldName: string | null, isActive: boolean" \
   "Generated metadata ViewField fragment type must include subFieldName"
@@ -8929,14 +8711,6 @@ check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-index/components/RecordIndexContainer.tsx" \
   "ReconciliationCarrierPickerModal" \
   "Reconciliation index must mount the carrier picker step of the run wizard"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-metadata/types/FieldMetadataItem.ts" \
-  "requiredCondition?: RequiredCondition | null" \
-  "FieldMetadataItem must type requiredCondition with the shared RequiredCondition, not the any JSON scalar"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-metadata/utils/formatFieldMetadataItemAsFieldDefinition.ts" \
-  "requiredCondition: field.requiredCondition ?? null" \
-  "Field definitions must carry requiredCondition for the required indicators and creation form"
 
 echo ""
 echo "--- Relation sub-field columns: table header ---"
@@ -9350,14 +9124,6 @@ check_file_exists \
 
 echo ""
 echo "--- Field metadata requiredCondition plumbing (C5) ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-metadata/utils/formatFieldMetadataItemInput.ts" \
-  "requiredCondition" \
-  "Field metadata input must include requiredCondition in payload"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-metadata/graphql/fragment.ts" \
-  "requiredCondition" \
-  "GraphQL fragment must include requiredCondition"
 
 # ======================================================================
 # Front: record pages, fields, pickers, timeline and reconciliation review
@@ -9720,122 +9486,6 @@ check_file_contains \
 
 echo ""
 echo "--- Required fields (soft requiredCondition, C5) ---"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm.tsx" \
-  "Required field form component"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm.tsx" \
-  "type RequiredCondition } from 'twenty-shared/types'" \
-  "Required form must use the shared RequiredCondition type (contract C5)"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/validation-schemas/settingsDataModelFieldRequiredFormSchema.ts" \
-  "Required form zod schema"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/validation-schemas/settingsDataModelFieldRequiredFormSchema.ts" \
-  "requiredCondition" \
-  "Required form schema must declare requiredCondition"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/validation-schemas/settingsFieldFormSchema.ts" \
-  "settingsDataModelFieldRequiredFormSchema" \
-  "Field settings schema must include requiredCondition (zod strips unlisted keys, so Save would drop it)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldSettingsFormCard.tsx" \
-  "<SettingsDataModelFieldRequiredForm" \
-  "Generic field settings card must render the Required form"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/morph-relation/components/SettingsDataModelFieldRelationFormCard.tsx" \
-  "<SettingsDataModelFieldRequiredForm" \
-  "Relation field settings card must render the Required form"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/address/components/SettingsDataModelFieldAddressSettingsFormCard.tsx" \
-  "<SettingsDataModelFieldRequiredForm" \
-  "Address field settings card must render the Required form"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/boolean/components/SettingsDataModelFieldBooleanSettingsFormCard.tsx" \
-  "<SettingsDataModelFieldRequiredForm" \
-  "Boolean field settings card must render the Required form"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/components/text/SettingsDataModelFieldTextSettingsFormCard.tsx" \
-  "<SettingsDataModelFieldRequiredForm" \
-  "Text field settings card must render the Required form"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/currency/components/SettingsDataModelFieldCurrencySettingsFormCard.tsx" \
-  "<SettingsDataModelFieldRequiredForm" \
-  "Currency field settings card must render the Required form"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/date/components/SettingsDataModelFieldDateSettingsFormCard.tsx" \
-  "<SettingsDataModelFieldRequiredForm" \
-  "Date field settings card must render the Required form"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/number/components/SettingsDataModelFieldNumberSettingsFormCard.tsx" \
-  "<SettingsDataModelFieldRequiredForm" \
-  "Number field settings card must render the Required form"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/phones/components/SettingsDataModelFieldPhonesSettingsFormCard.tsx" \
-  "<SettingsDataModelFieldRequiredForm" \
-  "Phones field settings card must render the Required form"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/select/components/SettingsDataModelFieldSelectSettingsFormCard.tsx" \
-  "<SettingsDataModelFieldRequiredForm" \
-  "Select field settings card must render the Required form"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/types/FieldDefinition.ts" \
-  "requiredCondition?: RequiredCondition | null" \
-  "FieldDefinition must carry requiredCondition typed with the shared RequiredCondition"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/types/FieldDefinition.ts" \
-  "export type RequiredCondition" \
-  "No local RequiredCondition copy: the type lives in twenty-shared/types (contract C5)"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/utils/getRecordRequiredFieldViolations.ts" \
-  "requiredCondition evaluator (creation-form bridge and record-page indicators)"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/utils/__tests__/getRecordRequiredFieldViolations.test.ts" \
-  "requiredCondition evaluator spec"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/hooks/useIsFieldRequired.ts" \
-  "useIsFieldRequired hook"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/hooks/useIsFieldRequired.ts" \
-  "getRecordRequiredFieldViolations" \
-  "useIsFieldRequired must delegate the rule to the shared evaluator"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-inline-cell/components/RecordInlineCell.tsx" \
-  "showRequiredIndicator" \
-  "RecordInlineCell must accept the opt-in required indicator flag"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-inline-cell/components/RecordInlineCellContext.tsx" \
-  "showRequiredIndicator" \
-  "RecordInlineCellContext must carry the opt-in required indicator flag"
-check_file_contains \
-  "packages/twenty-front/src/modules/page-layout/widgets/fields/components/FieldsWidgetFieldItem.tsx" \
-  "showRequiredIndicator" \
-  "Fields widget cells must opt in to the red required placeholder"
-check_file_contains \
-  "packages/twenty-front/src/modules/page-layout/widgets/widget-card/components/WidgetCardHeader.tsx" \
-  "isRequiredEmpty" \
-  "Widget card header must support the red required title"
-check_file_contains \
-  "packages/twenty-front/src/modules/page-layout/widgets/widget-card/components/PageLayoutWidgetCardHeader.tsx" \
-  "isRequiredEmpty" \
-  "Page layout widget header must compute the red required title"
-check_file_contains \
-  "packages/twenty-front/src/modules/page-layout/widgets/components/WidgetCardShell.tsx" \
-  "isFieldWidget(widget)" \
-  "WidgetCardShell must pass the FIELD widget's field to the header (red required title)"
-check_file_exists \
-  "packages/twenty-front/src/modules/page-layout/widgets/widget-card/hooks/useWidgetCardIsRequiredEmpty.ts" \
-  "Required-empty title hook for FIELD widgets"
-check_file_contains \
-  "packages/twenty-front/src/modules/page-layout/widgets/widget-card/hooks/useWidgetCardIsRequiredEmpty.ts" \
-  "getRecordRequiredFieldViolations" \
-  "Widget title must use the shared requiredCondition evaluator"
-check_file_exists \
-  "packages/twenty-front/src/modules/page-layout/widgets/widget-card/hooks/__tests__/useWidgetCardIsRequiredEmpty.test.tsx" \
-  "Required-empty title hook spec"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/hooks/__tests__/useIsFieldRequired.test.tsx" \
-  "useIsFieldRequired spec"
 check_file_contains \
   "packages/twenty-front/src/modules/page-layout/widgets/fields/hooks/useFieldsWidgetFields.ts" \
   "objectMetadataItem.readableFields" \
@@ -9855,13 +9505,6 @@ check_file_contains \
   "packages/twenty-front/src/modules/settings/data-model/fields/forms/validation-schemas/settingsDataModelFieldSettingsFormSchema.ts" \
   "settingsDataModelFieldLinksDisplayAsSchema," \
   "LINKS form schema must list displayAs, or zod strips it and a Settings save erases the call-recording audio player"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/validation-schemas/__tests__/settingsDataModelFieldSettingsFormSchema.test.ts" \
-  "Settings form parse keeps LINKS displayAs and the Required rule (zod strips unlisted keys)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/data-model/fields/forms/validation-schemas/__tests__/settingsDataModelFieldSettingsFormSchema.test.ts" \
-  "submits the Required rule" \
-  "Settings form parse keeps LINKS displayAs and the Required rule (zod strips unlisted keys)"
 
 echo ""
 echo "--- Timeline relation-field diffs (upstream renderer + Omnia before label, legacy uuid rows) ---"
@@ -10039,10 +9682,6 @@ check_file_contains \
   "useFieldListFieldMetadataItems" \
   "Review relations list must start from readableFields and readable relation targets (HIPAA)"
 check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationRecordRelationSection.tsx" \
-  "useIsFieldRequired" \
-  "An empty required relation must show a red section title on the review page"
-check_file_contains \
   "packages/twenty-front/src/modules/reconciliation/components/ReconciliationFilterBar.tsx" \
   "getViewBarFilterDropdownId(viewBarId)" \
   "Review filter bar must scope its filter dropdown to its own viewBarId"
@@ -10125,10 +9764,6 @@ check_file_contains \
 
 echo ""
 echo "--- Record fetch and SSE (upstream-native guards, no-cache offset fetch) ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-inline-cell/components/RecordInlineCellDisplayMode.tsx" \
-  "RequiredEmptyField" \
-  "RecordInlineCellDisplayMode must isolate useIsFieldRequired in RequiredEmptyField sub-component (900+ jotai subs in tables)"
 check_file_contains \
   "packages/twenty-front/src/modules/sse-db-event/hooks/useDispatchObjectRecordEventsFromSseToBrowserEvents.ts" \
   "store.get" \
@@ -10274,7 +9909,7 @@ check_file_not_exists \
 echo ""
 echo "--- Translation catalogs (warning only) ---"
 # Catalogs come from upstream during a merge; Omnia strings return after lingui extract + compile (Wave 5 chore(i18n) commit).
-if grep -qF "No agent profile is linked to your account" "packages/twenty-front/src/locales/en.po" 2>/dev/null; then
+if grep -qF "Failed to flag the review item for audit." "packages/twenty-front/src/locales/en.po" 2>/dev/null; then
   echo -e "${GREEN}OK${NC} Lingui catalogs contain Omnia strings"
 else
   echo -e "${YELLOW}WARNING${NC} Omnia Lingui strings missing — run: npx nx run twenty-front:lingui:extract && npx nx run twenty-front:lingui:compile (and the same for twenty-server)"

@@ -24,8 +24,6 @@ export type WidgetCardHeaderProps = {
   forbiddenDisplay?: ReactNode;
   className?: string;
   isResizing?: boolean;
-  // OMNIA-CUSTOM: red title for an empty required field widget (contract C5)
-  isRequiredEmpty?: boolean;
 };
 
 const StyledWidgetCardHeader = styled.div<{ shouldInset: boolean }>`
@@ -43,13 +41,9 @@ const StyledWidgetCardHeader = styled.div<{ shouldInset: boolean }>`
       : '0'};
 `;
 
-// OMNIA-CUSTOM: red title for an empty required field widget (contract C5)
-const StyledTitleContainer = styled.div<{ isRequiredEmpty: boolean }>`
+const StyledTitleContainer = styled.div`
   align-items: center;
-  color: ${({ isRequiredEmpty }) =>
-    isRequiredEmpty
-      ? themeCssVariables.color.red
-      : themeCssVariables.font.color.primary};
+  color: ${themeCssVariables.font.color.primary};
   display: flex;
   flex: 1;
   font-size: ${themeCssVariables.font.size.md};
@@ -90,7 +84,6 @@ export const WidgetCardHeader = ({
   onRemove,
   forbiddenDisplay,
   className,
-  isRequiredEmpty = false,
 }: WidgetCardHeaderProps) => {
   const { t } = useLingui();
   const theme = useTheme();
@@ -102,7 +95,7 @@ export const WidgetCardHeader = ({
       <AnimatePresence initial={false}>
         {!isEmpty && isInEditMode && <WidgetGrip className="drag-handle" />}
       </AnimatePresence>
-      <StyledTitleContainer isRequiredEmpty={isRequiredEmpty}>
+      <StyledTitleContainer>
         <OverflowingTextWithTooltip text={isEmpty ? t`Add Widget` : title} />
         {isDefined(count) && <StyledCount>{formatNumber(count)}</StyledCount>}
       </StyledTitleContainer>

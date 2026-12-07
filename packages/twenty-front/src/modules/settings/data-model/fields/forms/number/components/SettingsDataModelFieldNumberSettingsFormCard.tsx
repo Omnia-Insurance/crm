@@ -1,8 +1,6 @@
 import { SettingsCardSeparator } from '@/settings/components/SettingsCardSeparator';
 import { SettingsDataModelPreviewFormCard } from '@/settings/data-model/components/SettingsDataModelPreviewFormCard';
 import { SettingsDataModelFieldIsUniqueForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldIsUniqueForm';
-// OMNIA-CUSTOM: soft Required rule (contract C5)
-import { SettingsDataModelFieldRequiredForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm';
 import { SettingsDataModelFieldNumberForm } from '@/settings/data-model/fields/forms/number/components/SettingsDataModelFieldNumberForm';
 import { SettingsDataModelFieldPreviewWidget } from '@/settings/data-model/fields/preview/components/SettingsDataModelFieldPreviewWidget';
 import { useFormContext } from 'react-hook-form';
@@ -45,13 +43,6 @@ export const SettingsDataModelFieldNumberSettingsFormCard = ({
           <SettingsCardSeparator />
           <SettingsDataModelFieldIsUniqueForm
             fieldType={FieldMetadataType.NUMBER}
-            existingFieldMetadataId={existingFieldMetadataId}
-            objectNameSingular={objectNameSingular}
-            disabled={disabled}
-          />
-          {/* OMNIA-CUSTOM: soft Required rule (contract C5) */}
-          <SettingsCardSeparator />
-          <SettingsDataModelFieldRequiredForm
             existingFieldMetadataId={existingFieldMetadataId}
             objectNameSingular={objectNameSingular}
             disabled={disabled}

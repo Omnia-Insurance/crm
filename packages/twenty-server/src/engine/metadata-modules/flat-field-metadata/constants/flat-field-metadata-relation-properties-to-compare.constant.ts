@@ -7,8 +7,6 @@ export const FLAT_FIELD_METADATA_RELATION_PROPERTIES_TO_COMPARE = [
   'overrides',
   'icon',
   'name',
-  // OMNIA-CUSTOM: Policy relation fields take a required rule (contract C5)
-  'requiredCondition',
   'universalSettings',
   'isUIEditable',
   'isAuditLogged',

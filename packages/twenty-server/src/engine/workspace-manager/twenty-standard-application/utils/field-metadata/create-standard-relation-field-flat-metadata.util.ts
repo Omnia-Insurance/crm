@@ -106,8 +106,6 @@ export const createStandardRelationFieldFlatMetadata = <
     isUnique: false,
     isSearchable: false,
     isAuditLogged: true,
-    // OMNIA-CUSTOM: soft required rule (contract C5)
-    requiredCondition: null,
     isUIEditable,
     disabledFieldPermissionActions: null,
     isLabelSyncedWithName: false,

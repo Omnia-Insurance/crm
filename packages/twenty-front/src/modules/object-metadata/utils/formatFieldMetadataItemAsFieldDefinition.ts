@@ -66,7 +66,5 @@ export const formatFieldMetadataItemAsFieldDefinition = ({
       metadata: fieldDefintionMetadata,
       type: field.type,
     }),
-    // OMNIA-CUSTOM: soft required-field rule, read by the required indicators and the creation form
-    requiredCondition: field.requiredCondition ?? null,
   };
 };

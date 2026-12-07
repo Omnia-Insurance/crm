@@ -14,6 +14,7 @@ import { OmniaRestoreStandardObjectPermissionLockdownCommand } from 'src/databas
 import { OmniaVerifyPermissionsUpgradeCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1794500009000-omnia-verify-permissions.command';
 import { OmniaPrioritizeInitialObjectViewsCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1795231988000-omnia-prioritize-initial-object-views.command';
 import { OmniaAddLeadSourceCostPerLeadFieldCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1796660572126-omnia-add-lead-source-cost-per-lead-field.command';
+import { OmniaDropFieldMetadataRequiredConditionFastInstanceCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-instance-command-fast-1798100001000-omnia-drop-field-metadata-required-condition';
 import { OmniaFinalizeRolePermissionFlagCutoverCatchUpFastInstanceCommand } from 'src/database/commands/upgrade-version-command/omnia/2-8-instance-command-fast-1798100000000-omnia-finalize-role-permission-flag-cutover-catch-up';
 import { OmniaPermissionsVerificationService } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/services/omnia-permissions-verification.service';
 import { ApplicationModule } from 'src/engine/core-modules/application/application.module';
@@ -36,6 +37,7 @@ import { ReconciliationObjectLockdownModule } from 'src/modules/reconciliation/r
   providers: [
     OmniaFinalizeRolePermissionFlagCutoverCatchUpFastInstanceCommand,
     OmniaAddUserWorkspaceIdToImportJobFastInstanceCommand,
+    OmniaDropFieldMetadataRequiredConditionFastInstanceCommand,
     OmniaTranslateScopedRowLevelPermissionsCommand,
     OmniaBackfillCustomObjectSearchFieldsCommand,
     OmniaSetRecordingFieldDisplayAsAudioCommand,

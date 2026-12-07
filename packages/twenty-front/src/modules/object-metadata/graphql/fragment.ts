@@ -69,8 +69,6 @@ export const OBJECT_METADATA_FRAGMENT = gql`
       isNullable
       isUnique
       isSearchable
-      # OMNIA-CUSTOM: soft required-field rules (contract C5)
-      requiredCondition
       createdAt
       updatedAt
       defaultValue

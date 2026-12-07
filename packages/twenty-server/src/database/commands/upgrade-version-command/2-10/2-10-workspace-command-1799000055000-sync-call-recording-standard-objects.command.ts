@@ -140,8 +140,6 @@ const buildLegacyCalendarEventRecordingPreferenceFieldMetadata = ({
   isSystemSideEffect: false,
   isNullable: false,
   isUnique: false,
-  // OMNIA-CUSTOM: FlatFieldMetadata carries Omnia's requiredCondition column.
-  requiredCondition: null,
   isSearchable: false,
   isAuditLogged: true,
   isUIEditable: true,

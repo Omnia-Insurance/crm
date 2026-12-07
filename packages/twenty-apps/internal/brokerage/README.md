@@ -110,10 +110,6 @@ rule write is refused.
 - Brokerage sidebar navigation
 - Today/MTD views plus post-install sorting for default workspace views. Locked
   views are skipped if the install context cannot modify them.
-- Required Lead entry fields for name, address, email, phone, and date of birth.
-  These are soft, UI-only rules: the post-install writes `requiredCondition`
-  after every install and upgrade, the server never enforces it, and app syncs
-  keep it because it is a workspace-owned property.
 - Lead status automation that sets Status to Assigned when an assigned Agent is
   present and the Lead is still idle
 - Agent role named `Agent`, aligned to Omnia's `Member` permissions and sidebar
@@ -164,7 +160,7 @@ objects.
 
 Once the deploy gate clears, fresh workspaces can install Brokerage directly.
 The app creates the Brokerage objects, lead fields, roles, navigation, views,
-record layouts, and post-install required-field/view-sort normalization from an
+record layouts, and post-install field-default/view-sort normalization from an
 empty state.
 
 Existing Omnia-shaped workspaces with live data must not be refreshed by

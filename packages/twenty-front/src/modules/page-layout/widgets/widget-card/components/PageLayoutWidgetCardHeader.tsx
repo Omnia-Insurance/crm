@@ -5,8 +5,6 @@ import { widgetHeaderCountComponentFamilyState } from '@/page-layout/widgets/sta
 import { type WidgetCardVariant } from '@/page-layout/widgets/types/WidgetCardVariant';
 import { WidgetCardHeader } from '@/page-layout/widgets/widget-card/components/WidgetCardHeader';
 import { WidgetCardHeaderActionsRenderer } from '@/page-layout/widgets/widget-card/components/WidgetCardHeaderActionsRenderer';
-// OMNIA-CUSTOM: red title for an empty required field widget (contract C5)
-import { useWidgetCardIsRequiredEmpty } from '@/page-layout/widgets/widget-card/hooks/useWidgetCardIsRequiredEmpty';
 import { useAtomComponentFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentFamilyStateValue';
 
 type PageLayoutWidgetCardHeaderProps = {
@@ -19,8 +17,6 @@ type PageLayoutWidgetCardHeaderProps = {
   onRemove?: (e?: MouseEvent) => void;
   forbiddenDisplay?: ReactNode;
   className?: string;
-  // OMNIA-CUSTOM: set for FIELD widgets, whose title turns red when the field is required and empty
-  fieldMetadataId?: string;
 };
 
 export const PageLayoutWidgetCardHeader = ({
@@ -33,7 +29,6 @@ export const PageLayoutWidgetCardHeader = ({
   onRemove,
   forbiddenDisplay,
   className,
-  fieldMetadataId,
 }: PageLayoutWidgetCardHeaderProps) => {
   const widgetCardHovered = useAtomComponentFamilyStateValue(
     widgetCardHoveredComponentFamilyState,
@@ -43,9 +38,6 @@ export const PageLayoutWidgetCardHeader = ({
     widgetHeaderCountComponentFamilyState,
     widgetId,
   );
-
-  // OMNIA-CUSTOM: red title for an empty required field widget (contract C5)
-  const isRequiredEmpty = useWidgetCardIsRequiredEmpty(fieldMetadataId);
 
   return (
     <WidgetCardHeader
@@ -59,7 +51,6 @@ export const PageLayoutWidgetCardHeader = ({
       title={title}
       onRemove={onRemove}
       forbiddenDisplay={forbiddenDisplay}
-      isRequiredEmpty={isRequiredEmpty}
     />
   );
 };

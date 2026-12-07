@@ -157,13 +157,6 @@ jest.mock('@/ui/utilities/hotkey/hooks/useHotkeysOnFocusedElement', () => ({
 const OMNIA_RECORD_CREATION_FORM_SEAMS_DEFAULTS = {
   applyOmniaRecordCreationDefaults: (draftRecord: Record<string, unknown>) =>
     draftRecord,
-  hasRequiredConditions: false,
-  computeRequiredConditionViolations: (
-    _draftRecord: Record<string, unknown>,
-  ): ValidationRuleViolation[] => [],
-  computeRelatedRecordRequiredConditionViolations: async (
-    _draftRecord: Record<string, unknown>,
-  ): Promise<ValidationRuleViolation[]> => [],
 };
 
 let mockOmniaRecordCreationFormSeams = {
@@ -181,28 +174,6 @@ jest.mock(
           draftRecord,
         ),
       agentProfileWorkspaceMemberId: undefined,
-    }),
-  }),
-);
-
-jest.mock(
-  '@/object-record/record-form/hooks/useRequiredConditionViolations',
-  () => ({
-    useRequiredConditionViolations: () => ({
-      hasRequiredConditions:
-        mockOmniaRecordCreationFormSeams.hasRequiredConditions,
-      computeRequiredConditionViolations: (
-        draftRecord: Record<string, unknown>,
-      ) =>
-        mockOmniaRecordCreationFormSeams.computeRequiredConditionViolations(
-          draftRecord,
-        ),
-      computeRelatedRecordRequiredConditionViolations: (
-        draftRecord: Record<string, unknown>,
-      ) =>
-        mockOmniaRecordCreationFormSeams.computeRelatedRecordRequiredConditionViolations(
-          draftRecord,
-        ),
     }),
   }),
 );
@@ -728,103 +699,12 @@ describe('SidePanelRecordCreationFormPage', () => {
     expect(settleRecordCreationDraft).toHaveBeenCalledTimes(1);
   });
 
-  // OMNIA-CUSTOM: Agent prefill and requiredCondition wiring of the creation form.
+  // OMNIA-CUSTOM: Agent prefill of the creation form.
   describe('with the Omnia creation form seams', () => {
     afterEach(() => {
       mockOmniaRecordCreationFormSeams = {
         ...OMNIA_RECORD_CREATION_FORM_SEAMS_DEFAULTS,
       };
-    });
-
-    it('blocks Create with a requiredCondition message under its field even without validation rules', async () => {
-      const user = userEvent.setup();
-
-      mockOmniaRecordCreationFormSeams.hasRequiredConditions = true;
-      mockOmniaRecordCreationFormSeams.computeRequiredConditionViolations = (
-        draftRecord,
-      ) =>
-        isNonEmptyString(draftRecord.name)
-          ? []
-          : [
-              {
-                ruleId: `required-condition:${NAME_FIELD.id}`,
-                fieldMetadataId: NAME_FIELD.id,
-                message: 'Name is required',
-              },
-            ];
-
-      renderPage();
-
-      await user.click(
-        screen.getByTestId('record-creation-form-create-button'),
-      );
-
-      expect(
-        within(screen.getByRole('group', { name: 'Name field' })).getByRole(
-          'alert',
-        ),
-      ).toHaveTextContent('Name is required');
-      expect(settleRecordCreationDraft).not.toHaveBeenCalled();
-
-      await user.type(screen.getByLabelText('Name'), 'Apple');
-
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-
-      await user.click(
-        screen.getByTestId('record-creation-form-create-button'),
-      );
-
-      expect(settleRecordCreationDraft).toHaveBeenCalledWith({
-        requestId: REQUEST_ID,
-        draftRecord: { name: 'Apple' },
-        shouldKeepOpen: false,
-      });
-    });
-
-    it('blocks Create while a linked record misses its required fields, until the next Create', async () => {
-      const user = userEvent.setup();
-      const computeRelatedRecordRequiredConditionViolations = jest
-        .fn()
-        .mockResolvedValueOnce([
-          {
-            ruleId: 'required-condition:lead:date-of-birth',
-            fieldMetadataId: null,
-            message:
-              'Lead: Date of Birth is required. Open the lead to complete it.',
-          },
-        ])
-        .mockResolvedValueOnce([]);
-
-      mockOmniaRecordCreationFormSeams.computeRelatedRecordRequiredConditionViolations =
-        computeRelatedRecordRequiredConditionViolations;
-
-      renderPage();
-
-      await user.type(screen.getByLabelText('Name'), 'Apple');
-      await user.click(
-        screen.getByTestId('record-creation-form-create-button'),
-      );
-
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        'Lead: Date of Birth is required. Open the lead to complete it.',
-      );
-      expect(
-        computeRelatedRecordRequiredConditionViolations,
-      ).toHaveBeenCalledWith({ name: 'Apple' });
-      expect(settleRecordCreationDraft).not.toHaveBeenCalled();
-
-      await user.type(screen.getByLabelText('Domain'), 'apple.com');
-
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'Lead: Date of Birth is required. Open the lead to complete it.',
-      );
-
-      await user.click(
-        screen.getByTestId('record-creation-form-create-button'),
-      );
-
-      expect(settleRecordCreationDraft).toHaveBeenCalledTimes(1);
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
     it('prefills the Omnia defaults and applies them again after Create another', async () => {

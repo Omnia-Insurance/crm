@@ -50,8 +50,6 @@ export const getMockFieldMetadataEntity = <
     disabledFieldPermissionActions: null,
     isSystem: false,
     isUnique: null,
-    // OMNIA-CUSTOM: Omnia's requiredCondition fieldMetadata column.
-    requiredCondition: null,
     object: {} as ObjectMetadataEntity,
     relationTargetFieldMetadata: null,
     relationTargetFieldMetadataId: null,

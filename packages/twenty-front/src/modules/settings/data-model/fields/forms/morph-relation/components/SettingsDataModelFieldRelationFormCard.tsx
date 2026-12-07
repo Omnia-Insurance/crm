@@ -1,10 +1,7 @@
 import { useFormContext } from 'react-hook-form';
 
 import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
-// OMNIA-CUSTOM: soft Required rule (contract C5)
-import { SettingsCardSeparator } from '@/settings/components/SettingsCardSeparator';
 import { SettingsDataModelPreviewFormCard } from '@/settings/data-model/components/SettingsDataModelPreviewFormCard';
-import { SettingsDataModelFieldRequiredForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm';
 import { RELATION_TYPES } from '@/settings/data-model/constants/RelationTypes';
 import {
   SettingsDataModelFieldRelationForm,
@@ -133,13 +130,6 @@ export const SettingsDataModelFieldRelationFormCard = ({
           <SettingsDataModelFieldRelationJunctionForm
             objectNameSingular={objectNameSingular}
             existingFieldMetadataId={existingFieldMetadataId}
-            disabled={disabled}
-          />
-          {/* OMNIA-CUSTOM: soft Required rule (contract C5) */}
-          <SettingsCardSeparator />
-          <SettingsDataModelFieldRequiredForm
-            existingFieldMetadataId={existingFieldMetadataId}
-            objectNameSingular={objectNameSingular}
             disabled={disabled}
           />
         </>

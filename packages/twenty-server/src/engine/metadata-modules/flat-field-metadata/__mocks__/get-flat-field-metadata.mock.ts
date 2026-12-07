@@ -41,8 +41,6 @@ export const getFlatFieldMetadataMock = <T extends FieldMetadataType>(
     isUnique: false,
     isSearchable: false,
     isAuditLogged: true,
-    // OMNIA-CUSTOM: soft required rule (contract C5)
-    requiredCondition: null,
     isUIEditable: true,
     isLabelSyncedWithName: false,
     isSystem: false,
