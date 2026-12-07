@@ -19,6 +19,7 @@ describe('ConvosoCallPreprocessor', () => {
     findOne: jest.Mock;
     save: jest.Mock;
     update: jest.Mock;
+    delete: jest.Mock;
   };
   let mockFetch: jest.Mock;
 
@@ -72,6 +73,7 @@ describe('ConvosoCallPreprocessor', () => {
       findOne: jest.fn(),
       save: jest.fn(),
       update: jest.fn(),
+      delete: jest.fn(),
     };
 
     mockWorkspaceOrmManager = {
@@ -469,6 +471,28 @@ describe('ConvosoCallPreprocessor', () => {
     );
     expect(result?._leadSourceId).toBe('lead-source-new');
     expect(result?._personId).toBe('person-new');
+  });
+
+  it('links the call to the older lead and drops its own when another call created one first', async () => {
+    // First lookup misses, then the post-save lookup finds the concurrent lead
+    mockPersonRepo.findOne
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'person-created-first' });
+    mockPersonRepo.save.mockResolvedValue([{ id: 'person-created-second' }]);
+    mockPersonRepo.delete.mockResolvedValue(undefined);
+
+    const result = await preprocessor.preProcess(
+      {
+        uniqueid: 'call-race',
+        call_type: 'Inbound',
+        phone_number: '(239) 123-1802',
+      },
+      buildPipeline(),
+      workspaceId,
+    );
+
+    expect(mockPersonRepo.delete).toHaveBeenCalledWith('person-created-second');
+    expect(result?._personId).toBe('person-created-first');
   });
 
   it('leaves the call unlinked and logs no phone number when the Person save returns no row', async () => {

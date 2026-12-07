@@ -124,6 +124,7 @@ describe('HealthSherpaPolicyPreprocessor', () => {
             primaryPhoneNumber: '5551234567',
           },
         },
+        order: { createdAt: 'ASC', id: 'ASC' },
       });
     });
 
@@ -196,6 +197,7 @@ describe('HealthSherpaPolicyPreprocessor', () => {
             primaryPhoneNumber: '5551234567',
           },
         },
+        order: { createdAt: 'ASC', id: 'ASC' },
       });
     });
   });

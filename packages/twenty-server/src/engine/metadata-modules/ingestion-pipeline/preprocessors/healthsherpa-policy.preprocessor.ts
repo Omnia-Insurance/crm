@@ -188,6 +188,8 @@ export class HealthSherpaPolicyPreprocessor {
             primaryPhoneNumber: normalizedPhone,
           },
         },
+        // Oldest first, matching call ingestion, when a number has several leads
+        order: { createdAt: 'ASC', id: 'ASC' },
       });
 
       if (isDefined(personByPhone)) {

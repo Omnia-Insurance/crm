@@ -220,12 +220,17 @@ export class ConvosoCallPreprocessor {
     const personRepo =
       this.workspaceOrmManager.getRepositoryWithoutPermissionChecks('person');
 
-    const existing = await personRepo.findOne({
-      where: {
-        phones: {
-          primaryPhoneNumber: normalizedPhone,
-        },
+    const wherePhoneMatches = {
+      phones: {
+        primaryPhoneNumber: normalizedPhone,
       },
+    };
+    // Oldest first, so every call from a shared number lands on the same lead
+    const oldestFirst = { createdAt: 'ASC', id: 'ASC' } as const;
+
+    const existing = await personRepo.findOne({
+      where: wherePhoneMatches,
+      order: oldestFirst,
     });
 
     if (existing) {
@@ -290,6 +295,23 @@ export class ConvosoCallPreprocessor {
       // Without an id the call would silently lose its lead link
       if (!isDefined(created)) {
         throw new Error('Person save returned no record');
+      }
+
+      // Two calls from one new number can be ingested at the same moment and
+      // both miss the lookup above. The older lead wins and this one is undone.
+      const oldest = await personRepo.findOne({
+        where: wherePhoneMatches,
+        order: oldestFirst,
+      });
+
+      if (isDefined(oldest) && oldest.id !== created.id) {
+        await personRepo.delete(created.id);
+
+        this.logger.log(
+          `Dropped Person ${created.id}: ${oldest.id} was created first for the same phone`,
+        );
+
+        return oldest.id;
       }
 
       this.logger.log(`Created Person ${created.id} from call phone`);
