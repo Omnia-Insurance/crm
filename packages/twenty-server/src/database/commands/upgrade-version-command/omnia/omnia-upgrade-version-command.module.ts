@@ -13,9 +13,11 @@ import { OmniaPurgeLegacyExportFilesCommand } from 'src/database/commands/upgrad
 import { OmniaRestoreStandardObjectPermissionLockdownCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1794500008000-omnia-restore-standard-object-permission-lockdown.command';
 import { OmniaVerifyPermissionsUpgradeCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1794500009000-omnia-verify-permissions.command';
 import { OmniaPrioritizeInitialObjectViewsCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1795231988000-omnia-prioritize-initial-object-views.command';
+import { OmniaAddLeadSourceCostPerLeadFieldCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1796660572126-omnia-add-lead-source-cost-per-lead-field.command';
 import { OmniaFinalizeRolePermissionFlagCutoverCatchUpFastInstanceCommand } from 'src/database/commands/upgrade-version-command/omnia/2-8-instance-command-fast-1798100000000-omnia-finalize-role-permission-flag-cutover-catch-up';
 import { OmniaPermissionsVerificationService } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/services/omnia-permissions-verification.service';
 import { ApplicationModule } from 'src/engine/core-modules/application/application.module';
+import { FieldMetadataModule } from 'src/engine/metadata-modules/field-metadata/field-metadata.module';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
 import { WorkspaceMigrationModule } from 'src/engine/workspace-manager/workspace-migration/workspace-migration.module';
 import { DashboardAudienceModule } from 'src/modules/dashboard/dashboard-audience/dashboard-audience.module';
@@ -25,6 +27,7 @@ import { ReconciliationObjectLockdownModule } from 'src/modules/reconciliation/r
   imports: [
     ApplicationModule,
     DashboardAudienceModule,
+    FieldMetadataModule,
     ReconciliationObjectLockdownModule,
     WorkspaceCacheModule,
     WorkspaceIteratorModule,
@@ -44,6 +47,7 @@ import { ReconciliationObjectLockdownModule } from 'src/modules/reconciliation/r
     OmniaRestoreStandardObjectPermissionLockdownCommand,
     OmniaVerifyPermissionsUpgradeCommand,
     OmniaPrioritizeInitialObjectViewsCommand,
+    OmniaAddLeadSourceCostPerLeadFieldCommand,
     OmniaPermissionsVerificationService,
   ],
 })
