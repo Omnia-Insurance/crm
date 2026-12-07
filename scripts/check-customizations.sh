@@ -4035,6 +4035,18 @@ check_file_contains \
   "packages/twenty-server/src/modules/lead/services/duplicate-lead-absorption.service.ts" \
   "existingLeadFullName === leadFullName" \
   "Duplicate lead absorption must leave a different name on the same phone alone"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
+  "MergeDuplicateLeadsCommand," \
+  "OmniaCommandModule must provide the one-off duplicate lead cleanup"
+check_file_contains \
+  "packages/twenty-server/src/modules/lead/utils/plan-duplicate-lead-merges.util.ts" \
+  "if (names.size > 1)" \
+  "Duplicate lead cleanup must leave numbers with different names alone"
+check_file_contains \
+  "packages/twenty-server/src/modules/lead/services/duplicate-lead-absorption.service.ts" \
+  "MUTATION_MAX_MERGE_RECORDS - 1" \
+  "Lead merges must be chunked to the record merge limit"
 check_file_exists \
   "packages/twenty-server/src/modules/lead/services/__tests__/duplicate-lead-absorption.service.spec.ts" \
   "Duplicate lead absorption unit tests"

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { isNonEmptyString } from '@sniptt/guards';
+import { MUTATION_MAX_MERGE_RECORDS } from 'twenty-shared/constants';
 import { isDefined } from 'twenty-shared/utils';
 import { In } from 'typeorm';
 
@@ -12,9 +13,16 @@ import { buildApplicationAuthContext } from 'src/engine/core-modules/auth/utils/
 import { DeleteRecordService } from 'src/engine/core-modules/record-crud/services/delete-record.service';
 import { MergeManyRecordsService } from 'src/engine/core-modules/record-crud/services/merge-many-records.service';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
+import { type FlatWorkspace } from 'src/engine/core-modules/workspace/types/flat-workspace.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
+import { normalizeLeadFullName } from 'src/modules/lead/utils/normalize-lead-full-name.util';
 
 type LeadName = { firstName?: string | null; lastName?: string | null };
+
+export type LeadMergeResult = {
+  absorbedLeadIds: string[];
+  failedLeadIds: string[];
+};
 
 type LeadIdentity = {
   id: string;
@@ -29,12 +37,6 @@ type PendingLeadEdit = {
 };
 
 const MAX_ABSORBED_DUPLICATES_PER_LEAD = 5;
-
-const normalizeNamePart = (namePart: string | null | undefined) =>
-  (namePart ?? '').trim().toLowerCase();
-
-const getFullName = (name: LeadName | null | undefined) =>
-  `${normalizeNamePart(name?.firstName)} ${normalizeNamePart(name?.lastName)}`.trim();
 
 // Call ingestion creates a lead per phone number before the agent does. When
 // a user then creates or renumbers the same person, the earlier record is
@@ -117,21 +119,47 @@ export class DuplicateLeadAbsorptionService {
       return;
     }
 
+    for (const [leadId, duplicateLeadIds] of duplicateLeadIdsByLeadId) {
+      await this.mergeLeadsInto({
+        workspace: authContext.workspace,
+        keptLeadId: leadId,
+        absorbedLeadIds: duplicateLeadIds,
+      });
+    }
+  }
+
+  // Merged by the workspace application, as an automation would: agents may
+  // not delete leads, and callers only pass leads that are free to take over.
+  async mergeLeadsInto({
+    workspace,
+    keptLeadId,
+    absorbedLeadIds,
+  }: {
+    workspace: FlatWorkspace;
+    keptLeadId: string;
+    absorbedLeadIds: string[];
+  }): Promise<LeadMergeResult> {
+    const result: LeadMergeResult = { absorbedLeadIds: [], failedLeadIds: [] };
+
     const { workspaceCustomFlatApplication } =
       await this.applicationService.findWorkspaceTwentyStandardAndCustomApplicationOrThrow(
-        { workspace: authContext.workspace },
+        { workspace },
       );
 
-    // Merged by the workspace application, as an automation would: agents may
-    // not delete leads, and every record merged here is one the caller could
-    // already read and is free to take over.
     const mergeAuthContext = buildApplicationAuthContext({
-      workspace: authContext.workspace,
+      workspace,
       application: workspaceCustomFlatApplication,
     });
 
-    for (const [leadId, duplicateLeadIds] of duplicateLeadIdsByLeadId) {
-      const merge = { ids: [leadId, ...duplicateLeadIds], conflictPriorityIndex: 0 };
+    // The kept lead takes one of the merge slots
+    const chunkSize = MUTATION_MAX_MERGE_RECORDS - 1;
+
+    for (let index = 0; index < absorbedLeadIds.length; index += chunkSize) {
+      const chunkLeadIds = absorbedLeadIds.slice(index, index + chunkSize);
+      const merge = {
+        ids: [keptLeadId, ...chunkLeadIds],
+        conflictPriorityIndex: 0,
+      };
 
       // Previewed first, so a merge that would be refused announces nothing
       const mergePreview = await this.mergeManyRecordsService.execute({
@@ -143,7 +171,7 @@ export class DuplicateLeadAbsorptionService {
 
       if (mergePreview.success) {
         await this.announceLeadsAsDeleted({
-          leadIds: duplicateLeadIds,
+          leadIds: chunkLeadIds,
           deleteAuthContext: mergeAuthContext,
         });
       }
@@ -157,17 +185,21 @@ export class DuplicateLeadAbsorptionService {
         : mergePreview;
 
       if (!mergeOutput.success) {
+        result.failedLeadIds.push(...chunkLeadIds);
         this.logger.warn(
-          `Could not absorb duplicate leads ${duplicateLeadIds.join(', ')} into ${leadId}: ${mergeOutput.error}`,
+          `Could not absorb duplicate leads ${chunkLeadIds.join(', ')} into ${keptLeadId}: ${mergeOutput.error}`,
         );
 
         continue;
       }
 
+      result.absorbedLeadIds.push(...chunkLeadIds);
       this.logger.log(
-        `Absorbed duplicate leads ${duplicateLeadIds.join(', ')} into ${leadId}`,
+        `Absorbed duplicate leads ${chunkLeadIds.join(', ')} into ${keptLeadId}`,
       );
     }
+
+    return result;
   }
 
   // Systems mirroring the CRM archive a lead on its soft delete and ignore the
@@ -263,7 +295,7 @@ export class DuplicateLeadAbsorptionService {
     const absorbedLeadIds = new Set<string>();
 
     for (const lead of leads) {
-      const leadFullName = getFullName(lead.name);
+      const leadFullName = normalizeLeadFullName(lead.name);
 
       const duplicateLeadIds = leadsSharingPhone
         .filter((existingLead) => {
@@ -277,7 +309,7 @@ export class DuplicateLeadAbsorptionService {
             return false;
           }
 
-          const existingLeadFullName = getFullName(existingLead.name);
+          const existingLeadFullName = normalizeLeadFullName(existingLead.name);
 
           // A different name on the same number is a household member
           const isSamePerson =

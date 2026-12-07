@@ -6,6 +6,7 @@ import { AdoptBrokerageAppCommand } from 'src/database/commands/custom/adopt-bro
 import { BackfillReconciliationDecisionRulesCommand } from 'src/database/commands/custom/backfill-reconciliation-decision-rules.command';
 import { BackfillTimeCardsCommand } from 'src/database/commands/custom/backfill-time-cards.command';
 import { ComputeAgentRollupsCommand } from 'src/database/commands/custom/compute-agent-rollups.command';
+import { MergeDuplicateLeadsCommand } from 'src/database/commands/custom/merge-duplicate-leads.command';
 import { RunLegacyTypeOrmMigrationsCommand } from 'src/database/commands/custom/run-legacy-typeorm-migrations.command';
 import { SeedAmbetterCarrierConfigCommand } from 'src/database/commands/custom/seed-ambetter-carrier-config.command';
 import { SeedCarrierConfigCommand } from 'src/database/commands/custom/seed-carrier-config.command';
@@ -27,8 +28,10 @@ import { NavigationMenuItemEntity } from 'src/engine/metadata-modules/navigation
 import { ObjectMetadataEntity } from 'src/engine/metadata-modules/object-metadata/object-metadata.entity';
 import { ObjectMetadataModule } from 'src/engine/metadata-modules/object-metadata/object-metadata.module';
 import { provideWorkspaceScopedRepository } from 'src/engine/twenty-orm/workspace-scoped-repository/provide-workspace-scoped-repository';
+import { CoreEntityCacheModule } from 'src/engine/core-entity-cache/core-entity-cache.module';
 import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache.module';
 import { AgentRollupModule } from 'src/modules/agent-rollup/agent-rollup.module';
+import { LeadDeduplicationModule } from 'src/modules/lead/lead-deduplication.module';
 import { DashboardAudienceModule } from 'src/modules/dashboard/dashboard-audience/dashboard-audience.module';
 import { ReconciliationCoreModule } from 'src/modules/reconciliation/reconciliation-core.module';
 
@@ -43,10 +46,12 @@ import { ReconciliationCoreModule } from 'src/modules/reconciliation/reconciliat
     ]),
     AgentRollupModule,
     ApplicationModule,
+    CoreEntityCacheModule,
     DashboardAudienceModule,
     FieldMetadataModule,
     ImportJobValidatedRowsRetentionModule,
     IngestionPipelineModule,
+    LeadDeduplicationModule,
     ObjectMetadataModule,
     ReconciliationCoreModule,
     WorkspaceCacheModule,
@@ -57,6 +62,7 @@ import { ReconciliationCoreModule } from 'src/modules/reconciliation/reconciliat
     BackfillReconciliationDecisionRulesCommand,
     BackfillTimeCardsCommand,
     ComputeAgentRollupsCommand,
+    MergeDuplicateLeadsCommand,
     RunLegacyTypeOrmMigrationsCommand,
     SeedAmbetterCarrierConfigCommand,
     SeedCarrierConfigCommand,
