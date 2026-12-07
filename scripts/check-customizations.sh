@@ -2079,15 +2079,15 @@ check_file_contains \
   "view.id.localeCompare(otherView.id) < 0" \
   "W10 must break position ties by id, like the front's computeObjectViewTargetIds"
 
-echo "--- Omnia upgrade command I3: retire the required-field column ---"
+echo "--- Omnia upgrade command W12: retire the required-field column ---"
 check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-instance-command-fast-1798100001000-omnia-drop-field-metadata-required-condition.ts" \
-  "@RegisteredInstanceCommand('2.58.0', 1798100001000)" \
-  "I3 must drop the retired Omnia required-field column; required fields are validation rules"
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1798100002000-omnia-drop-field-metadata-required-condition.command.ts" \
+  "@RegisteredWorkspaceCommand('2.58.0', 1798100002000)" \
+  "W12 must drop the retired Omnia required-field column; required fields are validation rules"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/omnia-upgrade-version-command.module.ts" \
-  "OmniaDropFieldMetadataRequiredConditionFastInstanceCommand," \
-  "I3 must be provided by OmniaUpgradeVersionCommandModule"
+  "OmniaDropFieldMetadataRequiredConditionCommand," \
+  "W12 must be provided by OmniaUpgradeVersionCommandModule"
 
 echo "--- Omnia upgrade command W11: lead source cost per lead ---"
 check_file_contains \
