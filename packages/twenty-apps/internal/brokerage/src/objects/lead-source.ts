@@ -7,6 +7,7 @@ import {
   LEAD_SOURCE_ACTIVE_FIELD_ID,
   LEAD_SOURCE_CALLS_FIELD_ID,
   LEAD_SOURCE_COST_PER_CALL_FIELD_ID,
+  LEAD_SOURCE_COST_PER_LEAD_FIELD_ID,
   LEAD_SOURCE_LEADS_FIELD_ID,
   LEAD_SOURCE_MINIMUM_CALL_DURATION_FIELD_ID,
   LEAD_SOURCE_NAME_FIELD_ID,
@@ -44,6 +45,14 @@ export default defineObject({
       type: FieldType.CURRENCY,
       name: 'costPerCall',
       label: 'Cost Per Call',
+      icon: 'IconCurrencyDollar',
+    },
+    {
+      universalIdentifier: LEAD_SOURCE_COST_PER_LEAD_FIELD_ID,
+      type: FieldType.CURRENCY,
+      name: 'costPerLead',
+      label: 'Cost Per Lead',
+      description: 'Price paid per record for a purchased list',
       icon: 'IconCurrencyDollar',
     },
     {

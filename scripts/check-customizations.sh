@@ -2094,6 +2094,27 @@ check_file_contains \
   "view.id.localeCompare(otherView.id) < 0" \
   "W10 must break position ties by id, like the front's computeObjectViewTargetIds"
 
+echo "--- Omnia upgrade command W11: lead source cost per lead ---"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1796660572126-omnia-add-lead-source-cost-per-lead-field.command.ts" \
+  "@RegisteredWorkspaceCommand('2.58.0', 1796660572126)" \
+  "W11 must add costPerLead to leadSource so purchased lists can carry a per-record price"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/omnia-upgrade-version-command.module.ts" \
+  "OmniaAddLeadSourceCostPerLeadFieldCommand," \
+  "W11 must be provided by OmniaUpgradeVersionCommandModule"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1796660572126-omnia-add-lead-source-cost-per-lead-field.command.ts" \
+  "854e7e0f-1a3b-49f2-a7e7-b2691c845364" \
+  "W11 must create the field under the Brokerage app's LEAD_SOURCE_COST_PER_LEAD_FIELD_ID"
+check_file_contains \
+  "packages/twenty-apps/internal/brokerage/src/constants/universal-identifiers.ts" \
+  "854e7e0f-1a3b-49f2-a7e7-b2691c845364" \
+  "Brokerage LEAD_SOURCE_COST_PER_LEAD_FIELD_ID must match the field W11 creates"
+check_file_exists \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/__tests__/2-58-workspace-command-1796660572126-omnia-add-lead-source-cost-per-lead-field.command.spec.ts" \
+  "W11 spec must exist"
+
 echo "--- Omnia upgrade command W9: verify permissions, fails the upgrade (contracts C1/C2, som U17, fcmd U11/U12) ---"
 check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1794500009000-omnia-verify-permissions.command.ts" \

@@ -331,6 +331,11 @@ const brokerageBusinessFields = (
     },
     {
       objectUniversalIdentifier: '3a2a8707-b67f-4197-8f70-2016755da912',
+      name: 'costPerLead',
+      universalIdentifier: '854e7e0f-1a3b-49f2-a7e7-b2691c845364',
+    },
+    {
+      objectUniversalIdentifier: '3a2a8707-b67f-4197-8f70-2016755da912',
       name: 'minimumCallDuration',
       universalIdentifier: '64d97658-843e-4fb9-8dcb-7dd9aad01702',
     },
