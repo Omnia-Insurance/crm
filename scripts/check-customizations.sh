@@ -4011,6 +4011,40 @@ check_file_contains \
   "packages/twenty-server/src/modules/lead/query-hooks/person-query-hook.module.ts" \
   "PersonCreateManyPreQueryHook" \
   "PersonQueryHookModule must provide the person createMany hook"
+check_file_contains \
+  "packages/twenty-server/src/modules/lead/query-hooks/person-query-hook.module.ts" \
+  "PersonCreateOnePostQueryHook," \
+  "PersonQueryHookModule must absorb duplicate leads when a user creates one"
+check_file_contains \
+  "packages/twenty-server/src/modules/lead/query-hooks/person-query-hook.module.ts" \
+  "PersonCreateManyPostQueryHook," \
+  "PersonQueryHookModule must absorb duplicate leads on bulk create"
+check_file_contains \
+  "packages/twenty-server/src/modules/lead/query-hooks/person-query-hook.module.ts" \
+  "PersonUpdateOnePreQueryHook," \
+  "PersonQueryHookModule must absorb duplicate leads when a phone or name edit creates a match"
+check_file_contains \
+  "packages/twenty-server/src/modules/lead/services/duplicate-lead-absorption.service.ts" \
+  "getRepository<LeadIdentity>('person')" \
+  "Duplicate lead candidates must be read with the caller's permissions"
+check_file_contains \
+  "packages/twenty-server/src/modules/lead/services/duplicate-lead-absorption.service.ts" \
+  "existingLead.assignedAgentId === lead.assignedAgentId" \
+  "Duplicate lead absorption must never take a lead assigned to another agent"
+check_file_contains \
+  "packages/twenty-server/src/modules/lead/services/duplicate-lead-absorption.service.ts" \
+  "existingLeadFullName === leadFullName" \
+  "Duplicate lead absorption must leave a different name on the same phone alone"
+check_file_exists \
+  "packages/twenty-server/src/modules/lead/services/__tests__/duplicate-lead-absorption.service.spec.ts" \
+  "Duplicate lead absorption unit tests"
+check_file_exists \
+  "packages/twenty-server/test/integration/graphql/suites/object-generated/person-duplicate-lead-absorption.integration-spec.ts" \
+  "Duplicate lead absorption integration tests"
+check_file_contains \
+  "packages/twenty-server/src/engine/metadata-modules/ingestion-pipeline/preprocessors/convoso-call.preprocessor.ts" \
+  "was created first for the same phone" \
+  "Call ingestion must undo a lead it created in a race for the same phone"
 check_file_not_contains \
   "packages/twenty-server/src/modules/lead/query-hooks/person-query-hook.module.ts" \
   "LeadCreate" \
