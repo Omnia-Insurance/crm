@@ -427,11 +427,11 @@ FROM core."viewFilter" vf
 JOIN core."fieldMetadata" f ON f.id = vf."fieldMetadataId"
 WHERE vf."deletedAt" IS NULL AND f.type = 'RELATION' AND f.settings->>'relationType' = 'ONE_TO_MANY';
 
--- 16. Soft "Required" rules. If Task or Note carries one, file a follow-up: their quick create from record tabs
---     skips the creation form.
-SELECT o."nameSingular", f.name, f."requiredCondition"->>'type' AS condition
-FROM core."fieldMetadata" f JOIN core."objectMetadata" o ON o.id = f."objectMetadataId"
-WHERE f."requiredCondition" IS NOT NULL ORDER BY 1, 2;
+-- 16. Required fields. The Omnia "Required" setting was retired on 2026-12-07; required fields are
+--     validation rules now. List them per object.
+SELECT o."nameSingular", vr.name, vr."isActive"
+FROM core."validationRule" vr JOIN core."objectMetadata" o ON o.id = vr."objectMetadataId"
+ORDER BY 1, 2;
 
 -- 17. Person avatars. 2-22 copies avatarUrl into avatarFile and fetches external URLs (server egress).
 SELECT o."workspaceId", f.name FROM core."fieldMetadata" f

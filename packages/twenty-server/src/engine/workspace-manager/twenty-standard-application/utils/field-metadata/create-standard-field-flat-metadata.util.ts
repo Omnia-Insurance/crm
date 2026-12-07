@@ -101,8 +101,6 @@ export const createStandardFieldFlatMetadata = <
     isUnique,
     isSearchable: searchFields.some((searchField) => searchField.name === name),
     isAuditLogged: isAuditLoggableFieldType(type),
-    // OMNIA-CUSTOM: soft required rule (contract C5)
-    requiredCondition: null,
     isUIEditable,
     disabledFieldPermissionActions:
       partialSystemFlatFieldMetadata?.disabledFieldPermissionActions ?? null,

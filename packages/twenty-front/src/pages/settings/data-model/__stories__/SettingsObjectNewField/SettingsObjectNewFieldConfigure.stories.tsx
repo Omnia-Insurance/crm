@@ -47,9 +47,6 @@ const meta: Meta<PageDecoratorArgs> = {
                 settings: variables.input.field.settings ?? null,
                 defaultValue: variables.input.field.defaultValue ?? null,
                 options: variables.input.field.options ?? null,
-                // OMNIA-CUSTOM: createOneField selects the soft required-field rule (contract C5)
-                requiredCondition:
-                  variables.input.field.requiredCondition ?? null,
                 isActive:
                   variables.input.field.isActive ??
                   fieldMetadataItem.isActive ??

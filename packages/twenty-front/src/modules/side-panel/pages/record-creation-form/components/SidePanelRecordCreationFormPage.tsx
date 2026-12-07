@@ -17,7 +17,6 @@ import { RecordFormFieldInputs } from '@/object-record/record-form/components/Re
 import { useOmniaRecordCreationDefaults } from '@/object-record/record-form/hooks/useOmniaRecordCreationDefaults';
 import { useRecordCreationFormSettle } from '@/object-record/record-form/hooks/useRecordCreationFormSettle';
 import { useRecordFormFields } from '@/object-record/record-form/hooks/useRecordFormFields';
-import { useRequiredConditionViolations } from '@/object-record/record-form/hooks/useRequiredConditionViolations';
 import { computeRecordFormCreateRecordInput } from '@/object-record/record-form/utils/computeRecordFormCreateRecordInput';
 import { getRecordFormFieldInputInstanceId } from '@/object-record/record-form/utils/getRecordFormFieldInputInstanceId';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
@@ -130,13 +129,6 @@ const SidePanelRecordCreationForm = ({
     requestInitialDraftRecord,
   );
 
-  // OMNIA-CUSTOM: soft requiredCondition rules, checked in the browser only (contract C5).
-  const {
-    hasRequiredConditions,
-    computeRequiredConditionViolations,
-    computeRelatedRecordRequiredConditionViolations,
-  } = useRequiredConditionViolations({ objectMetadataItem });
-
   const { objectMetadataItems } = useObjectMetadataItems();
   const theme = useTheme();
 
@@ -219,8 +211,8 @@ const SidePanelRecordCreationForm = ({
       ),
     });
 
-  const computeViolations = (draftRecordToCheck: Partial<ObjectRecord>) => [
-    ...computeDraftValidationRuleViolations({
+  const computeViolations = (draftRecordToCheck: Partial<ObjectRecord>) =>
+    computeDraftValidationRuleViolations({
       validationRules,
       draftRecord: draftRecordToCheck,
       fields: buildValidationRuleFieldDescriptors({
@@ -229,10 +221,7 @@ const SidePanelRecordCreationForm = ({
       }),
       fieldMetadataItems: objectMetadataItem.fields,
       now: new Date().toISOString(),
-    }),
-    // OMNIA-CUSTOM: requiredCondition violations render like validation rule ones.
-    ...computeRequiredConditionViolations(draftRecordToCheck),
-  ];
+    });
 
   const updateDraftRecord = (gqlFieldName: string, value: JsonValue) => {
     setRecordCreationFormDraft((previousDraftRecord) => ({
@@ -316,8 +305,7 @@ const SidePanelRecordCreationForm = ({
 
     setServerValidationRuleViolations([]);
 
-    // OMNIA-CUSTOM: requiredCondition rules need the pre-check even without validation rules.
-    if (validationRules.length > 0 || hasRequiredConditions) {
+    if (validationRules.length > 0) {
       const draftViolations = computeViolations(draftRecord);
 
       flushSync(() => {
@@ -336,16 +324,6 @@ const SidePanelRecordCreationForm = ({
 
     setIsSubmitting(true);
     try {
-      // OMNIA-CUSTOM: block Create while a linked record misses its required fields (Q4).
-      // Kept with the server violations so they stay up until the next Create.
-      const relatedRecordViolations =
-        await computeRelatedRecordRequiredConditionViolations(draftRecord);
-
-      if (relatedRecordViolations.length > 0) {
-        setServerValidationRuleViolations(relatedRecordViolations);
-        return;
-      }
-
       const { error } = await settleRecordCreationDraft({
         requestId,
         draftRecord: computeRecordFormCreateRecordInput({

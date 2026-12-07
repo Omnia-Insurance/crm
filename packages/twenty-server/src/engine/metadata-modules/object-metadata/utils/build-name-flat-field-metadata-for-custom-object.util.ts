@@ -25,8 +25,6 @@ export const buildNameFlatFieldMetadataForCustomObject = ({
     isUnique: false,
     isSearchable: true,
     isAuditLogged: true,
-    // OMNIA-CUSTOM: soft required rule (contract C5)
-    requiredCondition: null,
     universalIdentifier: getFieldUniversalIdentifier({
       applicationUniversalIdentifier,
       objectUniversalIdentifier: objectMetadataUniversalIdentifier,

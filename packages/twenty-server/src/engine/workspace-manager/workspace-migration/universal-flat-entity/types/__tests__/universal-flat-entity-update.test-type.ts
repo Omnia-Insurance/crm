@@ -18,8 +18,6 @@ type Assertions = [
       | 'isUnique'
       | 'isSearchable'
       | 'isAuditLogged'
-      // OMNIA-CUSTOM: soft required rule (contract C5)
-      | 'requiredCondition'
       | 'isLabelSyncedWithName'
       | 'isUIEditable'
       | 'disabledFieldPermissionActions'

@@ -49,8 +49,6 @@ export const getDefaultFlatFieldMetadata = ({
     isAuditLogged:
       createFieldInput.isAuditLogged ??
       isAuditLoggableFieldType(createFieldInput.type),
-    // OMNIA-CUSTOM: soft required rule (contract C5)
-    requiredCondition: createFieldInput.requiredCondition ?? null,
     label: createFieldInput.label,
     name: createFieldInput.name,
     overrides: null,

@@ -3,7 +3,6 @@ import { isDefined, isFieldMetadataSelectKind } from 'twenty-shared/utils';
 import {
   FieldMetadataType,
   type RelationAndMorphRelationFieldMetadataType,
-  type RequiredCondition,
 } from 'twenty-shared/types';
 
 import {
@@ -87,11 +86,6 @@ const resolveManifestFieldOptions = (
     : fieldManifest.options;
 };
 
-// OMNIA-CUSTOM: manifests may carry the soft required rule (contract C5)
-type FieldManifestWithRequiredCondition = FieldManifest & {
-  requiredCondition?: RequiredCondition | null;
-};
-
 export const fromFieldManifestToUniversalFlatFieldMetadata = ({
   fieldManifest,
   applicationUniversalIdentifier,
@@ -99,7 +93,7 @@ export const fromFieldManifestToUniversalFlatFieldMetadata = ({
   objectLabelIdentifierFieldMetadataUniversalIdentifier,
   objectIsSearchable,
 }: {
-  fieldManifest: FieldManifestWithRequiredCondition & {
+  fieldManifest: FieldManifest & {
     objectUniversalIdentifier: string;
   };
   applicationUniversalIdentifier: string;
@@ -150,8 +144,6 @@ export const fromFieldManifestToUniversalFlatFieldMetadata = ({
       fieldManifest.isAuditLogged ??
       isAuditLoggableFieldType(fieldManifest.type),
     isLabelSyncedWithName: fieldManifest.isLabelSyncedWithName ?? false,
-    // OMNIA-CUSTOM: soft required rule (contract C5)
-    requiredCondition: fieldManifest.requiredCondition ?? null,
     morphId:
       fieldManifest.type === FieldMetadataType.MORPH_RELATION
         ? (fieldManifest.morphId ?? null)

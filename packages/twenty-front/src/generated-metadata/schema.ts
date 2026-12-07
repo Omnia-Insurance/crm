@@ -1822,7 +1822,6 @@ export type CreateFieldInput = {
   objectMetadataId: Scalars['UUID']['input'];
   options?: InputMaybe<Scalars['JSON']['input']>;
   relationCreationPayload?: InputMaybe<Scalars['JSON']['input']>;
-  requiredCondition?: InputMaybe<Scalars['JSON']['input']>;
   settings?: InputMaybe<Scalars['JSON']['input']>;
   type: FieldMetadataType;
 };
@@ -2666,7 +2665,6 @@ export type Field = {
   objectMetadataId: Scalars['UUID']['output'];
   options?: Maybe<Scalars['JSON']['output']>;
   relation?: Maybe<Relation>;
-  requiredCondition?: Maybe<Scalars['JSON']['output']>;
   settings?: Maybe<Scalars['JSON']['output']>;
   type: FieldMetadataType;
   universalIdentifier: Scalars['String']['output'];
@@ -8101,7 +8099,6 @@ export type UpdateFieldInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   objectMetadataId?: InputMaybe<Scalars['UUID']['input']>;
   options?: InputMaybe<Scalars['JSON']['input']>;
-  requiredCondition?: InputMaybe<Scalars['JSON']['input']>;
   settings?: InputMaybe<Scalars['JSON']['input']>;
   translations?: InputMaybe<Array<MetadataTranslationOverrideInput>>;
   universalIdentifier?: InputMaybe<Scalars['String']['input']>;

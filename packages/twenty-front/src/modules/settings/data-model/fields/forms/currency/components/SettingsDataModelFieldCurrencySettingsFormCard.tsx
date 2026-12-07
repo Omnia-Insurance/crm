@@ -1,9 +1,6 @@
 import { useFormContext } from 'react-hook-form';
 
-import { SettingsCardSeparator } from '@/settings/components/SettingsCardSeparator';
 import { SettingsDataModelPreviewFormCard } from '@/settings/data-model/components/SettingsDataModelPreviewFormCard';
-// OMNIA-CUSTOM: soft Required rule (contract C5)
-import { SettingsDataModelFieldRequiredForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm';
 import {
   SettingsDataModelFieldCurrencyForm,
   type SettingsDataModelFieldCurrencyFormValues,
@@ -43,19 +40,10 @@ export const SettingsDataModelFieldCurrencySettingsFormCard = ({
         />
       }
       form={
-        <>
-          <SettingsDataModelFieldCurrencyForm
-            disabled={disabled}
-            existingFieldMetadataId={existingFieldMetadataId}
-          />
-          {/* OMNIA-CUSTOM: soft Required rule (contract C5) */}
-          <SettingsCardSeparator />
-          <SettingsDataModelFieldRequiredForm
-            existingFieldMetadataId={existingFieldMetadataId}
-            objectNameSingular={objectNameSingular}
-            disabled={disabled}
-          />
-        </>
+        <SettingsDataModelFieldCurrencyForm
+          disabled={disabled}
+          existingFieldMetadataId={existingFieldMetadataId}
+        />
       }
     />
   );

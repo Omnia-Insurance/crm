@@ -98,7 +98,6 @@ A large merge (v2.58: 350 units across 16 domains) runs in waves. A wave starts 
 | `ObjectPermission` and its inputs | `showInSidebar`, `editWindowMinutes` | Role-based sidebar, edit window |
 | `Role` and its inputs | `editWindowMinutes`, `showAllObjectsInSidebar` | Edit window, sidebar default |
 | `UserWorkspace` | `objectSidebarVisibility { objectMetadataId showInSidebar }` | Member sidebar for the current user |
-| `Field` and its create/update inputs | `requiredCondition` | Soft "Required" rules |
 | Mutation | `refreshOmniaSiblingSession` (`RefreshOmniaSiblingSessionDocument`) | omniaagent.com dashboard cookie |
 | `CreateRecordExportInput` | `relationSubFields` (in `schema.ts`) | Export of relation sub-field columns |
 | `IngestionPipeline*` types and operations | — | Ingestion pipeline settings |
@@ -128,7 +127,7 @@ npx nx run twenty-front:graphql:generate --configuration=admin     # generated-a
 
 # 3. Every custom field is present
 for field in subFieldName showInSidebar editWindowMinutes showAllObjectsInSidebar \
-  objectSidebarVisibility requiredCondition RefreshOmniaSiblingSessionDocument; do
+  objectSidebarVisibility RefreshOmniaSiblingSessionDocument; do
   echo "$field $(grep -c "$field" packages/twenty-front/src/generated-metadata/graphql.ts)"
 done
 ```
@@ -331,7 +330,7 @@ npx nx run twenty-server:command-no-deps -- upgrade:status
 
 Start the app and verify:
 - Sidebar: Home/AI/Settings mode switcher; labeled Search row at the top of Home and no search icon beside the workspace name; workspace dropdown with inline Log out and no Invite user. As a Member (no LAYOUTS), the Workspace section lists only the role's shown objects, the landing page is Leads, and Opened does not repeat a listed object.
-- Record creation: upstream's creation form fills the Agent on Policy, and soft Required rules block Create
+- Record creation: upstream's creation form fills the Agent on Policy, and an agent's Create with a required field empty is refused with the validation rule's message (required fields are workspace validation rules, not code)
 - RLS as an agent: sees every policy, edits only own, cannot create a policy for another agent; Settings shows the rule grants and edit window minutes
 - Export: upstream record export, RLS-filtered, with the relation sub-field columns
 - Search as an agent: no other agent's leads; a pasted policy number, the last 7 digits of a lead's phone and a formatted phone number each find the record
@@ -401,7 +400,7 @@ These are the areas most frequently affected by upstream merges. When upstream t
 | Query builders | None: `engine/twenty-orm/` is upstream verbatim (v2.58 deleted the v1 builders) | Never re-add `isUpsert`, an async RLS builder, a request RLS cache or raw-SQL connect fallbacks; imports go through the server import job and upstream `RelationNestedQueries`. |
 | Navigation | Upstream Home/AI/Settings mode switcher (AI gated on `PermissionFlagType.AI`). Labeled Search row at the top of Home (`MainNavigationDrawerContent.tsx`); no search button in `navigation/components/NavigationDrawerHeader.tsx`; workspace dropdown (`MultiWorkspaceDropdownDefaultComponents.tsx`) with inline Log out (single-workspace) and no Invite user. Users without LAYOUTS get `OmniaMemberWorkspaceNavigationMenuItems` through one hunk in `WorkspaceSectionDispatcher.tsx` (list from `useMemberSidebarObjectMetadataItems`: readable and `showInSidebar === true`, nothing until `objectSidebarVisibility` loads). "Opened" de-dup in `NavigationDrawerOpenedSection.tsx` (OBJECT/VIEW/RECORD items via `getObjectMetadataForNavigationMenuItem`, the member list for members). | Upstream restructures `navigation-menu-item/display/**` and the drawer often. `WorkspaceSectionDispatcher.tsx` merges cleanly while dropping the member hunk: check it by hand. Watch for `NavigationDrawerOtherSection` or a header search button coming back, and for the current-user writers (`useLoadCurrentUser.ts`, `UserMetadataProviderInitialEffect.tsx`) dropping `objectSidebarVisibility`, which empties the member sidebar. |
 | AI features | AI gating is upstream's (`PermissionFlagType.AI`; there is no `ASK_AI`). Omnia adds the `bedrock` entry in `ai-models/ai-providers.json`, the HIPAA telemetry ceiling in `build-ai-telemetry.util.ts` (never record inputs or outputs, evaluation spans included), Sentry `vercelAIIntegration({ recordInputs: false, recordOutputs: false })` in `instrument.ts`, and Bedrock pins for `AI_MODELS_DEFAULT_*` in `omnia-values.yaml`. | Upstream catalog syncs can drop the bedrock entry, and new AI call sites must go through `buildAiTelemetry` (`ai-sdk-call-sites.spec.ts` catches them). `core."keyValuePair"` rows beat the env pins. |
-| Record creation | Upstream Record Creation Form (`side-panel/pages/record-creation-form/`) plus Omnia hunks: Agent prefill from the member's AgentProfile, soft `requiredCondition` rules (block Create, also while a linked record misses required fields), the Carrier → Product bridge (`RecordFormFieldInputs.tsx`), and the unsaved-input unload prompt (`RecordCreationFormProvider.tsx`) | Upstream reworks the creation flow often: re-check the prefill and the Create block. |
+| Record creation | Upstream Record Creation Form (`side-panel/pages/record-creation-form/`) plus Omnia hunks: Agent prefill from the member's AgentProfile, the Carrier → Product bridge (`RecordFormFieldInputs.tsx`), and the unsaved-input unload prompt (`RecordCreationFormProvider.tsx`) | Upstream reworks the creation flow often: re-check the prefill and the Create block. |
 | Default home page | Users without LAYOUTS land on the first `MEMBER_LANDING_OBJECT_ORDER` object (person, policy, note, task) in their member sidebar list, else the list's first object, else Settings > Profile; upstream's `AppPath.Index` sentinel until the list loads; mobile and LAYOUTS users keep upstream | Upstream may change `useDefaultHomePagePath`. Keep the member branch after the loading guard. Members must never reach the nav-tree or alphabetical fallback, and never get `AppPath.Home` on desktop (`/home` redirects back to the landing). |
 | Workspace schema | Slow-path observer timing | Upstream refactors schema building |
 | App module | SPA fallback exclusions and immutable `/assets/` headers in `engine/core-modules/frontend/frontend.module.ts` (upstream's FrontendModule replaced ServeStaticModule); `WorkspaceAppProviders.tsx` (replaced `AppRouterProviders.tsx` in v2.58) mounts ImportJobRecoveryEffect/BackgroundJobIndicator next to `<CommandRunner />` and LegacyTokenPairCookieCleanupEffect/OmniaSiblingSessionRefreshEffect after `<SignOutOnOtherTabSignOutEffect />`; export uses upstream record export (no export effect); `App.tsx` lazy-loads the dev-only Agentation toolbar | Upstream changes the app root and provider tree |

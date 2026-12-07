@@ -938,21 +938,6 @@ msgstr ""
 msgid "{label} (deprecated)"
 msgstr ""
 
-#. js-lingui-id: kY+q3P
-#: src/modules/object-record/record-form/utils/getRequiredConditionViolationMessage.ts
-msgid "{label} is required"
-msgstr ""
-
-#. js-lingui-id: SMqRKC
-#: src/modules/object-record/record-form/utils/getRequiredConditionViolationMessage.ts
-msgid "{label} is required, but you don't have permission to edit it. Ask an admin."
-msgstr ""
-
-#. js-lingui-id: oBYE28
-#: src/modules/object-record/record-form/utils/getRequiredConditionViolationMessage.ts
-msgid "{label} is required. Open the {relationLabelLowercase} to complete it."
-msgstr ""
-
 #. js-lingui-id: q8vaHD
 #: src/modules/object-core/workflows/versions/components/CoreWorkflowVersionsListItem.tsx
 msgid "{label}, {statusLabel}"
@@ -3765,11 +3750,6 @@ msgstr ""
 #. js-lingui-id: u/DP73
 #: src/modules/advanced-text-editor/constants/AdvancedTextEditorBlockCatalog.ts
 msgid "Alt text"
-msgstr ""
-
-#. js-lingui-id: 0gPQCa
-#: src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm.tsx
-msgid "Always"
 msgstr ""
 
 #. js-lingui-id: Tco16H
@@ -11888,11 +11868,6 @@ msgstr ""
 msgid "Ends at"
 msgstr ""
 
-#. js-lingui-id: wwnsB9
-#: src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm.tsx
-msgid "Enforce that this field must have a value"
-msgstr ""
-
 #. js-lingui-id: Vv4JVS
 #: src/modules/settings/security/components/TwoFactorAuthenticationSwitch.tsx
 msgid "Enforce two-step verification for every user login."
@@ -16712,11 +16687,6 @@ msgstr ""
 msgid "Is before"
 msgstr ""
 
-#. js-lingui-id: 5YQ+ks
-#: src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm.tsx
-msgid "is empty"
-msgstr ""
-
 #. js-lingui-id: Hte7bc
 #: src/modules/object-record/object-filter-dropdown/utils/getOperandLabel.ts
 msgid "Is empty"
@@ -16785,11 +16755,6 @@ msgstr ""
 #. js-lingui-id: MgIflq
 #: src/modules/object-record/spreadsheet-import/utils/getSpreadSheetFieldValidationDefinitions.ts
 msgid "is not a valid UUID"
-msgstr ""
-
-#. js-lingui-id: Y6yeW3
-#: src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm.tsx
-msgid "is not empty"
 msgstr ""
 
 #. js-lingui-id: ldI7NO
@@ -19749,7 +19714,6 @@ msgstr ""
 #. js-lingui-id: qqeAJM
 #: src/modules/settings/admin-panel/components/SettingsAdminWorkspaceCreditGrantsTable.tsx
 #: src/modules/settings/admin-panel/constants/CreditGrantExpiryOptions.ts
-#: src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm.tsx
 #: src/modules/settings/developers/constants/ExpirationDates.ts
 #: src/modules/settings/developers/utils/formatExpiration.ts
 #: src/pages/settings/ai/components/SettingsAiBehaviorModeSelect.tsx
@@ -20219,11 +20183,6 @@ msgstr ""
 #. js-lingui-id: aXFOuf
 #: src/modules/activities/timeline-activities/components/TimelineCard.tsx
 msgid "No activity yet"
-msgstr ""
-
-#. js-lingui-id: MzWWhz
-#: src/modules/object-record/record-form/utils/getRequiredConditionViolationMessage.ts
-msgid "No agent profile is linked to your account, so {label} can't be filled in. Ask an admin to link one."
 msgstr ""
 
 #. js-lingui-id: f9b1sj
@@ -25200,7 +25159,6 @@ msgstr ""
 
 #. js-lingui-id: TMLAx2
 #: src/modules/settings/ai/components/SettingsToolParameterTable.tsx
-#: src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm.tsx
 msgid "Required"
 msgstr ""
 
@@ -33791,11 +33749,6 @@ msgstr ""
 msgid "Whatsapp"
 msgstr ""
 
-#. js-lingui-id: 1ZF9KQ
-#: src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm.tsx
-msgid "When"
-msgstr ""
-
 #. js-lingui-id: 8ssTdk
 #: src/modules/ai/components/AiChatSnoozeMenu.tsx
 msgid "When {assistantName} finishes"
@@ -33864,11 +33817,6 @@ msgstr ""
 #. js-lingui-id: kKHjOh
 #: src/modules/settings/billing/hooks/useBillingSubscriptionChangeWording.ts
 msgid "When your trial ends, you will be charged {priceLabel}."
-msgstr ""
-
-#. js-lingui-id: TquA/j
-#: src/modules/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm.tsx
-msgid "When..."
 msgstr ""
 
 #. js-lingui-id: YvwwqC

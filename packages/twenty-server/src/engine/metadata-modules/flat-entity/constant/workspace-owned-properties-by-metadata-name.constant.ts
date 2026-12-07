@@ -9,8 +9,6 @@ export const WORKSPACE_OWNED_PROPERTIES_BY_METADATA_NAME: Partial<{
   [P in AllMetadataName]: MetadataEntityPropertyName<P>[];
 }> = {
   agentChatChannel: ['name', 'icon', 'color', 'position'],
-  // OMNIA-CUSTOM: a workspace's required rule survives app and standard syncs (contract C5)
-  fieldMetadata: ['requiredCondition'],
   mcpServer: ['isActive'],
   pageLayout: ['isFirstTabPinned'],
   role: ['canBeAssignedToApplications'],

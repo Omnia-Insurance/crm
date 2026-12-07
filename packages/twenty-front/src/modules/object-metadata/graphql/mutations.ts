@@ -109,8 +109,6 @@ export const CREATE_ONE_FIELD_METADATA_ITEM = gql`
       isActive
       isUnique
       isSearchable
-      # OMNIA-CUSTOM: soft required-field rule (contract C5)
-      requiredCondition
       isNullable
       createdAt
       updatedAt
@@ -183,8 +181,6 @@ export const UPDATE_ONE_FIELD_METADATA_ITEM = gql`
       isActive
       isUnique
       isSearchable
-      # OMNIA-CUSTOM: soft required-field rule (contract C5)
-      requiredCondition
       isNullable
       createdAt
       updatedAt

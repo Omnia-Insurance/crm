@@ -13,8 +13,6 @@ export type RecordInlineCellContextProps = {
   disableHoverEffect?: boolean;
   loading?: boolean;
   isCentered?: boolean;
-  // OMNIA-CUSTOM: opt-in red placeholder for empty required fields (contract C5)
-  showRequiredIndicator?: boolean;
   onOpenEditMode?: () => void;
   onCloseEditMode?: () => void;
 };
@@ -31,7 +29,6 @@ const defaultRecordInlineCellContextProp: RecordInlineCellContextProps = {
   disableHoverEffect: false,
   loading: false,
   isCentered: false,
-  showRequiredIndicator: false,
   onOpenEditMode: undefined,
   onCloseEditMode: undefined,
 };

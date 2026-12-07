@@ -32,7 +32,6 @@ exports[`deleteFlatEntityForeignKeyAggregators should strip raw workspace-scoped
   "relationRowLevelPermissionPredicateUniversalIdentifiers": [],
   "relationTargetFieldMetadataUniversalIdentifier": null,
   "relationTargetObjectMetadataUniversalIdentifier": null,
-  "requiredCondition": null,
   "rowLevelPermissionPredicateUniversalIdentifiers": [],
   "searchFieldMetadataUniversalIdentifiers": [],
   "type": "TEXT",

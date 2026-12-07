@@ -97,8 +97,7 @@ export const FieldsWidgetFieldItem = ({
           }),
         }}
       >
-        {/* OMNIA-CUSTOM: record page fields flag empty required fields (contract C5) */}
-        <RecordInlineCell loading={recordLoading} showRequiredIndicator />
+        <RecordInlineCell loading={recordLoading} />
       </RecordFieldComponentInstanceContext.Provider>
     </FieldContext.Provider>
   );

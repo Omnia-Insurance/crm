@@ -4,8 +4,6 @@ import { FieldContext } from '@/object-record/record-field/ui/contexts/FieldCont
 import { useGetSecondaryFieldButton } from '@/object-record/record-field/ui/hooks/useGetSecondaryFieldButton';
 import { useIsFieldEmpty } from '@/object-record/record-field/ui/hooks/useIsFieldEmpty';
 import { useIsFieldInputOnly } from '@/object-record/record-field/ui/hooks/useIsFieldInputOnly';
-// OMNIA-CUSTOM: soft required-field indicator (contract C5)
-import { useIsFieldRequired } from '@/object-record/record-field/ui/hooks/useIsFieldRequired';
 import {
   useRecordInlineCellContext,
   type RecordInlineCellContextProps,
@@ -59,32 +57,12 @@ const StyledRecordInlineCellNormalModeInnerContainer = styled.div`
   white-space: nowrap;
 `;
 
-// OMNIA-CUSTOM: red placeholder for an empty required field. Only cells that opt in through
-// showRequiredIndicator mount RequiredEmptyField: 900+ store subscriptions in tables crashed
-// mobile Safari.
-const StyledEmptyField = styled.div<{ isRequired?: boolean }>`
+const StyledEmptyField = styled.div`
   align-items: center;
-  color: ${({ isRequired }) =>
-    isRequired === true
-      ? themeCssVariables.color.red
-      : themeCssVariables.font.color.light};
+  color: ${themeCssVariables.font.color.light};
   display: flex;
   height: 20px;
 `;
-
-type RequiredEmptyFieldProps = {
-  emptyPlaceHolder: string;
-};
-
-const RequiredEmptyField = ({ emptyPlaceHolder }: RequiredEmptyFieldProps) => {
-  const isRequired = useIsFieldRequired();
-
-  return (
-    <StyledEmptyField isRequired={isRequired}>
-      {emptyPlaceHolder}
-    </StyledEmptyField>
-  );
-};
 
 export const RecordInlineCellDisplayMode = ({
   children,
@@ -98,9 +76,6 @@ export const RecordInlineCellDisplayMode = ({
 
   const { editModeContentOnly, label, buttonIcon, readonly } =
     useRecordInlineCellContext();
-
-  // OMNIA-CUSTOM: soft required-field indicator (contract C5)
-  const { showRequiredIndicator } = useRecordInlineCellContext();
 
   const { isForbidden } = useContext(FieldContext);
 
@@ -136,11 +111,7 @@ export const RecordInlineCellDisplayMode = ({
           {shouldShowValue ? (
             children
           ) : shouldShowEmptyPlaceholder ? (
-            showRequiredIndicator === true ? (
-              <RequiredEmptyField emptyPlaceHolder={emptyPlaceHolder} />
-            ) : (
-              <StyledEmptyField>{emptyPlaceHolder}</StyledEmptyField>
-            )
+            <StyledEmptyField>{emptyPlaceHolder}</StyledEmptyField>
           ) : null}
         </StyledRecordInlineCellNormalModeInnerContainer>
       </StyledRecordInlineCellNormalModeOuterContainer>

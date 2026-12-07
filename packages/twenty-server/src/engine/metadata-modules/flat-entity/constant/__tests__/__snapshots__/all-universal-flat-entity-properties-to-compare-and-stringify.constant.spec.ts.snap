@@ -111,7 +111,6 @@ exports[`ALL_UNIVERSAL_FLAT_ENTITY_PROPERTIES_TO_COMPARE_AND_STRINGIFY should ma
       "isUnique",
       "isSearchable",
       "isAuditLogged",
-      "requiredCondition",
       "label",
       "name",
       "options",
@@ -123,7 +122,6 @@ exports[`ALL_UNIVERSAL_FLAT_ENTITY_PROPERTIES_TO_COMPARE_AND_STRINGIFY should ma
     ],
     "propertiesToStringify": [
       "defaultValue",
-      "requiredCondition",
       "options",
       "overrides",
       "universalSettings",

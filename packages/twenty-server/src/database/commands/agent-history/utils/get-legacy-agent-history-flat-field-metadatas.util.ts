@@ -83,8 +83,6 @@ export const getLegacyAgentHistoryFlatFieldMetadatas = ({
       isUnique: false,
       isSearchable: false,
       isAuditLogged: false,
-      // OMNIA-CUSTOM: FlatFieldMetadata carries the requiredCondition column (contract C5)
-      requiredCondition: null,
       isUIEditable: false,
       disabledFieldPermissionActions: null,
       isLabelSyncedWithName: false,

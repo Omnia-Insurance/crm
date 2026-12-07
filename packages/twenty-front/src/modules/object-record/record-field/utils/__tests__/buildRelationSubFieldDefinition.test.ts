@@ -48,7 +48,6 @@ describe('buildRelationSubFieldDefinition', () => {
       iconName: idealCustomerProfileFieldMetadataItem.icon,
       defaultValue: idealCustomerProfileFieldMetadataItem.defaultValue,
       isUIEditable: false,
-      requiredCondition: null,
       metadata: {
         fieldName: 'company',
         relationObjectMetadataId: companyMetadataItem.id,

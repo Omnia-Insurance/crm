@@ -55,8 +55,6 @@ export const fromFlatFieldMetadataToFieldMetadataDto = (
     isSystemSideEffect,
     disabledFieldPermissionActions,
     options,
-    // OMNIA-CUSTOM: soft required rule (contract C5); the fieldsList API reads it from here.
-    requiredCondition: flatFieldMetadata.requiredCondition ?? undefined,
     createdAt: new Date(createdAt),
     updatedAt: new Date(updatedAt),
     description: description ?? undefined,

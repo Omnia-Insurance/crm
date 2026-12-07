@@ -107,8 +107,6 @@ describe('addUniversalFlatEntityToUniversalFlatEntityAndRelatedEntityMapsThrough
         disabledFieldPermissionActions: null,
         isSearchable: false,
         isAuditLogged: true,
-        // OMNIA-CUSTOM: soft required rule (contract C5)
-        requiredCondition: null,
         fieldPermissionUniversalIdentifiers: [],
         viewSortUniversalIdentifiers: [],
         fieldMetadataOptionUniversalIdentifiers: [],

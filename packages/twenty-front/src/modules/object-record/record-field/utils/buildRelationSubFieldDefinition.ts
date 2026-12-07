@@ -45,7 +45,6 @@ export const buildRelationSubFieldDefinition = ({
     defaultValue: subFieldMetadataItem.defaultValue,
     editButtonIcon: undefined,
     isUIEditable: false,
-    requiredCondition: null,
     metadata: {
       ...relationFieldDefinition.metadata,
       description: subFieldMetadataItem.description,

@@ -37,30 +37,7 @@ describe('settingsDataModelFieldSettingsFormSchema', () => {
   });
 });
 
-const APPLICATION_ID_FIELD_FORM_VALUES = {
-  icon: 'IconId',
-  label: 'Application ID',
-  description: null,
-  type: FieldMetadataType.TEXT,
-  isUnique: false,
-  settings: { displayedMaxRows: 1 },
-};
-
 describe('settingsFieldFormSchema', () => {
-  it.each([
-    { type: 'always' },
-    { type: 'fieldEmpty', fieldId: 'policy-number-field-id' },
-  ])('submits the Required rule %o with the field', (requiredCondition) => {
-    const parsedFormValues = settingsFieldFormSchema().parse({
-      ...APPLICATION_ID_FIELD_FORM_VALUES,
-      requiredCondition,
-    });
-
-    expect(parsedFormValues).toEqual(
-      expect.objectContaining({ requiredCondition }),
-    );
-  });
-
   it('submits displayAs with the rest of the LINKS settings', () => {
     const parsedFormValues = settingsFieldFormSchema().parse(
       RECORDING_FIELD_FORM_VALUES,

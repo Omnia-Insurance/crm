@@ -25,8 +25,6 @@ const PARTIAL_ID_FIELD = {
   isUnique: true,
   isSearchable: false,
   isAuditLogged: true,
-  // OMNIA-CUSTOM: soft required rule (contract C5)
-  requiredCondition: null,
   isActive: true,
   isSystem: true,
   isSystemSideEffect: true,
@@ -65,8 +63,6 @@ const PARTIAL_CREATED_AT_FIELD = {
   isUnique: false,
   isSearchable: false,
   isAuditLogged: true,
-  // OMNIA-CUSTOM: soft required rule (contract C5)
-  requiredCondition: null,
   isActive: true,
   isSystem: true,
   isSystemSideEffect: true,
@@ -105,8 +101,6 @@ const PARTIAL_UPDATED_AT_FIELD = {
   isUnique: false,
   isSearchable: false,
   isAuditLogged: true,
-  // OMNIA-CUSTOM: soft required rule (contract C5)
-  requiredCondition: null,
   isActive: true,
   isSystem: true,
   isSystemSideEffect: true,
@@ -145,8 +139,6 @@ const PARTIAL_DELETED_AT_FIELD = {
   isUnique: false,
   isSearchable: false,
   isAuditLogged: true,
-  // OMNIA-CUSTOM: soft required rule (contract C5)
-  requiredCondition: null,
   isActive: true,
   isSystem: true,
   isSystemSideEffect: true,
@@ -185,8 +177,6 @@ const PARTIAL_CREATED_BY_FIELD = {
   isUnique: false,
   isSearchable: false,
   isAuditLogged: true,
-  // OMNIA-CUSTOM: soft required rule (contract C5)
-  requiredCondition: null,
   isActive: true,
   isSystem: true,
   isSystemSideEffect: true,
@@ -225,8 +215,6 @@ const PARTIAL_UPDATED_BY_FIELD = {
   isUnique: false,
   isSearchable: false,
   isAuditLogged: true,
-  // OMNIA-CUSTOM: soft required rule (contract C5)
-  requiredCondition: null,
   isActive: true,
   isSystem: true,
   isSystemSideEffect: true,
@@ -265,8 +253,6 @@ const PARTIAL_POSITION_FIELD = {
   isUnique: false,
   isSearchable: false,
   isAuditLogged: false,
-  // OMNIA-CUSTOM: soft required rule (contract C5)
-  requiredCondition: null,
   isActive: true,
   isSystem: true,
   isSystemSideEffect: true,
@@ -305,8 +291,6 @@ const PARTIAL_SEARCH_VECTOR_FIELD = {
   isUnique: false,
   isSearchable: false,
   isAuditLogged: true,
-  // OMNIA-CUSTOM: soft required rule (contract C5)
-  requiredCondition: null,
   isActive: true,
   isSystem: true,
   isSystemSideEffect: true,

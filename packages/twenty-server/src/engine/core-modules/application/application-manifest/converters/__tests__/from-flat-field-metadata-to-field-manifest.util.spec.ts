@@ -184,26 +184,4 @@ describe('fromFlatFieldMetadataToFieldManifest', () => {
 
     expect(roundTripFlatFieldMetadata(flatFieldMetadata)).toBeUndefined();
   });
-
-  // OMNIA-CUSTOM: the workspace owns the required rule; exports omit it (C5)
-  it('should take the required rule from the manifest and leave it out of the export', () => {
-    const universalFlatFieldMetadata =
-      fromFieldManifestToUniversalFlatFieldMetadata({
-        fieldManifest: {
-          ...TEXT_FIELD_MANIFEST,
-          requiredCondition: { type: 'always' },
-        },
-        applicationUniversalIdentifier: APP_UID,
-        now: NOW,
-      });
-
-    expect(universalFlatFieldMetadata.requiredCondition).toEqual({
-      type: 'always',
-    });
-    expect(
-      fromFlatFieldMetadataToFieldManifest({
-        flatFieldMetadata: universalFlatFieldMetadata,
-      }),
-    ).not.toHaveProperty('requiredCondition');
-  });
 });

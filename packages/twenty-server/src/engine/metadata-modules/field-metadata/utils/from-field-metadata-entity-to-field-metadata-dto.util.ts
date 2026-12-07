@@ -45,8 +45,6 @@ export const fromFieldMetadataEntityToFieldMetadataDto = (
   isAuditLogged: entity.isAuditLogged,
   defaultValue: entity.defaultValue ?? undefined,
   options: entity.options ?? undefined,
-  // OMNIA-CUSTOM: soft required rule (contract C5); the field(s) queries and REST read it from here.
-  requiredCondition: entity.requiredCondition ?? undefined,
   settings: entity.settings ?? undefined,
   workspaceId: entity.workspaceId,
   objectMetadataId: entity.objectMetadataId,

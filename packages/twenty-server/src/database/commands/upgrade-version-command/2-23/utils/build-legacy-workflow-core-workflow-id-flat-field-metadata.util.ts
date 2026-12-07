@@ -45,8 +45,6 @@ export const buildLegacyWorkflowCoreWorkflowIdFlatFieldMetadata = ({
   isUnique: false,
   isSearchable: false,
   isAuditLogged: true,
-  // OMNIA-CUSTOM: FlatFieldMetadata carries the requiredCondition column (contract C5)
-  requiredCondition: null,
   isUIEditable: false,
   disabledFieldPermissionActions: null,
   isLabelSyncedWithName: false,

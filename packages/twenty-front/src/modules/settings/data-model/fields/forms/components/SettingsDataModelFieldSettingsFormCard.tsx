@@ -3,9 +3,6 @@ import { SettingsDataModelFieldAddressSettingsFormCard } from '@/settings/data-m
 import { SettingsDataModelFieldBooleanSettingsFormCard } from '@/settings/data-model/fields/forms/boolean/components/SettingsDataModelFieldBooleanSettingsFormCard';
 import { SettingsDataModelFieldIsUniqueForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldIsUniqueForm';
 import { SettingsDataModelFieldMaxValuesForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldMaxValuesForm';
-// OMNIA-CUSTOM: soft Required rule (contract C5)
-import { SettingsDataModelFieldRequiredForm } from '@/settings/data-model/fields/forms/components/SettingsDataModelFieldRequiredForm';
-import { canBeUnique } from '@/settings/data-model/fields/forms/utils/canBeUnique';
 import { SettingsDataModelFieldTextSettingsFormCard } from '@/settings/data-model/fields/forms/components/text/SettingsDataModelFieldTextSettingsFormCard';
 import { SettingsDataModelFieldCurrencySettingsFormCard } from '@/settings/data-model/fields/forms/currency/components/SettingsDataModelFieldCurrencySettingsFormCard';
 import { SettingsDataModelFieldDateSettingsFormCard } from '@/settings/data-model/fields/forms/date/components/SettingsDataModelFieldDateSettingsFormCard';
@@ -224,13 +221,6 @@ export const SettingsDataModelFieldSettingsFormCard = ({
           )}
           <SettingsDataModelFieldIsUniqueForm
             fieldType={fieldType}
-            existingFieldMetadataId={existingFieldMetadataId}
-            objectNameSingular={objectNameSingular}
-            disabled={disabled}
-          />
-          {/* OMNIA-CUSTOM: soft Required rule (C5); some types hide the unique toggle */}
-          {canBeUnique({ type: fieldType }) && <SettingsCardSeparator />}
-          <SettingsDataModelFieldRequiredForm
             existingFieldMetadataId={existingFieldMetadataId}
             objectNameSingular={objectNameSingular}
             disabled={disabled}

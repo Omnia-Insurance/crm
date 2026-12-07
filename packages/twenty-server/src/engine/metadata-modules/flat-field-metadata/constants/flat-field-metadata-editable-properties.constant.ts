@@ -10,8 +10,6 @@ export const FLAT_FIELD_METADATA_EDITABLE_PROPERTIES = {
     'isLabelSyncedWithName',
     'isSearchable',
     'isUnique',
-    // OMNIA-CUSTOM: soft required rule (contract C5)
-    'requiredCondition',
     'label',
     'name',
     'options',
@@ -28,8 +26,6 @@ export const FLAT_FIELD_METADATA_EDITABLE_PROPERTIES = {
     'settings',
     'isSearchable',
     'isUnique',
-    // OMNIA-CUSTOM: soft required rule (contract C5); Lead is the standard person object
-    'requiredCondition',
   ],
 } as const satisfies Record<
   'standard' | 'custom',

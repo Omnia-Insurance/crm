@@ -160,8 +160,6 @@ export const SettingsObjectFieldEdit = () => {
       label: fieldMetadataItem?.label ?? '',
       description: fieldMetadataItem?.description,
       isLabelSyncedWithName: fieldMetadataItem?.isLabelSyncedWithName ?? true,
-      // OMNIA-CUSTOM: soft Required rule (UI-only), saved through formatFieldMetadataItemInput
-      requiredCondition: fieldMetadataItem?.requiredCondition ?? null,
       settings,
       defaultValue,
     },
