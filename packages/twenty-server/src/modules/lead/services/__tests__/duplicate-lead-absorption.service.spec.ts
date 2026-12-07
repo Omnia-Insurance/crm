@@ -278,6 +278,31 @@ describe('DuplicateLeadAbsorptionService', () => {
     );
   });
 
+  it('merges a large group in chunks that fit the merge limit', async () => {
+    const { service, merge, softDelete } = await setup({});
+    const absorbedLeadIds = Array.from(
+      { length: 10 },
+      (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+    );
+
+    const result = await service.mergeLeadsInto({
+      workspace: USER_AUTH_CONTEXT.workspace,
+      keptLeadId: NEW_LEAD_ID,
+      absorbedLeadIds,
+    });
+
+    const realMerges = (
+      merge.mock.calls as unknown as [{ ids: string[]; dryRun?: boolean }][]
+    )
+      .map(([params]) => params)
+      .filter(({ dryRun }) => dryRun !== true);
+
+    expect(realMerges.map(({ ids }) => ids.length)).toEqual([9, 3]);
+    expect(realMerges.every(({ ids }) => ids[0] === NEW_LEAD_ID)).toBe(true);
+    expect(softDelete).toHaveBeenCalledTimes(10);
+    expect(result).toEqual({ absorbedLeadIds, failedLeadIds: [] });
+  });
+
   it('matches on the phone number an edit is about to write', async () => {
     const { service, merge } = await setup({
       newLeads: [{ ...NEW_LEAD, phones: { primaryPhoneNumber: '' } }],
