@@ -1,9 +1,6 @@
 import { createAtomState } from '@/ui/utilities/state/jotai/utils/createAtomState';
 import { type ObjectRecordsPermissions } from 'twenty-shared/types';
-import {
-  type ObjectSidebarVisibility,
-  type UserWorkspace,
-} from '~/generated-metadata/graphql';
+import { type UserWorkspace } from '~/generated-metadata/graphql';
 
 export type CurrentUserWorkspace = Pick<
   UserWorkspace,
@@ -21,12 +18,6 @@ export type CurrentUserWorkspace = Pick<
       { canRead?: boolean | null; canUpdate?: boolean | null }
     >;
   })[];
-  // OMNIA-CUSTOM: role-driven sidebar visibility (contract C4). Undefined means not loaded,
-  // including values persisted before the field existed; never default it to [].
-  objectSidebarVisibility?: Pick<
-    ObjectSidebarVisibility,
-    'objectMetadataId' | 'showInSidebar'
-  >[];
 };
 
 export const currentUserWorkspaceState =

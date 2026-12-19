@@ -10,8 +10,6 @@ import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataIte
 import { type RecordFilterGroup } from '@/object-record/record-filter-group/types/RecordFilterGroup';
 import { type RecordFilter } from '@/object-record/record-filter/types/RecordFilter';
 import { type CompositeFieldSubFieldName } from '@/settings/data-model/types/CompositeFieldSubFieldName';
-// OMNIA-CUSTOM: "<Relation> is Me" hop (contract C2)
-import { type WorkspaceMemberHop } from '@/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/findWorkspaceMemberHop';
 import {
   type RowLevelPermissionPredicate,
   type RowLevelPermissionPredicateGroup,
@@ -50,8 +48,14 @@ const PREDICATE_OPERAND_TO_VIEW_FILTER_OPERAND: Record<
     ViewFilterOperand.VECTOR_SEARCH,
 };
 
-const VIEW_FILTER_OPERAND_TO_PREDICATE_OPERAND: Record<
+// OMNIA-CUSTOM: IS_NOT_RELATIVE is workflow-only and has no rule operand
+type RuleViewFilterOperand = Exclude<
   ViewFilterOperand,
+  ViewFilterOperand.IS_NOT_RELATIVE
+>;
+
+const VIEW_FILTER_OPERAND_TO_PREDICATE_OPERAND: Record<
+  RuleViewFilterOperand,
   RowLevelPermissionPredicateOperand
 > = {
   [ViewFilterOperand.CONTAINS]: RowLevelPermissionPredicateOperand.CONTAINS,
@@ -81,6 +85,16 @@ const VIEW_FILTER_OPERAND_TO_PREDICATE_OPERAND: Record<
     RowLevelPermissionPredicateOperand.VECTOR_SEARCH,
 };
 
+const toPredicateOperand = (
+  operand: ViewFilterOperand,
+): RowLevelPermissionPredicateOperand => {
+  if (operand === ViewFilterOperand.IS_NOT_RELATIVE) {
+    throw new Error(`Operand ${operand} cannot be used in a permission rule`);
+  }
+
+  return VIEW_FILTER_OPERAND_TO_PREDICATE_OPERAND[operand];
+};
+
 export const convertPredicateToRecordFilter = (
   predicate: RowLevelPermissionPredicate,
   fieldMetadataItem: FieldMetadataItem | undefined,
@@ -100,9 +114,7 @@ export const convertPredicateToRecordFilter = (
 
   return {
     id: predicate.id,
-    // OMNIA-CUSTOM: a C2 hop row sits on its relation field (Policy ▸ Agent)
-    fieldMetadataId:
-      predicate.relationFieldMetadataId ?? predicate.fieldMetadataId,
+    fieldMetadataId: predicate.fieldMetadataId,
     value: valueString,
     displayValue: valueString,
     type: filterType,
@@ -131,31 +143,7 @@ export const convertRecordFilterToPredicate = (
   filter: RecordFilter,
   roleId: string,
   objectMetadataId: string,
-  // OMNIA-CUSTOM: set when the row is "Me" on a relation to a member-owned record
-  workspaceMemberHop?: WorkspaceMemberHop,
 ): RowLevelPermissionPredicate => {
-  // OMNIA-CUSTOM: saved as the relation hop (contract C2), never as the legacy
-  // relation-to-member-id comparison, which matches nothing (IS) or everything (IS_NOT)
-  if (isDefined(workspaceMemberHop)) {
-    return {
-      __typename: 'RowLevelPermissionPredicate',
-      id: filter.id,
-      fieldMetadataId: workspaceMemberHop.fieldMetadataId,
-      relationFieldMetadataId: workspaceMemberHop.relationFieldMetadataId,
-      objectMetadataId,
-      operand: filter.operand as unknown as RowLevelPermissionPredicateOperand,
-      value: null,
-      subFieldName: null,
-      rowLevelPermissionPredicateGroupId: filter.recordFilterGroupId ?? null,
-      positionInRowLevelPermissionPredicateGroup:
-        filter.positionInRecordFilterGroup ?? null,
-      roleId,
-      workspaceMemberFieldMetadataId:
-        workspaceMemberHop.workspaceMemberFieldMetadataId,
-      workspaceMemberSubFieldName: null,
-    };
-  }
-
   if (isDefined(filter.rlsDynamicValue)) {
     return {
       __typename: 'RowLevelPermissionPredicate',
@@ -163,7 +151,7 @@ export const convertRecordFilterToPredicate = (
       fieldMetadataId: filter.fieldMetadataId,
       relationFieldMetadataId: null,
       objectMetadataId,
-      operand: VIEW_FILTER_OPERAND_TO_PREDICATE_OPERAND[filter.operand],
+      operand: toPredicateOperand(filter.operand),
       value: null,
       subFieldName: filter.subFieldName ?? null,
       rowLevelPermissionPredicateGroupId: filter.recordFilterGroupId ?? null,
@@ -183,7 +171,7 @@ export const convertRecordFilterToPredicate = (
     fieldMetadataId: filter.fieldMetadataId,
     relationFieldMetadataId: null,
     objectMetadataId,
-    operand: VIEW_FILTER_OPERAND_TO_PREDICATE_OPERAND[filter.operand],
+    operand: toPredicateOperand(filter.operand),
     value: filter.value || null,
     subFieldName: filter.subFieldName ?? null,
     rowLevelPermissionPredicateGroupId: filter.recordFilterGroupId ?? null,

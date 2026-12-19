@@ -198,6 +198,8 @@ export const useSaveDraftRoleToDB = ({
               canSoftDeleteObjectRecords:
                 objectPermission.canSoftDeleteObjectRecords,
               canDestroyObjectRecords: objectPermission.canDestroyObjectRecords,
+              // OMNIA-CUSTOM: policy edit window (contract C3); omitted keeps the stored value
+              editWindowMinutes: objectPermission.editWindowMinutes,
             }),
           ),
         },

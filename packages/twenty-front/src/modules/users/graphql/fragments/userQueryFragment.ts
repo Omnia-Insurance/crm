@@ -77,11 +77,6 @@ export const USER_QUERY_FRAGMENT = gql`
         status
         strategy
       }
-      # OMNIA-CUSTOM: role-driven sidebar visibility (contract C4)
-      objectSidebarVisibility {
-        objectMetadataId
-        showInSidebar
-      }
     }
     currentWorkspace {
       id

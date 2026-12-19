@@ -23,7 +23,5 @@ export const ROLE_FRAGMENT = gql`
     canBeAssignedToApiKeys
     applicationId
     universalIdentifier
-    # OMNIA-CUSTOM: role-wide sidebar default (contract C4)
-    showAllObjectsInSidebar
   }
 `;

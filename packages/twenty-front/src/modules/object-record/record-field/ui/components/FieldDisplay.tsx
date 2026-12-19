@@ -41,8 +41,6 @@ import { FullNameFieldDisplay } from '@/object-record/record-field/ui/meta-types
 import { JsonFieldDisplay } from '@/object-record/record-field/ui/meta-types/display/components/JsonFieldDisplay';
 import { MultiSelectFieldDisplay } from '@/object-record/record-field/ui/meta-types/display/components/MultiSelectFieldDisplay';
 import { NumberFieldDisplay } from '@/object-record/record-field/ui/meta-types/display/components/NumberFieldDisplay';
-import { RelationSubFieldDisplay } from '@/object-record/record-field/ui/meta-types/display/components/RelationSubFieldDisplay';
-import { isRelationSubFieldDefinition } from '@/object-record/record-field/utils/isRelationSubFieldDefinition';
 import { RelationToOneFieldDisplay } from '@/object-record/record-field/ui/meta-types/display/components/RelationToOneFieldDisplay';
 import { SelectFieldDisplay } from '@/object-record/record-field/ui/meta-types/display/components/SelectFieldDisplay';
 import { TextFieldDisplay } from '@/object-record/record-field/ui/meta-types/display/components/TextFieldDisplay';
@@ -79,12 +77,6 @@ export const FieldDisplay = () => {
 
   if (isDefined(isForbidden) && isForbidden) {
     return <ForbiddenFieldDisplay />;
-  }
-
-  // OMNIA-CUSTOM: relation sub-field columns ("Lead / Date of Birth") render
-  // the related record's field through RelationSubFieldDisplay
-  if (isRelationSubFieldDefinition(fieldDefinition)) {
-    return <RelationSubFieldDisplay />;
   }
 
   if (isDefined(coreRecordReferenceField)) {

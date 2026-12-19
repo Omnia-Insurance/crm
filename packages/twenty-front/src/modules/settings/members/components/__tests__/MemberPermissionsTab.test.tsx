@@ -48,8 +48,6 @@ const PERSISTED_ROLE: RoleWithPartialMembers = {
   canUpdateAllSettings: false,
   canAccessAllTools: false,
   canAccessAllAgentChatChannels: false,
-  // OMNIA-CUSTOM: generated Role.showAllObjectsInSidebar is non-null (contract C4)
-  showAllObjectsInSidebar: true,
   canReadAllObjectRecords: true,
   canUpdateAllObjectRecords: true,
   canSoftDeleteAllObjectRecords: true,

@@ -6,6 +6,8 @@ import { currentWorkspaceMemberState } from '@/auth/states/currentWorkspaceMembe
 import { billingState } from '@/client-config/states/billingState';
 import { SETTINGS_BILLING_PAGE } from '@/settings/billing/constants/SettingsBillingPage';
 import { SETTINGS_DATA_MODEL_PAGE } from '@/settings/data-model/constants/SettingsDataModelPage';
+// OMNIA-CUSTOM: Ingestion pipeline settings page
+import { SETTINGS_INGESTION_PIPELINES_PAGE } from '@/settings/ingestion-pipeline/constants/SettingsIngestionPipelinesPage';
 import { SETTINGS_DEVELOPERS_PAGE } from '@/settings/developers/constants/SettingsDevelopersPage';
 import { SETTINGS_EXPERIENCE_PAGE } from '@/settings/experience/constants/SettingsExperiencePage';
 import { supportChatState } from '@/client-config/states/supportChatState';
@@ -30,7 +32,6 @@ import {
   IconDoorEnter,
   IconHelpCircle,
   IconMessage,
-  IconPlug,
 } from 'twenty-ui/icon';
 import { PermissionFlagType } from '~/generated-metadata/graphql';
 import { openUrlInNewTab } from '~/utils/openUrlInNewTab';
@@ -136,9 +137,9 @@ const useSettingsNavigationItems = (): SettingsNavigationSection[] => {
         },
         // OMNIA-CUSTOM: Ingestion pipeline settings, same permission as the server resolvers
         {
-          label: t`Ingestion pipelines`,
-          path: SettingsPath.IngestionPipelines,
-          Icon: IconPlug,
+          label: t(SETTINGS_INGESTION_PIPELINES_PAGE.label),
+          path: SETTINGS_INGESTION_PIPELINES_PAGE.path,
+          Icon: SETTINGS_INGESTION_PIPELINES_PAGE.Icon,
           isHidden:
             !permissionFlagMap[PermissionFlagType.API_KEYS_AND_WEBHOOKS],
         },

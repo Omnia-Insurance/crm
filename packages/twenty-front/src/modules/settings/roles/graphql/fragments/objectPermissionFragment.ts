@@ -9,8 +9,7 @@ export const OBJECT_PERMISSION_FRAGMENT = gql`
     canDestroyObjectRecords
     unreadableFields
     uneditableFields
-    # OMNIA-CUSTOM: sidebar visibility and edit window per object (contracts C3/C4)
-    showInSidebar
+    # OMNIA-CUSTOM: edit window per object (contract C3)
     editWindowMinutes
   }
 `;

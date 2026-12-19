@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createStore, Provider as JotaiProvider } from 'jotai';
 
 import { DEFAULT_SETTINGS_DRAFT_ROLE } from '@/settings/roles/constants/DefaultSettingsDraftRole';
-import { SettingsRolePermissionsObjectLevelEditWindowRow } from '@/settings/roles/role-permissions/object-level-permissions/object-form/components/SettingsRolePermissionsObjectLevelEditWindowRow';
+import { SettingsRolePermissionsObjectOverrideEditWindowRow } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverrideEditWindowRow';
 import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
 import { type RoleWithPartialMembers } from '@/settings/roles/types/RoleWithPartialMembers';
 import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue';
@@ -18,7 +18,6 @@ const LOCKED_OBJECT_PERMISSION: ObjectPermission = {
   canUpdateObjectRecords: false,
   canSoftDeleteObjectRecords: false,
   canDestroyObjectRecords: false,
-  showInSidebar: false,
 };
 
 const buildDraftRole = ({
@@ -45,14 +44,10 @@ const EditWindowRowFromDraftRole = () => {
   );
 
   return (
-    <SettingsRolePermissionsObjectLevelEditWindowRow
+    <SettingsRolePermissionsObjectOverrideEditWindowRow
       roleId={ROLE_ID}
-      objectMetadataItemId={OBJECT_METADATA_ID}
+      objectMetadataId={OBJECT_METADATA_ID}
       isEditable={settingsDraftRole.isEditable}
-      settingsDraftRoleObjectPermissions={settingsDraftRole.objectPermissions?.find(
-        (objectPermission) =>
-          objectPermission.objectMetadataId === OBJECT_METADATA_ID,
-      )}
     />
   );
 };
@@ -74,7 +69,7 @@ const renderEditWindowRow = (draftRole: RoleWithPartialMembers) => {
   };
 };
 
-describe('SettingsRolePermissionsObjectLevelEditWindowRow', () => {
+describe('SettingsRolePermissionsObjectOverrideEditWindowRow', () => {
   it('writes only editWindowMinutes to the object permission', async () => {
     const user = userEvent.setup();
     const { getDraftObjectPermissions } = renderEditWindowRow(

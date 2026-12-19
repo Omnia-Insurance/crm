@@ -303,7 +303,7 @@ const buildAgentProfileLookup = ({
         objectMetadataItems: OBJECT_METADATA_ITEMS,
         recordGqlFields: { id: true },
         objectPermissionsByObjectMetadataId: {},
-      }),
+      }).query,
       variables: () => true,
     },
     delay: 0,

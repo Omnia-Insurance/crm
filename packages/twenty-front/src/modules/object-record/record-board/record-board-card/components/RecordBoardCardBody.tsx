@@ -76,12 +76,9 @@ export const RecordBoardCardBody = () => {
             recordField.fieldMetadataItemId
           ];
 
-        // OMNIA-CUSTOM: sub-field columns are table-only (contract C6). Skipped here, not filtered out, so hover and
-        // edit positions still index the list useRecordBoardCardMetadataFromPosition reads
         if (
           !isDefined(correspondingFieldDefinition) ||
-          !isDefined(fieldMetadataItem) ||
-          isDefined(recordField.subFieldName)
+          !isDefined(fieldMetadataItem)
         ) {
           return null;
         }

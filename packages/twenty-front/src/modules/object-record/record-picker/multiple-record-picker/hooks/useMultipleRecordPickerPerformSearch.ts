@@ -521,7 +521,11 @@ const performSearchQueries = async ({
   const searchRecordsIncludingPickedRecordsResult =
     pickedRecordIds.length > 0
       ? await searchRecords({
-          filter: combineFilters([includeFilter, additionalFilter]),
+          // The search API takes only id and date filters, which the allowlists above are
+          filter: combineFilters([
+            includeFilter,
+            additionalFilter,
+          ]) as ObjectRecordFilterInput,
           includedObjectMetadataItems: pickedRecordsObjectMetadataItems,
         })
       : { records: [], pageInfo: { hasNextPage: false, endCursor: null } };

@@ -727,7 +727,7 @@ describe('usePageChangeEffectNavigateLocation — unavailable objects', () => {
       setupMockIsOnAWorkspace(true);
       setupMockUseQuery();
       setupMockUseLocation({
-        loc,
+        appPath: loc,
         objectNamePlural: objectNamePluralFromParams,
       });
       setupMockState(
@@ -791,7 +791,7 @@ describe('usePageChangeEffectNavigateLocation — trusted external return URL', 
     setupMockIsLogged(true);
     setupMockIsOnAWorkspace(true);
     setupMockUseQuery();
-    setupMockUseLocation({ loc });
+    setupMockUseLocation({ appPath: loc });
     setupMockState();
 
     expect(usePageChangeEffectNavigateLocation()).toEqual(res);

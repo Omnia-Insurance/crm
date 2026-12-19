@@ -12,7 +12,6 @@ import { ObjectOptionsDropdownRecordGroupFieldsContent } from '@/object-record/o
 import { ObjectOptionsDropdownRecordGroupLoadLimitContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownRecordGroupLoadLimitContent';
 import { ObjectOptionsDropdownRecordGroupsContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownRecordGroupsContent';
 import { ObjectOptionsDropdownRecordGroupSortContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownRecordGroupSortContent';
-import { ObjectOptionsDropdownRelationSubFieldsContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownRelationSubFieldsContent';
 import { ObjectOptionsDropdownVisibilityContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownVisibilityContent';
 import { useObjectOptionsDropdown } from '@/object-record/object-options-dropdown/hooks/useObjectOptionsDropdown';
 
@@ -26,9 +25,6 @@ export const ObjectOptionsDropdownContent = () => {
       return <ObjectOptionsDropdownFieldsContent />;
     case 'hiddenFields':
       return <ObjectOptionsDropdownHiddenFieldsContent />;
-    // OMNIA-CUSTOM: relation sub-field picker, opened from the hidden fields page
-    case 'relationSubFields':
-      return <ObjectOptionsDropdownRelationSubFieldsContent />;
     case 'recordGroups':
       return <ObjectOptionsDropdownRecordGroupsContent />;
     case 'recordGroupFields':

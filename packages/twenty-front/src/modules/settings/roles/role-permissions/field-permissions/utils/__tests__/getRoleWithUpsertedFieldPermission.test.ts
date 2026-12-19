@@ -4,8 +4,6 @@ import { getRoleWithUpsertedFieldPermission } from '@/settings/roles/role-permis
 const BASE_ROLE_MOCK: Role = {
   canAccessAllTools: false,
   canAccessAllAgentChatChannels: false,
-  // OMNIA-CUSTOM: generated Role.showAllObjectsInSidebar is non-null (contract C4)
-  showAllObjectsInSidebar: true,
   canDestroyAllObjectRecords: true,
   canReadAllObjectRecords: true,
   canSoftDeleteAllObjectRecords: true,

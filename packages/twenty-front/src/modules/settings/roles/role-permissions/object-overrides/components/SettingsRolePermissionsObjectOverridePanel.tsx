@@ -1,4 +1,6 @@
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
+// OMNIA-CUSTOM: policy edit window row (contract C3)
+import { SettingsRolePermissionsObjectOverrideEditWindowRow } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverrideEditWindowRow';
 import { SettingsRolePermissionsObjectOverrideNewRuleButton } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverrideNewRuleButton';
 import { SettingsRolePermissionsObjectOverrideOperationRow } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverrideOperationRow';
 import { SettingsRolePermissionsObjectOverrideRuleRow } from '@/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverrideRuleRow';
@@ -161,6 +163,12 @@ export const SettingsRolePermissionsObjectOverridePanel = ({
                     />
                   );
                 })}
+                {/* OMNIA-CUSTOM: policy edit window (contract C3) */}
+                <SettingsRolePermissionsObjectOverrideEditWindowRow
+                  roleId={roleId}
+                  objectMetadataId={objectMetadataItem.id}
+                  isEditable={isEditable}
+                />
               </TableBody>
             </div>
             {(rules.length > 0 || isEditable) && (

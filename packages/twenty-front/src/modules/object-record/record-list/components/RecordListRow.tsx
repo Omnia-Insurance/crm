@@ -201,8 +201,7 @@ export const RecordListRow = ({ recordId, rowRef }: RecordListRowProps) => {
       const fieldDefinition =
         fieldDefinitionByFieldMetadataItemId[recordField.fieldMetadataItemId];
 
-      // OMNIA-CUSTOM: sub-field columns are table-only (contract C6); a row would repeat their relation
-      if (!isDefined(fieldDefinition) || isDefined(recordField.subFieldName)) {
+      if (!isDefined(fieldDefinition)) {
         return [];
       }
 

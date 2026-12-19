@@ -19,8 +19,6 @@ export const buildCoreAgentNewRole = ({
   canUpdateAllSettings: false,
   canAccessAllTools: false,
   canAccessAllAgentChatChannels: false,
-  // OMNIA-CUSTOM: agent roles have no sidebar
-  showAllObjectsInSidebar: false,
   canReadAllObjectRecords: false,
   canUpdateAllObjectRecords: false,
   canSoftDeleteAllObjectRecords: false,

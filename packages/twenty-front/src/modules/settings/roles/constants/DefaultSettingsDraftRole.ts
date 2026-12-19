@@ -13,8 +13,6 @@ export const DEFAULT_SETTINGS_DRAFT_ROLE: RoleWithPartialMembers = {
   canUpdateAllSettings: false,
   canAccessAllTools: false,
   canAccessAllAgentChatChannels: false,
-  // OMNIA-CUSTOM: new roles show every object in the sidebar (contract C4)
-  showAllObjectsInSidebar: true,
   isEditable: false,
   areRecordPermissionsEditable: false,
   workspaceMembers: [],

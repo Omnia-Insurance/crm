@@ -251,11 +251,6 @@ export const mockedUserData: MockedUser = {
         restrictedFields: {},
       }),
     ),
-    // OMNIA-CUSTOM: a loaded user always carries sidebar visibility (contract C4); the member
-    // sidebar renders nothing without it
-    objectSidebarVisibility: getTestEnrichedObjectMetadataItemsMock().map(
-      (item) => ({ objectMetadataId: item.id, showInSidebar: true }),
-    ),
   },
   locale: 'en',
   workspaces: [{ workspace: mockCurrentWorkspace }],
