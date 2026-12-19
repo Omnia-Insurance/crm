@@ -32,9 +32,8 @@ export enum MessageQueue {
   aiQueue = 'ai-queue',
   aiStreamQueue = 'ai-stream-queue',
   accessGroupQueue = 'access-group-queue',
-  // OMNIA-CUSTOM: CSV import, ingestion pipelines and payment reconciliation.
+  // OMNIA-CUSTOM: CSV import and ingestion pipelines.
   // The values are the Redis key prefixes prod already uses; never rename them.
   importQueue = 'import-queue',
   ingestionQueue = 'ingestion-queue',
-  reconciliationQueue = 'reconciliation-queue',
 }

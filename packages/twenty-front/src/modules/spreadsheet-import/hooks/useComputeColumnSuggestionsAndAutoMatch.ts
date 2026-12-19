@@ -12,12 +12,8 @@ import { useStore } from 'jotai';
 
 export const useComputeColumnSuggestionsAndAutoMatch = () => {
   const store = useStore();
-  // OMNIA-CUSTOM: precomputedMatches for reconciliation
-  const {
-    spreadsheetImportFields: fields,
-    autoMapHeaders,
-    precomputedMatches,
-  } = useSpreadsheetImportInternal();
+  const { spreadsheetImportFields: fields, autoMapHeaders } =
+    useSpreadsheetImportInternal();
 
   const computeColumnSuggestionsAndAutoMatch = useCallback(
     async ({
@@ -33,13 +29,7 @@ export const useComputeColumnSuggestionsAndAutoMatch = () => {
         );
 
         const { matchedColumns, suggestedFieldsByColumnHeader } =
-          getMatchedColumnsWithFuse({
-            columns,
-            fields,
-            data,
-            // OMNIA-CUSTOM: a carrier's saved column map is applied before Fuse
-            precomputedMatches,
-          });
+          getMatchedColumnsWithFuse({ columns, fields, data });
 
         store.set(matchColumnsState.atom, matchedColumns);
         store.set(
@@ -48,7 +38,7 @@ export const useComputeColumnSuggestionsAndAutoMatch = () => {
         );
       }
     },
-    [autoMapHeaders, fields, precomputedMatches, store],
+    [autoMapHeaders, fields, store],
   );
 
   return computeColumnSuggestionsAndAutoMatch;

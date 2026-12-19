@@ -22,7 +22,6 @@ import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/use
 import { useGetCurrentViewOnly } from '@/views/hooks/useGetCurrentViewOnly';
 import { getViewBarAdvancedFilterDropdownId } from '@/views/utils/getViewBarAdvancedFilterDropdownId';
 import { useLingui } from '@lingui/react/macro';
-import { isNonEmptyString } from '@sniptt/guards';
 import { flushSync } from 'react-dom';
 import { RecordFilterGroupLogicalOperator } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
@@ -31,19 +30,7 @@ import { IconFilter } from 'twenty-ui/icon';
 import { Badge } from 'twenty-ui/primitives/data-display';
 import { v4 } from 'uuid';
 
-// OMNIA-CUSTOM: the reconciliation review page reuses this filter UI without a current view. Render nothing there
-// instead of throwing below: advanced filter groups are saved on a view
 export const ViewBarFilterDropdownAdvancedFilterButton = () => {
-  const { currentView } = useGetCurrentViewOnly();
-
-  if (!isNonEmptyString(currentView?.objectMetadataId)) {
-    return null;
-  }
-
-  return <ViewBarFilterDropdownAdvancedFilterButtonInner />;
-};
-
-const ViewBarFilterDropdownAdvancedFilterButtonInner = () => {
   const rootRecordFilterGroup = useAtomComponentSelectorValue(
     rootLevelRecordFilterGroupComponentSelector,
   );

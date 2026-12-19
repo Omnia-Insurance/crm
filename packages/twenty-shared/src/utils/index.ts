@@ -37,10 +37,6 @@ export { evaluateConditionalAvailabilityExpression } from './command-menu-items/
 export { isCommandMenuCoreObjectName } from './command-menu-items/isCommandMenuCoreObjectName';
 export { resolveObjectMetadataLabel } from './command-menu-items/resolveObjectMetadataLabel';
 export { safeGetNestedProperty } from './command-menu-items/safeGetNestedProperty';
-export {
-  promotePrimaryPhoneToAdditional,
-  promotePrimaryEmailToAdditional,
-} from './composite/promotePrimaryToAdditional';
 export { computeDiffBetweenObjects } from './compute-diff-between-objects';
 export { buildRecordExportColumns } from './csv/buildRecordExportColumns';
 export { expandRecordExportMorphFields } from './csv/expandRecordExportMorphFields';
@@ -244,7 +240,6 @@ export { getSettingsPath } from './navigation/getSettingsPath';
 export { isNativePageKey } from './navigation/isNativePageKey';
 export { getPageLayoutWidgetHeightBehavior } from './pageLayout/getPageLayoutWidgetHeightBehavior';
 export { parseJson } from './parseJson';
-export { coerceFieldDiffValueForRecordUpdate } from './reconciliation/coerceFieldDiffValueForRecordUpdate';
 export { removePropertiesFromRecord } from './removePropertiesFromRecord';
 export { removeUndefinedFields } from './removeUndefinedFields';
 export { safeParseRelativeDateFilterJsonStringified } from './safeParseRelativeDateFilterJsonStringified';

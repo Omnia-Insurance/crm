@@ -9,10 +9,7 @@ import { RecordInlineCellValue } from '@/object-record/record-inline-cell/compon
 
 import { assertFieldMetadata } from '@/object-record/record-field/ui/types/guards/assertFieldMetadata';
 import { isFieldText } from '@/object-record/record-field/ui/types/guards/isFieldText';
-import { ReconciliationInlineCellDiffValue } from '@/reconciliation/components/ReconciliationInlineCellDiffValue';
-import { useReconciliationFieldDiff } from '@/reconciliation/hooks/useReconciliationFieldDiff';
 import { TooltipDelay } from '@/ui/layout/tooltip/constants/TooltipDelay';
-import { isDefined } from 'twenty-shared/utils';
 import { OverflowingTextWithTooltip } from 'twenty-ui/primitives/typography';
 import { Tooltip } from 'twenty-ui/primitives/surfaces';
 import { FieldMetadataType } from '~/generated-metadata/graphql';
@@ -71,10 +68,6 @@ export const RecordInlineCellContainer = () => {
   const { fieldDefinition, onMouseEnter, onMouseLeave, anchorId } =
     useContext(FieldContext);
 
-  // OMNIA-CUSTOM: on the reconciliation review a BOB diff replaces the value
-  // slot; context-only, so other inline cells pay nothing.
-  const fieldDiff = useReconciliationFieldDiff();
-
   if (isFieldText(fieldDefinition)) {
     assertFieldMetadata(FieldMetadataType.TEXT, isFieldText, fieldDefinition);
   }
@@ -132,14 +125,9 @@ export const RecordInlineCellContainer = () => {
           </StyledLabelAndIconContainer>
         </Tooltip>
       )}
-      {/* OMNIA-CUSTOM: reconciliation diff value slot */}
-      {isDefined(fieldDiff) ? (
-        <ReconciliationInlineCellDiffValue fieldDiff={fieldDiff} />
-      ) : (
-        <StyledValueContainer readonly={readonly ?? false} id={anchorId}>
-          <RecordInlineCellValue />
-        </StyledValueContainer>
-      )}
+      <StyledValueContainer readonly={readonly ?? false} id={anchorId}>
+        <RecordInlineCellValue />
+      </StyledValueContainer>
     </StyledInlineCellBaseContainer>
   );
 };

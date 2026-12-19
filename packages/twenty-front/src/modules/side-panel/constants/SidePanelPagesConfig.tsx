@@ -8,7 +8,6 @@ import { SidePanelCoreAgentTriggerTypePage } from '@/object-core/agents/componen
 import { SidePanelCoreWorkflowFiltersPage } from '@/object-core/workflows/components/SidePanelCoreWorkflowFiltersPage';
 import { SidePanelCoreWorkflowVersionPage } from '@/object-core/workflows/versions/components/SidePanelCoreWorkflowVersionPage';
 import { SidePanelCoreWorkflowVersionsPage } from '@/object-core/workflows/versions/components/SidePanelCoreWorkflowVersionsPage';
-import { SidePanelReviewItemCommentsPage } from '@/reconciliation/components/SidePanelReviewItemCommentsPage';
 import { SidePanelRoutedPage } from '@/side-panel/routing/components/SidePanelRoutedPage';
 import { SidePanelEmailBlockSettingsPage } from '@/side-panel/pages/email-block-settings/components/SidePanelEmailBlockSettingsPage';
 import { SidePanelEmailDesignPage } from '@/side-panel/pages/email-block-settings/components/SidePanelEmailDesignPage';
@@ -133,6 +132,4 @@ export const SIDE_PANEL_PAGES_CONFIG = new Map<
   [SidePanelPages.ShareRecord, <SidePanelShareRecordPage />],
   [SidePanelPages.SnoozeAiChat, <SidePanelSnoozeAiChatPage />],
   [SidePanelPages.AssignAiChat, <SidePanelAssignAiChatPage />],
-  // OMNIA-CUSTOM: audit-task comments for a reconciliation review item
-  [SidePanelPages.ReviewItemComments, <SidePanelReviewItemCommentsPage />],
 ]);

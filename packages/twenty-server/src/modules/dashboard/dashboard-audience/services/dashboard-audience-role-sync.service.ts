@@ -540,7 +540,7 @@ export class DashboardAudienceRoleSyncService {
     return audiencePredicateId;
   }
 
-  // Writes only the dashboard row, so other objects' permissions, such as the reconciliation lockdown, stay
+  // Writes only the dashboard row, so other objects' permissions stay
   // untouched. Built as the role's application: the object permission API only accepts the custom one
   private async writeDashboardObjectPermission({
     workspaceId,

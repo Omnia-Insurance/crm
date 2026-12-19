@@ -7,8 +7,6 @@ import { recordIndexViewTypeState } from '@/object-record/record-index/states/re
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
-// OMNIA-CUSTOM: carrier picker step for the reconciliation run wizard
-import { ReconciliationCarrierPickerModal } from '@/reconciliation/components/ReconciliationCarrierPickerModal';
 
 import { RecordIndexCalendarContainer } from '@/object-record/record-index/components/RecordIndexCalendarContainer';
 import { RecordIndexEmptyStateNotShared } from '@/object-record/record-index/components/RecordIndexEmptyStateNotShared';
@@ -46,10 +44,6 @@ export const RecordIndexContainer = () => {
 
   return (
     <StyledContainer>
-      {/* OMNIA-CUSTOM: carrier picker for the reconciliation run wizard */}
-      {objectNameSingular === 'reconciliation' && (
-        <ReconciliationCarrierPickerModal />
-      )}
       {hasCurrentViewNonReadableFields ? (
         <RecordIndexEmptyStateNotShared
           nonReadableViewFieldInfo={nonReadableViewFieldInfo}

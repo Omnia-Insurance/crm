@@ -50,10 +50,4 @@ export type SpreadsheetImportDialogOptions = {
   rtl?: boolean;
   selectHeader?: boolean;
   availableFieldMetadataItems: FieldMetadataItem[];
-  // OMNIA-CUSTOM: payment reconciliation lets two columns share a field, gets
-  // the chosen sheet back, and pre-fills matches from the carrier's saved
-  // header -> SpreadsheetImportField.key map before Fuse runs.
-  allowDuplicateFieldMatching?: boolean;
-  onSheetSelected?: (sheetName: string) => void;
-  precomputedMatches?: Record<string, string>;
 };

@@ -29,14 +29,8 @@ export const UploadStep = ({
   currentStepState,
 }: UploadStepProps) => {
   const [isLoading, setIsLoading] = useState(false);
-  // OMNIA-CUSTOM: onSheetSelected callback for reconciliation
-  const {
-    maxRecords,
-    uploadStepHook,
-    selectHeaderStepHook,
-    selectHeader,
-    onSheetSelected,
-  } = useSpreadsheetImportInternal();
+  const { maxRecords, uploadStepHook, selectHeaderStepHook, selectHeader } =
+    useSpreadsheetImportInternal();
 
   const computeColumnSuggestionsAndAutoMatch =
     useComputeColumnSuggestionsAndAutoMatch();
@@ -56,9 +50,6 @@ export const UploadStep = ({
         }
         try {
           const mappedWorkbook = await uploadStepHook(mapWorkbook(workbook));
-
-          // OMNIA-CUSTOM: single-sheet files never reach SelectSheetStep
-          onSheetSelected?.(workbook.SheetNames[0]);
 
           if (selectHeader) {
             setCurrentStepState({
@@ -106,7 +97,6 @@ export const UploadStep = ({
       currentStepState,
       uploadStepHook,
       computeColumnSuggestionsAndAutoMatch,
-      onSheetSelected,
     ],
   );
 

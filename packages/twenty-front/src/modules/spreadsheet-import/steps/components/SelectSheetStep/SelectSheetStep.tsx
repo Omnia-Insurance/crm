@@ -38,9 +38,7 @@ export const SelectSheetStep = ({
 
   const [value, setValue] = useState(sheetNames[0]);
 
-  // OMNIA-CUSTOM: onSheetSelected callback for reconciliation
-  const { maxRecords, uploadStepHook, onSheetSelected } =
-    useSpreadsheetImportInternal();
+  const { maxRecords, uploadStepHook } = useSpreadsheetImportInternal();
 
   const handleContinue = useCallback(
     async (sheetName: string) => {
@@ -59,8 +57,6 @@ export const SelectSheetStep = ({
         const mappedWorkbook = await uploadStepHook(
           mapWorkbook(currentStepState.workbook, sheetName),
         );
-        // OMNIA-CUSTOM: reconciliation records which sheet each run read
-        onSheetSelected?.(sheetName);
         setCurrentStepState({
           type: SpreadsheetImportStepType.selectHeader,
           data: mappedWorkbook,
@@ -77,7 +73,6 @@ export const SelectSheetStep = ({
       setPreviousStepState,
       setCurrentStepState,
       uploadStepHook,
-      onSheetSelected,
       t,
     ],
   );

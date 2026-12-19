@@ -93,11 +93,6 @@ export const PERMISSION_FLAG_SUMMARY_CONFIGS: Record<
     Icon: IconSparkles,
     getLabel: () => t`Configure AI agents`,
   },
-  // OMNIA-CUSTOM: reconciliation flag (contract C8); this Record needs a label for every flag
-  [PermissionFlagType.RECONCILIATION]: {
-    Icon: IconFileImport,
-    getLabel: () => t`Run carrier reconciliation and apply review decisions`,
-  },
   [PermissionFlagType.AI]: {
     Icon: IconSparkles,
     getLabel: () => t`Run AI agents`,

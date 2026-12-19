@@ -170,25 +170,4 @@ describe('workspace route objects', () => {
 
     expect(match?.route.path).toBe('/objects/workflows');
   });
-
-  // OMNIA-CUSTOM: the reconciliation review page is a CORE_OBJECT_SHOW_PAGES entry; a
-  // dedicated route would drop objectNameSingular and break the route context store
-  it.each(['main', 'side-panel'] as const)(
-    'serves the reconciliation review URL from the generic record show route on %s',
-    (surface) => {
-      const match = matchRoutes(
-        getWorkspaceRouteObjectsForSurface(
-          createWorkspaceRouteObjects({}),
-          surface,
-        ),
-        '/object/reconciliation/reconciliation-id',
-      )?.at(-1);
-
-      expect(match?.route.path).toBe(AppPath.RecordShowPage);
-      expect(match?.params).toEqual({
-        objectNameSingular: 'reconciliation',
-        objectRecordId: 'reconciliation-id',
-      });
-    },
-  );
 });

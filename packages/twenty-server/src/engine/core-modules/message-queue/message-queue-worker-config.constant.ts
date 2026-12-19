@@ -266,8 +266,7 @@ export const MESSAGE_QUEUE_WORKER_CONFIG: Record<
     },
   },
   // OMNIA-CUSTOM: one job at a time, as prod runs today; long locks cover
-  // multi-minute imports and reconciliation runs. A stalled reconciliation
-  // job fails rather than re-running (the orchestrator's recoverIfStuck path).
+  // multi-minute imports.
   [MessageQueue.importQueue]: {
     workerOptions: {
       concurrency: 1,
@@ -282,14 +281,6 @@ export const MESSAGE_QUEUE_WORKER_CONFIG: Record<
       concurrency: 1,
       lockDuration: 120_000,
       maxStalledCount: 1,
-      boundedShutdownDrain: false,
-    },
-  },
-  [MessageQueue.reconciliationQueue]: {
-    workerOptions: {
-      concurrency: 1,
-      lockDuration: 300_000,
-      maxStalledCount: 0,
       boundedShutdownDrain: false,
     },
   },

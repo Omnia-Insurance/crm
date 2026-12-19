@@ -8,7 +8,6 @@ import { type SpreadsheetColumn } from '@/spreadsheet-import/types/SpreadsheetCo
 import { type SpreadsheetColumns } from '@/spreadsheet-import/types/SpreadsheetColumns';
 import { SpreadsheetColumnType } from '@/spreadsheet-import/types/SpreadsheetColumnType';
 import { setColumn } from '@/spreadsheet-import/utils/setColumn';
-import { isNonEmptyString } from '@sniptt/guards';
 import Fuse from 'fuse.js';
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
@@ -16,13 +15,10 @@ export const getMatchedColumnsWithFuse = ({
   columns,
   fields,
   data,
-  precomputedMatches,
 }: {
   columns: SpreadsheetColumns;
   fields: SpreadsheetImportFields;
   data: MatchColumnsStepProps['data'];
-  // OMNIA-CUSTOM: reconciliation's saved header -> field key map
-  precomputedMatches?: Record<string, string>;
 }) => {
   const matchedColumns: SpreadsheetColumn[] = [];
 
@@ -38,9 +34,7 @@ export const getMatchedColumnsWithFuse = ({
     ],
     includeScore: true,
     ignoreLocation: true,
-    // OMNIA-CUSTOM: stricter than upstream's 0.3 so carrier headers do not
-    // auto-match loosely related fields
-    threshold: 0.2,
+    threshold: 0.3,
   });
 
   const suggestedFieldsByColumnHeader: Record<
@@ -49,19 +43,6 @@ export const getMatchedColumnsWithFuse = ({
   > = {};
 
   for (const column of columns) {
-    // OMNIA-CUSTOM: a saved match wins and gets no suggestions; the dropdown
-    // still lists every field
-    const precomputedFieldKey = precomputedMatches?.[column.header];
-    const precomputedField = isNonEmptyString(precomputedFieldKey)
-      ? fields.find((field) => field.key === precomputedFieldKey)
-      : undefined;
-
-    if (isDefined(precomputedField)) {
-      matchedColumns.push(setColumn(column, precomputedField, data));
-      suggestedFieldsByColumnHeader[column.header] = [];
-      continue;
-    }
-
     const fieldsThatMatch = fieldsToSearch.search(column.header);
 
     const firstMatch = fieldsThatMatch[0] ?? null;

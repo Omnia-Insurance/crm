@@ -74,9 +74,7 @@ export const MatchColumnsStep = ({
 }: MatchColumnsStepProps) => {
   const { enqueueDialog } = useDialogManager();
   const dataExample = data.slice(0, 2);
-  // OMNIA-CUSTOM: allowDuplicateFieldMatching for reconciliation
-  const { spreadsheetImportFields: fields, allowDuplicateFieldMatching } =
-    useSpreadsheetImportInternal();
+  const { spreadsheetImportFields: fields } = useSpreadsheetImportInternal();
   const [isLoading, setIsLoading] = useState(false);
   const [columns, setColumns] = useAtomFamilySelectorState(
     initialComputedColumnsSelector,
@@ -121,13 +119,9 @@ export const MatchColumnsStep = ({
         const field = fields.find(
           (field) => field.key === value,
         ) as unknown as SpreadsheetImportField;
-        // OMNIA-CUSTOM: reconciliation maps one field to several columns, so
-        // the column that already has the field keeps it
-        const existingFieldIndex = allowDuplicateFieldMatching
-          ? -1
-          : columns.findIndex(
-              (column) => 'value' in column && column.value === field.key,
-            );
+        const existingFieldIndex = columns.findIndex(
+          (column) => 'value' in column && column.value === field.key,
+        );
         setColumns(
           columns.map<SpreadsheetColumn>((column, index) => {
             if (columnIndex === index) {
@@ -140,15 +134,7 @@ export const MatchColumnsStep = ({
         );
       }
     },
-    [
-      columns,
-      onRevertIgnore,
-      onIgnore,
-      fields,
-      setColumns,
-      data,
-      allowDuplicateFieldMatching,
-    ],
+    [columns, onRevertIgnore, onIgnore, fields, setColumns, data],
   );
 
   const handleContinue = useCallback(
