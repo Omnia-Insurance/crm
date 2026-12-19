@@ -1,14 +1,12 @@
-import { type FeatureFlagKey } from 'twenty-shared/types';
 import {
-  canReachAllRecords,
-  isRowLevelRecordsPermissionsRuleGrantingOperation,
+  canAccessThroughAllRecordsPermission,
+  canRlsRuleAccessOperation,
 } from 'twenty-shared/utils';
 
 import { OBJECT_RECORDS_OPERATION_TYPES } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/object-records-operation-types.constant';
 import { OMNIA_PERMISSIONS_CHECK } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/omnia-permissions-check.constant';
 import { PHI_OBJECT_NAME_SINGULARS } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/phi-object-name-singulars.constant';
 import { type OmniaPermissionsViolation } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/types/omnia-permissions-violation.type';
-import { getEnforcedOperationTypes } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/get-enforced-operation-types.util';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { type FlatRowLevelPermissionRule } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-rule.type';
 import { type RoleRecordsPermissions } from 'src/engine/permissions/types/role-records-permissions.type';
@@ -19,7 +17,6 @@ export const findPhiAllRecordsGrantViolations = ({
   objectMetadatas,
   rules,
   rolesPermissions,
-  featureFlagsMap,
 }: {
   objectMetadatas: Pick<FlatObjectMetadata, 'id' | 'nameSingular'>[];
   rules: Pick<
@@ -34,12 +31,8 @@ export const findPhiAllRecordsGrantViolations = ({
     | 'canDestroyRecords'
   >[];
   rolesPermissions: Record<string, RoleRecordsPermissions>;
-  featureFlagsMap: Partial<Record<FeatureFlagKey, boolean>>;
 }): OmniaPermissionsViolation[] => {
-  const operationTypes = getEnforcedOperationTypes({
-    operationTypes: OBJECT_RECORDS_OPERATION_TYPES,
-    featureFlagsMap,
-  });
+  const operationTypes = OBJECT_RECORDS_OPERATION_TYPES;
 
   return objectMetadatas
     .filter(({ nameSingular }) =>
@@ -57,9 +50,9 @@ export const findPhiAllRecordsGrantViolations = ({
           rolesPermissions[roleId]?.objects[objectMetadata.id];
         const overriddenOperationTypes = operationTypes.filter(
           (operationType) =>
-            canReachAllRecords({ objectRecordsPermissions, operationType }) &&
+            canAccessThroughAllRecordsPermission({ objectRecordsPermissions, operationType }) &&
             roleRules.some((rule) =>
-              isRowLevelRecordsPermissionsRuleGrantingOperation({
+              canRlsRuleAccessOperation({
                 rule,
                 operationType,
               }),

@@ -555,8 +555,6 @@ export class ViewWidgetUpsertService {
         label: null,
         overrides: null,
         universalOverrides: null,
-        // OMNIA-CUSTOM: only user-added relation sub-field columns set this
-        subFieldName: null,
         isActive: true,
         isSystemSideEffect: false,
         isCanonical: true,

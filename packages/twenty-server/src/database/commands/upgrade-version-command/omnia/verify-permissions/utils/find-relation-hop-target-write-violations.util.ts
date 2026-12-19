@@ -4,10 +4,10 @@ import {
   type RowLevelPermissionPredicate,
 } from 'twenty-shared/types';
 import {
-  canReachAllRecords,
-  canReachSomeRecords,
+  canAccessThroughAllRecordsPermission,
+  canAccessThroughAllRecordsOrRlsPermission,
   isDefined,
-  isRowLevelRecordsPermissionsRuleGrantingOperation,
+  canRlsRuleAccessOperation,
 } from 'twenty-shared/utils';
 
 import { OMNIA_PERMISSIONS_CHECK } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/omnia-permissions-check.constant';
@@ -43,13 +43,13 @@ const isFieldEditableOnSomeRecords = ({
   }
 
   return (
-    canReachAllRecords({
+    canAccessThroughAllRecordsPermission({
       objectRecordsPermissions,
       operationType: 'update',
     }) ||
     (objectRecordsPermissions.rowLevelRecordsPermissions ?? []).some(
       (rule) =>
-        isRowLevelRecordsPermissionsRuleGrantingOperation({
+        canRlsRuleAccessOperation({
           rule,
           operationType: 'update',
         }) && !rule.uneditableFields.includes(fieldMetadataId),
@@ -124,7 +124,7 @@ export const findRelationHopTargetWriteViolations = ({
 
       const removalOperationTypes = HOP_TARGET_REMOVAL_OPERATION_TYPES.filter(
         (operationType) =>
-          canReachSomeRecords({ objectRecordsPermissions, operationType }),
+          canAccessThroughAllRecordsOrRlsPermission({ objectRecordsPermissions, operationType }),
       );
       const editableMemberFieldNames = [...memberFieldMetadataIds]
         .filter((fieldMetadataId) =>

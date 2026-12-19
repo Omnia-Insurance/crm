@@ -559,8 +559,6 @@ export class FieldsWidgetUpsertService {
           label: null,
           overrides: null,
           universalOverrides: null,
-          // OMNIA-CUSTOM: only user-added relation sub-field columns set this
-          subFieldName: null,
           isActive: true,
           isSystemSideEffect: false,
           isCanonical: true,
@@ -830,8 +828,6 @@ export class FieldsWidgetUpsertService {
         label: null,
         overrides: null,
         universalOverrides: null,
-        // OMNIA-CUSTOM: only user-added relation sub-field columns set this
-        subFieldName: null,
         isActive: true,
         isSystemSideEffect: false,
         isCanonical: true,

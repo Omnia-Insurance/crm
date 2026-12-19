@@ -88,5 +88,5 @@ export type ScopedRowLevelPermissionTranslationSource = {
   fieldMetadatas: TranslationFieldMetadataRow[];
   applications: TranslationApplicationRow[];
   fieldPermissions: TranslationFieldPermissionRow[];
-  featureFlags: Partial<Record<FeatureFlagKey, boolean>>;
+  featureFlags: Partial<Record<string, boolean>>;
 };

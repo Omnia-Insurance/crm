@@ -445,35 +445,37 @@ export class DashboardAudienceRoleSyncService {
         );
       }
 
-      await this.rowLevelPermissionPredicateService.upsertRowLevelPermissionPredicates(
+      await this.rowLevelPermissionPredicateService.upsertRowLevelPermissionRules(
         {
           workspaceId,
           input: {
             roleId,
             objectMetadataId: dashboardFlatObjectMetadata.id,
-            predicates: [
+            rules: [
               {
-                id: this.pickAudiencePredicateId({
-                  audiencePredicateIds,
-                  roleRows,
-                  flatRowLevelPermissionPredicateMaps,
-                }),
-                fieldMetadataId: audienceFlatFieldMetadata.id,
-                relationFieldMetadataId: null,
-                operand: RowLevelPermissionPredicateOperand.CONTAINS,
-                // A JSON array of option values, as the multi-select filter reads it
-                value: JSON.stringify([
-                  encodeDashboardAudienceRoleToken(roleId),
-                ]),
-                subFieldName: null,
-                workspaceMemberFieldMetadataId: null,
-                workspaceMemberSubFieldName: null,
-                rowLevelPermissionPredicateGroupId: null,
-                positionInRowLevelPermissionPredicateGroup: null,
+                ...plan.audienceRuleGrants,
+                predicates: [
+                  {
+                    id: this.pickAudiencePredicateId({
+                      audiencePredicateIds,
+                      roleRows,
+                      flatRowLevelPermissionPredicateMaps,
+                    }),
+                    fieldMetadataId: audienceFlatFieldMetadata.id,
+                    relationFieldMetadataId: null,
+                    operand: RowLevelPermissionPredicateOperand.CONTAINS,
+                    // A JSON array of option values, as the multi-select filter reads it
+                    value: JSON.stringify([
+                      encodeDashboardAudienceRoleToken(roleId),
+                    ]),
+                    subFieldName: null,
+                    workspaceMemberFieldMetadataId: null,
+                    workspaceMemberSubFieldName: null,
+                  },
+                ],
+                predicateGroups: [],
               },
             ],
-            predicateGroups: [],
-            ...plan.audienceRuleGrants,
           },
         },
       );
@@ -490,14 +492,13 @@ export class DashboardAudienceRoleSyncService {
     }
 
     if (plan.shouldRemoveRowLevelPermissions) {
-      await this.rowLevelPermissionPredicateService.upsertRowLevelPermissionPredicates(
+      await this.rowLevelPermissionPredicateService.upsertRowLevelPermissionRules(
         {
           workspaceId,
           input: {
             roleId,
             objectMetadataId: dashboardFlatObjectMetadata.id,
-            predicates: [],
-            predicateGroups: [],
+            rules: [],
           },
         },
       );
@@ -574,7 +575,6 @@ export class DashboardAudienceRoleSyncService {
                       objectMetadataUniversalIdentifier:
                         objectPermission.objectMetadataUniversalIdentifier,
                       ...grants,
-                      showInSidebar: objectPermission.showInSidebar,
                       editWindowMinutes: objectPermission.editWindowMinutes,
                       createdAt: objectPermission.createdAt,
                       updatedAt: now,
@@ -600,7 +600,6 @@ export class DashboardAudienceRoleSyncService {
                       objectMetadataUniversalIdentifier:
                         dashboardFlatObjectMetadata.universalIdentifier,
                       ...grants,
-                      showInSidebar: null,
                       editWindowMinutes: null,
                       createdAt: now,
                       updatedAt: now,

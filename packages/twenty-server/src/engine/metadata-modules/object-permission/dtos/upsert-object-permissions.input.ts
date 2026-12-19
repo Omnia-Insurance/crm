@@ -53,13 +53,8 @@ export class ObjectPermissionInput {
   @Field({ nullable: true })
   canDestroyObjectRecords?: boolean;
 
-  // OMNIA-CUSTOM: per-object sidebar visibility and edit window overrides;
-  // omitted means unchanged, null clears the override (C3, C4)
-  @IsBoolean()
-  @IsOptional()
-  @Field(() => Boolean, { nullable: true })
-  showInSidebar?: boolean | null;
-
+  // OMNIA-CUSTOM: per-object edit window override; omitted means unchanged,
+  // null clears the override (C3)
   @IsInt()
   @IsOptional()
   @Field(() => Int, { nullable: true })

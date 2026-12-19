@@ -49,8 +49,7 @@ export const fromCreateRoleInputToFlatRoleToCreate = ({
     canBeAssignedToAgents: createRoleInput.canBeAssignedToAgents ?? true,
     canBeAssignedToApiKeys: createRoleInput.canBeAssignedToApiKeys ?? true,
     canBeAssignedToApplications: false,
-    // OMNIA-CUSTOM: role sidebar default and policy edit window
-    showAllObjectsInSidebar: createRoleInput.showAllObjectsInSidebar ?? true,
+    // OMNIA-CUSTOM: role-wide policy edit window (C3)
     editWindowMinutes: createRoleInput.editWindowMinutes ?? null,
     isEditable: true,
     isSystemSideEffect: false,

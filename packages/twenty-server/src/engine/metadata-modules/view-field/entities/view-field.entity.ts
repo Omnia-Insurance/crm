@@ -45,8 +45,6 @@ export type ViewFieldOverrides = {
 @Index('IDX_VIEW_FIELD_VIEW_ID', ['viewId'])
 @Index('IDX_VIEW_FIELD_FIELD_METADATA_ID', ['fieldMetadataId'])
 @Index('IDX_VIEW_FIELD_VIEW_FIELD_GROUP_ID', ['viewFieldGroupId'])
-// OMNIA-CUSTOM: the real index (legacy migration 1774500000000) is on
-// COALESCE("subFieldName", ''); never generate a migration from this decorator
 @Index(
   'IDX_VIEW_FIELD_RELATION_TARGET_FIELD_METADATA_ID',
   ['relationTargetFieldMetadataId'],
@@ -54,7 +52,7 @@ export type ViewFieldOverrides = {
 )
 @Index(
   'IDX_VIEW_FIELD_FIELD_METADATA_ID_VIEW_ID_UNIQUE',
-  ['fieldMetadataId', 'viewId', 'subFieldName'],
+  ['fieldMetadataId', 'viewId'],
   {
     unique: true,
     where: '"isCanonical" = true',
@@ -92,11 +90,6 @@ export class ViewFieldEntity
     default: null,
   })
   aggregateOperation: AggregateOperations | null;
-
-  // OMNIA-CUSTOM: relation sub-field column, e.g. "dateOfBirth" on the "lead"
-  // relation; column created by legacy migration 1774500000000
-  @Column({ nullable: true, type: 'varchar' })
-  subFieldName: string | null;
 
   @Column({ nullable: false, type: 'uuid' })
   viewId: string;

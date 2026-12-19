@@ -149,8 +149,6 @@ export const computeRecordPageViewFieldForExistingObject = ({
     isSystemSideEffect: true,
     isCanonical: true,
     universalOverrides: null,
-    // OMNIA-CUSTOM: only user-added relation sub-field columns set this
-    subFieldName: null,
     createdAt,
     updatedAt: createdAt,
     deletedAt: null,

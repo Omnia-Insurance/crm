@@ -8,7 +8,11 @@ import { SYNTHETIC_WORKSPACE_MEMBER_ID } from 'src/database/commands/upgrade-ver
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { findFlatEntityByIdInFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/utils/find-flat-entity-by-id-in-flat-entity-maps.util';
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
-import { type RowLevelPermissionMemberFieldValues } from 'src/engine/permissions/internal/rls/types/row-level-permission-member-field-values.type';
+import {
+  type FlatFieldMetadataOptionMapsForOptions,
+  resolveFlatFieldMetadataOptions,
+} from 'src/engine/metadata-modules/flat-field-metadata-option/utils/resolve-flat-field-metadata-options.util';
+import { type RlsMemberFieldValues } from 'src/engine/permissions/internal/rls/types/rls-member-field-values.type';
 import { buildMemberFieldKey } from 'src/engine/permissions/internal/rls/utils/build-member-field-key.util';
 
 const RECORD_ID_FIELD_TYPES: FieldMetadataType[] = [
@@ -32,6 +36,7 @@ const DATE_FIELD_TYPES: FieldMetadataType[] = [
 // A value that does not parse for the compared field would itself compile to nothing and be misreported
 const buildSyntheticValueForComparedField = (
   comparedFieldMetadata: OrmFlatFieldMetadata | undefined,
+  flatFieldMetadataOptionMaps: FlatFieldMetadataOptionMapsForOptions,
 ): string => {
   if (
     !isDefined(comparedFieldMetadata) ||
@@ -40,7 +45,11 @@ const buildSyntheticValueForComparedField = (
     return SYNTHETIC_WORKSPACE_MEMBER_ID;
   }
 
-  const [firstOption] = comparedFieldMetadata.options ?? [];
+  const [firstOption] =
+    resolveFlatFieldMetadataOptions({
+      flatFieldMetadata: comparedFieldMetadata,
+      flatFieldMetadataOptionMaps,
+    }) ?? [];
 
   if (isDefined(firstOption)) {
     return firstOption.value;
@@ -64,6 +73,7 @@ const buildSyntheticValueForComparedField = (
 export const buildSyntheticMemberFieldValues = ({
   predicates,
   flatFieldMetadataMaps,
+  flatFieldMetadataOptionMaps,
 }: {
   predicates: Pick<
     RowLevelPermissionPredicate,
@@ -72,7 +82,8 @@ export const buildSyntheticMemberFieldValues = ({
     | 'workspaceMemberSubFieldName'
   >[];
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
-}): RowLevelPermissionMemberFieldValues =>
+  flatFieldMetadataOptionMaps: FlatFieldMetadataOptionMapsForOptions;
+}): RlsMemberFieldValues =>
   Object.fromEntries(
     predicates
       .filter(({ workspaceMemberFieldMetadataId }) =>
@@ -85,6 +96,7 @@ export const buildSyntheticMemberFieldValues = ({
             flatEntityId: predicate.fieldMetadataId,
             flatEntityMaps: flatFieldMetadataMaps,
           }),
+          flatFieldMetadataOptionMaps,
         ),
       ]),
   );

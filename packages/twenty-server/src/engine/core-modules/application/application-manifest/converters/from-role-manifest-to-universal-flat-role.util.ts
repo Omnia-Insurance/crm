@@ -35,6 +35,8 @@ export const fromRoleManifestToUniversalFlatRole = ({
       recordsPermissions.canDestroyAllRecords ?? false,
     isEditable: true,
     isSystemSideEffect: false,
+    // OMNIA-CUSTOM: app roles carry no user edit window (C3)
+    editWindowMinutes: null,
     canBeAssignedToUsers: roleManifest.canBeAssignedToUsers ?? true,
     canBeAssignedToAgents: roleManifest.canBeAssignedToAgents ?? true,
     canBeAssignedToApiKeys: roleManifest.canBeAssignedToApiKeys ?? true,

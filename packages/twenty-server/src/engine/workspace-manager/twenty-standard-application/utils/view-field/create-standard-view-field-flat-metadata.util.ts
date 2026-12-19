@@ -142,8 +142,6 @@ export const createStandardViewFieldFlatMetadata = <
     isCanonical: true,
     overrides: null,
     universalOverrides: null,
-    // OMNIA-CUSTOM: only user-added relation sub-field columns set this
-    subFieldName: null,
     createdAt: now,
     updatedAt: now,
     deletedAt: null,

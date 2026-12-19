@@ -1,4 +1,5 @@
 import { ToolCategory } from 'twenty-shared/ai';
+import { isDefined } from 'twenty-shared/utils';
 import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
 
@@ -303,9 +304,11 @@ export class CreateCompleteDashboardTool extends BaseTool<
         pageLayoutId,
         position,
         // OMNIA-CUSTOM: create follows update, so a gated creator's audience rule needs its token on the new dashboard
-        ...(await this.dashboardAudienceCreatorService.buildNewDashboardAudienceFields(
-          context.authContext,
-        )),
+        ...(isDefined(context.authContext)
+          ? await this.dashboardAudienceCreatorService.buildNewDashboardAudienceFields(
+              context.authContext,
+            )
+          : {}),
       };
 
       await dashboardRepository.insert(dashboard);

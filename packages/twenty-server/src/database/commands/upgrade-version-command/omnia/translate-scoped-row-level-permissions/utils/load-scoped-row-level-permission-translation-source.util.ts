@@ -1,4 +1,3 @@
-import { FeatureFlagKey } from 'twenty-shared/types';
 import { type DataSource } from 'typeorm';
 
 import {
@@ -12,7 +11,7 @@ import {
   type TranslationRoleRow,
   type TranslationRowLevelPermissionRuleRow,
 } from 'src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/types/scoped-row-level-permission-translation-source.type';
-import { RECORD_ACCESS_FEATURE_FLAG_KEYS } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/record-access-feature-flag-keys.constant';
+import { LEGACY_RECORD_ACCESS_FEATURE_FLAG_KEYS, LEGACY_RELATION_HOP_FEATURE_FLAG_KEY } from 'src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/constants/legacy-translation-feature-flag-keys.constant';
 
 const SCOPE_COLUMNS = [
   ['rowLevelPermissionPredicate', 'scope'],
@@ -28,9 +27,9 @@ const RULE_COLUMNS = [
   ['fieldPermission', 'rowLevelPermissionPredicateGroupId'],
 ] as const;
 
-const TRANSLATION_FEATURE_FLAG_KEYS: FeatureFlagKey[] = [
-  FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED,
-  ...RECORD_ACCESS_FEATURE_FLAG_KEYS,
+const TRANSLATION_FEATURE_FLAG_KEYS: string[] = [
+  LEGACY_RELATION_HOP_FEATURE_FLAG_KEY,
+  ...LEGACY_RECORD_ACCESS_FEATURE_FLAG_KEYS,
 ];
 
 // The scope column is no longer on any entity, so every row is read with raw SQL; undefined means
@@ -161,7 +160,7 @@ export const loadScopedRowLevelPermissionTranslationSource = async ({
   );
 
   const featureFlagRows = await dataSource.query<
-    { key: FeatureFlagKey; value: boolean }[]
+    { key: string; value: boolean }[]
   >(
     `SELECT "key", "value"
      FROM "core"."featureFlag"

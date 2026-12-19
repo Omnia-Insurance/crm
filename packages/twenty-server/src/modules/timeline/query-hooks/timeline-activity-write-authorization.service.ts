@@ -17,7 +17,7 @@ import { PrincipalPermissionsReadService } from 'src/engine/permissions/principa
 import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { type TimelineActivityMutationInput } from 'src/modules/timeline/query-hooks/types/timeline-activity-mutation-input.type';
-import { getObjectByTargetColumnName } from 'src/modules/timeline/utils/omit-restricted-fields-from-timeline-activity.util';
+import { getObjectByTargetColumnName } from 'src/engine/permissions/record-read-custom-permissions/handlers/timeline-activity/utils/omit-unreadable-fields-from-timeline-activity-properties.util';
 
 const throwPermissionDenied = (): never => {
   throw new PermissionsException(

@@ -318,8 +318,6 @@ export class DemoteAndBackfillApplicationIndexViewCommand extends ProvisionedWor
             isSystemSideEffect: true,
             isCanonical: true,
             universalOverrides: null,
-            // OMNIA-CUSTOM: type-only; Omnia's FlatViewField has subFieldName
-            subFieldName: null,
             createdAt,
             updatedAt: createdAt,
             deletedAt: null,

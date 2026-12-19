@@ -235,7 +235,6 @@ export function useCachedMetadata(
             context: {
               operation: operationName,
               workspaceId: request.workspace.id,
-              scope: getOperationCacheConfig(operationName)?.scope,
               hadErrors: isDefined(responseBody.errors),
             },
           });

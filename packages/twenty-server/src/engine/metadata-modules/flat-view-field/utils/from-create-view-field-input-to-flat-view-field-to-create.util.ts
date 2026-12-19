@@ -88,8 +88,6 @@ export const fromCreateViewFieldInputToFlatViewFieldToCreate = ({
     isSystemSideEffect: false,
     isCanonical: createViewFieldInput.isCanonical ?? true,
     universalOverrides: null,
-    // OMNIA-CUSTOM: relation sub-field column (e.g. "Lead / Date of Birth")
-    subFieldName: createViewFieldInput.subFieldName ?? null,
     viewFieldGroupUniversalIdentifier,
     relationTargetFieldMetadataUniversalIdentifier,
     universalRelationScope: isDefined(relationScope)

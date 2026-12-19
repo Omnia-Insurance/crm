@@ -48,13 +48,18 @@ export class DashboardAudienceCreatorService {
       ],
     );
 
-    const roleId = userWorkspaceRoleMap[authContext.userWorkspaceId];
-    const flatRole = isDefined(roleId)
-      ? findFlatEntityByIdInFlatEntityMaps({
+    // The member's assigned role: system-held extra roles only carry channel visibility
+    const flatRole = (userWorkspaceRoleMap[authContext.userWorkspaceId] ?? [])
+      .map((roleId) =>
+        findFlatEntityByIdInFlatEntityMaps({
           flatEntityId: roleId,
           flatEntityMaps: flatRoleMaps,
-        })
-      : undefined;
+        }),
+      )
+      .find(
+        (candidateFlatRole) =>
+          isDefined(candidateFlatRole) && !candidateFlatRole.isSystemSideEffect,
+      );
     const dashboardFlatObjectMetadata = findDashboardFlatObjectMetadata(
       flatObjectMetadataMaps,
     );

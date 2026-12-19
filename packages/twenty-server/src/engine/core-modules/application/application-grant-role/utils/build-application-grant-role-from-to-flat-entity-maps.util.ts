@@ -370,6 +370,8 @@ const buildDesiredGrantRoleUniversalFlatEntityMaps = ({
           workspaceCustomApplicationUniversalIdentifier,
         description: requestedFlatRole.description,
         icon: requestedFlatRole.icon,
+        // OMNIA-CUSTOM: apps have no user edit window (C3)
+        editWindowMinutes: null,
         ...grantPermissions.role,
         isEditable: false,
         isSystemSideEffect: false,

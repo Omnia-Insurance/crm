@@ -34,8 +34,6 @@ export const fromViewFieldManifestToUniversalFlatViewField = ({
     universalRelationScope: viewFieldManifest.relationScope ?? null,
     label: normalizeViewFieldLabel(viewFieldManifest.label ?? null),
     universalOverrides: null,
-    // OMNIA-CUSTOM: only user-added relation sub-field columns set this
-    subFieldName: null,
     createdAt: now,
     updatedAt: now,
     deletedAt: null,

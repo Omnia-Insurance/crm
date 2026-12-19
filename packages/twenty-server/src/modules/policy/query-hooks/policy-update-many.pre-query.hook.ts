@@ -10,7 +10,7 @@ import { type WorkspacePreQueryHookInstance } from 'src/engine/api/graphql/works
 import { type UpdateManyResolverArgs } from 'src/engine/api/graphql/workspace-resolver-builder/interfaces/workspace-resolvers-builder.interface';
 
 import { isRecordFilterEmpty } from 'src/engine/api/common/common-query-runners/utils/is-record-filter-empty.util';
-import { GraphqlQueryParser } from 'src/engine/api/graphql/graphql-query-runner/graphql-query-parsers/graphql-query.parser';
+import { CommonQueryParser } from 'src/engine/api/common/common-query-parsers/common-query.parser';
 import { WorkspaceQueryHook } from 'src/engine/api/graphql/workspace-query-runner/workspace-query-hook/decorators/workspace-query-hook.decorator';
 import { isUserAuthContext } from 'src/engine/core-modules/auth/guards/is-user-auth-context.guard';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
@@ -125,20 +125,24 @@ export class PolicyUpdateManyPreQueryHook implements WorkspacePreQueryHookInstan
           flatFieldMetadataMaps,
           objectIdByNameSingular,
         } = getWorkspaceContext();
-        const queryParser = new GraphqlQueryParser(
-          findFlatEntityByIdInFlatEntityMapsOrThrow({
+        const queryParser = new CommonQueryParser({
+          flatObjectMetadata: findFlatEntityByIdInFlatEntityMapsOrThrow({
             flatEntityMaps: flatObjectMetadataMaps,
             flatEntityId: objectIdByNameSingular.policy,
           }),
           flatObjectMetadataMaps,
           flatFieldMetadataMaps,
-        );
+        });
         // Permission-checked, so a filter never reaches policies the caller cannot read
         const queryBuilder = this.workspaceOrmManager
           .getRepository('policy')
           .createQueryBuilder('policy');
 
-        queryParser.applyFilterToBuilder(queryBuilder, 'policy', filter);
+        queryParser.applyFilterToBuilder({
+          queryBuilder,
+          objectNameSingular: 'policy',
+          recordFilter: filter,
+        });
 
         // A larger match fails either here or at the runner's update limit, so one extra row is enough
         return queryBuilder

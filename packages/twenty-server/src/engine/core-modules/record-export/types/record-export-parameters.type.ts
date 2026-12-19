@@ -8,8 +8,6 @@ export type RecordExportParameters = {
   fieldMetadataIds: string[];
   filter?: ObjectRecordFilter;
   orderBy?: ObjectRecordOrderBy;
-  // OMNIA-CUSTOM: relation sub-field columns (contract C6)
-  relationSubFields?: { fieldMetadataId: string; subFieldName: string }[];
 };
 
 export type RecordExportQueryParameters = {

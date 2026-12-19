@@ -17,7 +17,7 @@ import { RecordPermissionsReadService } from 'src/engine/permissions/record-perm
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { type WorkspaceCacheResult } from 'src/engine/workspace-cache/types/workspace-cache-key.type';
-import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
+import { ADMIN_ROLE_UNIVERSAL_IDENTIFIER } from 'src/engine/metadata-modules/role/constants/admin-role-universal-identifier.constant';
 import { findUpsertMatchingRecordIds } from 'src/modules/omnia/utils/find-upsert-matching-record-ids.util';
 import { findPolicyUpdateTargets } from 'src/modules/policy/query-hooks/utils/find-policy-update-targets.util';
 import { type PolicyUpdateDenial } from 'src/modules/policy/types/policy-update-denial.type';
@@ -248,17 +248,22 @@ export class PolicyWriteAuthorizationService {
     authContext: UserWorkspaceAuthContext;
     policyObjectMetadataId: string;
   }): number | null {
-    const roleId = userWorkspaceRoleMap[authContext.userWorkspaceId];
-    const flatRole = isDefined(roleId)
-      ? findFlatEntityByIdInFlatEntityMaps({
+    // The member's assigned role: system-held extra roles only carry channel visibility
+    const flatRole = (userWorkspaceRoleMap[authContext.userWorkspaceId] ?? [])
+      .map((roleId) =>
+        findFlatEntityByIdInFlatEntityMaps({
           flatEntityId: roleId,
           flatEntityMaps: flatRoleMaps,
-        })
-      : undefined;
+        }),
+      )
+      .find(
+        (candidateFlatRole) =>
+          isDefined(candidateFlatRole) && !candidateFlatRole.isSystemSideEffect,
+      );
 
     if (
       !isDefined(flatRole) ||
-      flatRole.universalIdentifier === STANDARD_ROLE.admin.universalIdentifier
+      flatRole.universalIdentifier === ADMIN_ROLE_UNIVERSAL_IDENTIFIER
     ) {
       return null;
     }

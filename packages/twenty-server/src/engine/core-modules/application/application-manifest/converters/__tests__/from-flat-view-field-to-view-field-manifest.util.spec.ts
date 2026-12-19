@@ -113,8 +113,6 @@ describe('fromFlatViewFieldToViewFieldManifest', () => {
       isSystemSideEffect: false,
       isCanonical: true,
       universalOverrides: null,
-      // OMNIA-CUSTOM: FlatViewField carries the relation sub-field column
-      subFieldName: null,
       createdAt: NOW,
       updatedAt: NOW,
       deletedAt: null,

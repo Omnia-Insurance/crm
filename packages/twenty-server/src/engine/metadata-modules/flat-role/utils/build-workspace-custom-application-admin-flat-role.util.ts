@@ -21,6 +21,8 @@ export const buildWorkspaceCustomApplicationAdminFlatRole = ({
     icon: 'IconUserCog',
     isEditable: false,
     isSystemSideEffect: false,
+    // OMNIA-CUSTOM: Admin is never held to the policy edit window (C3)
+    editWindowMinutes: null,
     canUpdateAllSettings: true,
     canAccessAllTools: true,
     canAccessAllAgentChatChannels: true,

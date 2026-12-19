@@ -35,11 +35,4 @@ export const fromFlatObjectPermissionToObjectRecordsPermissionsManifest = ({
   ...(isDefined(flatObjectPermission.canDestroyObjectRecords)
     ? { canDestroyAllRecords: flatObjectPermission.canDestroyObjectRecords }
     : {}),
-  // OMNIA-CUSTOM: per-object sidebar visibility and edit window (C3, C4)
-  ...(isDefined(flatObjectPermission.showInSidebar)
-    ? { showInSidebar: flatObjectPermission.showInSidebar }
-    : {}),
-  ...(isDefined(flatObjectPermission.editWindowMinutes)
-    ? { editWindowMinutes: flatObjectPermission.editWindowMinutes }
-    : {}),
 });

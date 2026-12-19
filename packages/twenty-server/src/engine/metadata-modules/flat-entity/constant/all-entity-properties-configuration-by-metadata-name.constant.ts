@@ -946,12 +946,7 @@ export const ALL_ENTITY_PROPERTIES_CONFIGURATION_BY_METADATA_NAME = {
       toStringify: false,
       universalProperty: undefined,
     },
-    // OMNIA-CUSTOM: sidebar visibility and edit window columns (contracts C3, C4)
-    showAllObjectsInSidebar: {
-      toCompare: true,
-      toStringify: false,
-      universalProperty: undefined,
-    },
+    // OMNIA-CUSTOM: policy edit window column (contract C3)
     editWindowMinutes: {
       toCompare: true,
       toStringify: false,
@@ -1906,12 +1901,7 @@ export const ALL_ENTITY_PROPERTIES_CONFIGURATION_BY_METADATA_NAME = {
       toStringify: false,
       universalProperty: undefined,
     },
-    // OMNIA-CUSTOM: sidebar visibility and edit window columns (contracts C3, C4)
-    showInSidebar: {
-      toCompare: true,
-      toStringify: false,
-      universalProperty: undefined,
-    },
+    // OMNIA-CUSTOM: policy edit window column (contract C3)
     editWindowMinutes: {
       toCompare: true,
       toStringify: false,

@@ -63,11 +63,6 @@ export class RoleEntity extends SyncableEntity implements Required<RoleEntity> {
   @Column({ nullable: false, default: false })
   canDestroyAllObjectRecords: boolean;
 
-  // OMNIA-CUSTOM: role-wide sidebar default; created by legacy migration
-  // 1771500000000, so no upgrade decorator.
-  @Column({ nullable: false, default: true })
-  showAllObjectsInSidebar: boolean;
-
   @Column({ nullable: true, type: 'text' })
   description: string | null;
 

@@ -12,8 +12,7 @@ export const fromFlatRoleToRoleDto = ({
   canSoftDeleteAllObjectRecords,
   canUpdateAllObjectRecords,
   canUpdateAllSettings,
-  // OMNIA-CUSTOM: role-wide sidebar default and policy edit window (C3, C4)
-  showAllObjectsInSidebar,
+  // OMNIA-CUSTOM: role-wide policy edit window (C3)
   editWindowMinutes,
   id,
   isEditable,
@@ -36,7 +35,6 @@ export const fromFlatRoleToRoleDto = ({
     canUpdateAllSettings,
     // OMNIA-CUSTOM: getRoles/getRole build every Role DTO here; without the
     // window the settings save sends null and clears it.
-    showAllObjectsInSidebar,
     editWindowMinutes,
     id,
     isEditable,

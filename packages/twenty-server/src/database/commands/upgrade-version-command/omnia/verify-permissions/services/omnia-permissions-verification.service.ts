@@ -6,12 +6,10 @@ import { getStandardObjectDisabledPermissionActionsByUniversalIdentifier } from 
 import { LAYOUT_ENGINE_COMPONENT_KEYS } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/layout-engine-component-keys.constant';
 import { PHI_EGRESS_ENGINE_COMPONENT_KEYS } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/phi-egress-engine-component-keys.constant';
 import { type OmniaPermissionsViolation } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/types/omnia-permissions-violation.type';
-import { findMissingReconciliationLockdownViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-missing-reconciliation-lockdown-violations.util';
 import { findNavigationCommandMenuItemActivationViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-navigation-command-menu-item-activation-violations.util';
 import { findPhiAllRecordsGrantViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-phi-all-records-grant-violations.util';
 import { findPolicyAgentOwnershipViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-policy-agent-ownership-violations.util';
 import { findReadRestrictedSearchableFieldViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-read-restricted-searchable-field-violations.util';
-import { findRecordAccessFeatureFlagViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-record-access-feature-flag-violations.util';
 import { findRelationHopTargetWriteViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-relation-hop-target-write-violations.util';
 import { findRowLevelPermissionRuleMatchingEveryRecordViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-row-level-permission-rule-matching-every-record-violations.util';
 import { findRowLevelPermissionRuleWithoutGrantViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-row-level-permission-rule-without-grant-violations.util';
@@ -24,6 +22,7 @@ import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/works
 import { type WorkspaceCacheKeyName } from 'src/engine/workspace-cache/types/workspace-cache-key.type';
 
 const VERIFIED_WORKSPACE_CACHE_KEY_NAMES: WorkspaceCacheKeyName[] = [
+  'flatFieldMetadataOptionMaps',
   'flatRoleMaps',
   'flatObjectPermissionMaps',
   'flatRowLevelPermissionRuleMaps',
@@ -35,7 +34,6 @@ const VERIFIED_WORKSPACE_CACHE_KEY_NAMES: WorkspaceCacheKeyName[] = [
   'flatFieldPermissionMaps',
   'flatCommandMenuItemMaps',
   'rolesPermissions',
-  'featureFlagsMap',
 ];
 
 // Read-only: verifies the permission state contract C1 and C2 require, and writes nothing
@@ -60,38 +58,33 @@ export class OmniaPermissionsVerificationService {
 
     const {
       flatRoleMaps,
-      flatObjectPermissionMaps,
       flatRowLevelPermissionRuleMaps,
       flatRowLevelPermissionPredicateMaps,
       flatRowLevelPermissionPredicateGroupMaps,
       flatObjectMetadataMaps,
       flatFieldMetadataMapsOrm,
+      flatFieldMetadataOptionMaps,
       flatSearchFieldMetadataMaps,
       flatFieldPermissionMaps,
       flatCommandMenuItemMaps,
       rolesPermissions,
-      featureFlagsMap,
     } = await this.workspaceCacheService.getOrRecompute(workspaceId, [
       'flatRoleMaps',
-      'flatObjectPermissionMaps',
       'flatRowLevelPermissionRuleMaps',
       'flatRowLevelPermissionPredicateMaps',
       'flatRowLevelPermissionPredicateGroupMaps',
       'flatObjectMetadataMaps',
       'flatFieldMetadataMapsOrm',
+      'flatFieldMetadataOptionMaps',
       'flatSearchFieldMetadataMaps',
       'flatFieldPermissionMaps',
       'flatCommandMenuItemMaps',
       'rolesPermissions',
-      'featureFlagsMap',
     ]);
 
     const roles = Object.values(flatRoleMaps.byUniversalIdentifier).filter(
       isDefined,
     );
-    const objectPermissions = Object.values(
-      flatObjectPermissionMaps.byUniversalIdentifier,
-    ).filter(isDefined);
     const rules = Object.values(
       flatRowLevelPermissionRuleMaps.byUniversalIdentifier,
     ).filter(isDefined);
@@ -132,6 +125,7 @@ export class OmniaPermissionsVerificationService {
         predicates,
         predicateGroups,
         flatFieldMetadataMaps: flatFieldMetadataMapsOrm,
+        flatFieldMetadataOptionMaps,
         flatObjectMetadataMaps,
       }),
       ...findRowLevelPermissionTreeIntegrityViolations({
@@ -142,7 +136,6 @@ export class OmniaPermissionsVerificationService {
         objectMetadatas,
         rules,
         rolesPermissions,
-        featureFlagsMap,
       }),
       ...findPolicyAgentOwnershipViolations({
         roles,
@@ -153,7 +146,6 @@ export class OmniaPermissionsVerificationService {
         flatFieldMetadataMaps: flatFieldMetadataMapsOrm,
         flatObjectMetadataMaps,
         rolesPermissions,
-        featureFlagsMap,
       }),
       ...findRelationHopTargetWriteViolations({
         predicates,
@@ -161,17 +153,10 @@ export class OmniaPermissionsVerificationService {
         flatObjectMetadataMaps,
         rolesPermissions,
       }),
-      ...findMissingReconciliationLockdownViolations({
-        roles,
-        objectMetadatas,
-        objectPermissions,
-        rolesPermissions,
-      }),
       ...findUngatedCommandMenuItemViolations({
         flatCommandMenuItems,
         engineComponentKeys: PHI_EGRESS_ENGINE_COMPONENT_KEYS,
       }),
-      ...findRecordAccessFeatureFlagViolations({ featureFlagsMap, predicates }),
       ...findNavigationCommandMenuItemActivationViolations({
         flatCommandMenuItems,
         flatObjectMetadataMaps,

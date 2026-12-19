@@ -36,8 +36,7 @@ export const buildWorkspaceCustomApplicationGrantedFlatRole = ({
     canUpdateAllObjectRecords: true,
     canSoftDeleteAllObjectRecords: true,
     canDestroyAllObjectRecords: true,
-    // OMNIA-CUSTOM: sidebar and edit window only apply to users (C3, C4)
-    showAllObjectsInSidebar: true,
+    // OMNIA-CUSTOM: the edit window only applies to users (C3)
     editWindowMinutes: null,
     canBeAssignedToUsers: false,
     canBeAssignedToAgents: false,

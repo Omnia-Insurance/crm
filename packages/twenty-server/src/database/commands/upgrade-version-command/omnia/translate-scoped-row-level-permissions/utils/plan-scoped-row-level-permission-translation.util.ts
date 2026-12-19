@@ -34,7 +34,7 @@ import {
   type TranslationRowLevelPermissionRuleRow,
 } from 'src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/types/scoped-row-level-permission-translation-source.type';
 import { convertWorkspaceMemberPredicateToRelationHop } from 'src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/utils/convert-workspace-member-predicate-to-relation-hop.util';
-import { RECORD_ACCESS_FEATURE_FLAG_KEYS } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/record-access-feature-flag-keys.constant';
+import { LEGACY_RECORD_ACCESS_FEATURE_FLAG_KEYS, LEGACY_RELATION_HOP_FEATURE_FLAG_KEY } from 'src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/constants/legacy-translation-feature-flag-keys.constant';
 import { buildRowLevelPermissionRules } from 'src/engine/metadata-modules/row-level-permission-predicate/utils/build-row-level-permission-rules.util';
 import { type RoleRecordsPermissions } from 'src/engine/permissions/types/role-records-permissions.type';
 
@@ -1046,15 +1046,14 @@ export const planScopedRowLevelPermissionTranslation = ({
 
   plan.shouldEnableRelationHop =
     hasRelationHop &&
-    source.featureFlags[
-      FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED
-    ] !== true;
+    source.featureFlags[LEGACY_RELATION_HOP_FEATURE_FLAG_KEY] !== true;
 
   const hasTranslationWork =
     plan.pairReports.some(({ outcome }) => outcome !== 'skipped') ||
     plan.aborts.length > 0 ||
     plan.shouldEnableRelationHop;
-  const enabledRiskyFeatureFlagKeys = RECORD_ACCESS_FEATURE_FLAG_KEYS.filter(
+  const enabledRiskyFeatureFlagKeys =
+    LEGACY_RECORD_ACCESS_FEATURE_FLAG_KEYS.filter(
     (featureFlagKey) => source.featureFlags[featureFlagKey] === true,
   );
 

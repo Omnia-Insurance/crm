@@ -125,8 +125,7 @@ export class ObjectPermissionService {
               canUpdateObjectRecords: desired.canUpdateObjectRecords,
               canSoftDeleteObjectRecords: desired.canSoftDeleteObjectRecords,
               canDestroyObjectRecords: desired.canDestroyObjectRecords,
-              // OMNIA-CUSTOM: sidebar visibility and edit window (C3, C4)
-              showInSidebar: desired.showInSidebar,
+              // OMNIA-CUSTOM: policy edit window (C3)
               editWindowMinutes: desired.editWindowMinutes,
             },
             flatApplication,
@@ -151,12 +150,8 @@ export class ObjectPermissionService {
           desired.canDestroyObjectRecords !== undefined
             ? desired.canDestroyObjectRecords
             : current.canDestroyObjectRecords;
-        // OMNIA-CUSTOM: omitted sidebar visibility and edit window stay
-        // unchanged, so callers that never send them cannot erase them.
-        const effectiveShowInSidebar =
-          desired.showInSidebar !== undefined
-            ? desired.showInSidebar
-            : current.showInSidebar;
+        // OMNIA-CUSTOM: an omitted edit window stays unchanged, so callers
+        // that never send it cannot erase it.
         const effectiveEditWindowMinutes =
           desired.editWindowMinutes !== undefined
             ? desired.editWindowMinutes
@@ -173,8 +168,7 @@ export class ObjectPermissionService {
           effectiveCanUpdate !== current.canUpdateObjectRecords ||
           effectiveCanSoftDelete !== current.canSoftDeleteObjectRecords ||
           effectiveCanDestroy !== current.canDestroyObjectRecords ||
-          // OMNIA-CUSTOM: sidebar visibility and edit window changes count too
-          effectiveShowInSidebar !== current.showInSidebar ||
+          // OMNIA-CUSTOM: edit window changes count too
           effectiveEditWindowMinutes !== current.editWindowMinutes;
 
         if (canChanged) {
@@ -191,8 +185,7 @@ export class ObjectPermissionService {
             canUpdateObjectRecords: effectiveCanUpdate,
             canSoftDeleteObjectRecords: effectiveCanSoftDelete,
             canDestroyObjectRecords: effectiveCanDestroy,
-            // OMNIA-CUSTOM: sidebar visibility and edit window (C3, C4)
-            showInSidebar: effectiveShowInSidebar,
+            // OMNIA-CUSTOM: policy edit window (C3)
             editWindowMinutes: effectiveEditWindowMinutes,
             createdAt: current.createdAt,
             updatedAt: now,
@@ -215,8 +208,7 @@ export class ObjectPermissionService {
           canUpdateObjectRecords: current.canUpdateObjectRecords,
           canSoftDeleteObjectRecords: current.canSoftDeleteObjectRecords,
           canDestroyObjectRecords: current.canDestroyObjectRecords,
-          // OMNIA-CUSTOM: sidebar visibility and edit window (C3, C4)
-          showInSidebar: current.showInSidebar,
+          // OMNIA-CUSTOM: policy edit window (C3)
           editWindowMinutes: current.editWindowMinutes,
           createdAt: current.createdAt,
           updatedAt: current.updatedAt,

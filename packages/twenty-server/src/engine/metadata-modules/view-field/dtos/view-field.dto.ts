@@ -45,10 +45,6 @@ export class ViewFieldDTO {
   @Field(() => AggregateOperations, { nullable: true })
   aggregateOperation?: AggregateOperations | null;
 
-  // OMNIA-CUSTOM: relation sub-field column (e.g. "Lead / Date of Birth")
-  @Field(() => String, { nullable: true })
-  subFieldName?: string | null;
-
   @Field(() => UUIDScalarType, { nullable: false })
   viewId: string;
 

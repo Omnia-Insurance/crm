@@ -95,8 +95,6 @@ export const recomputeViewFieldIdentifierAfterFlatObjectIdentifierUpdate = ({
         label: null,
         viewFieldGroupId: null,
         viewFieldGroupUniversalIdentifier: null,
-        // OMNIA-CUSTOM: only user-added relation sub-field columns set this
-        subFieldName: null,
         overrides: null,
         universalOverrides: null,
         applicationId: existingFlatObjectMetadata.applicationId,
