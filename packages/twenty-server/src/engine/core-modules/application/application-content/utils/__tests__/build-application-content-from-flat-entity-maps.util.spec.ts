@@ -106,8 +106,6 @@ const BASE_FLAT_VIEW_FIELD: FlatViewField = {
   viewUniversalIdentifier: 'view',
   viewFieldGroupUniversalIdentifier: null,
   universalOverrides: null,
-  // OMNIA-CUSTOM: FlatViewField carries the relation sub-field column
-  subFieldName: null,
 };
 
 const buildFlatEntityMaps = <TFlatEntity extends SyncableFlatEntity>(

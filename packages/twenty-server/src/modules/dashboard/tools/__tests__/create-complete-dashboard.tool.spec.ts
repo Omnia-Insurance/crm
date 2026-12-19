@@ -53,6 +53,7 @@ const buildTool = (deps: ReturnType<typeof buildDeps>['deps']) =>
     deps.pageLayoutWidgetService as never,
     deps.workspaceOrmManager as never,
     deps.recordPositionService as never,
+    deps.dashboardAudienceCreatorService as never,
   );
 
 describe('CreateCompleteDashboardTool', () => {
@@ -100,12 +101,12 @@ describe('CreateCompleteDashboardTool', () => {
       { audience: ['ROLE_X'] },
     );
 
-    const tool = createCreateCompleteDashboardTool(deps, {
-      workspaceId: WORKSPACE_ID,
-      authContext: AUTH_CONTEXT,
-    });
+    const tool = buildTool(deps);
 
-    const result = await tool.execute({ title: 'Revenue' });
+    const result = await tool.execute({
+      input: { title: 'Revenue', tabTitle: 'Main', widgets: [] },
+      context: { workspaceId: WORKSPACE_ID, authContext: AUTH_CONTEXT },
+    });
 
     expect(result.success).toBe(true);
     expect(
@@ -124,12 +125,12 @@ describe('CreateCompleteDashboardTool', () => {
     const insert = jest.fn().mockResolvedValue(undefined);
     const { deps } = buildDeps({ insert });
 
-    const tool = createCreateCompleteDashboardTool(deps, {
-      workspaceId: WORKSPACE_ID,
-      authContext: AUTH_CONTEXT,
-    });
+    const tool = buildTool(deps);
 
-    await tool.execute({ title: 'Revenue' });
+    await tool.execute({
+      input: { title: 'Revenue', tabTitle: 'Main', widgets: [] },
+      context: { workspaceId: WORKSPACE_ID, authContext: AUTH_CONTEXT },
+    });
 
     expect(insert).toHaveBeenCalledTimes(1);
     expect(insert.mock.calls[0][0]).not.toHaveProperty('audience');

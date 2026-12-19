@@ -2,6 +2,7 @@ import {
   getObjectPermissionUniversalIdentifier,
   getRowLevelPermissionRuleUniversalIdentifier,
 } from 'twenty-shared/application';
+import { LEGACY_RELATION_HOP_FEATURE_FLAG_KEY } from 'src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/constants/legacy-translation-feature-flag-keys.constant';
 import {
   FeatureFlagKey,
   FieldMetadataType,
@@ -385,7 +386,7 @@ const applyPlanToSource = (
     featureFlags: translationPlan.shouldEnableRelationHop
       ? {
           ...source.featureFlags,
-          [FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED]: true,
+          [LEGACY_RELATION_HOP_FEATURE_FLAG_KEY]: true,
         }
       : source.featureFlags,
   };
@@ -1055,7 +1056,7 @@ describe('planScopedRowLevelPermissionTranslation', () => {
         predicates: [buildPolicyAgentIsMePredicate()],
         featureFlags: {
           [FeatureFlagKey.IS_RECORD_LEVEL_SHARING_ENABLED]: true,
-          [FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED]: false,
+          ['IS_ACCESS_GROUPS_ENABLED']: false,
         },
       }),
     );

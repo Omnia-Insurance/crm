@@ -25,6 +25,8 @@ const FLAT_ROLE: FlatRole = {
   icon: null,
   isEditable: true,
   isSystemSideEffect: false,
+  // OMNIA-CUSTOM: FlatRole carries the policy edit window (C3)
+  editWindowMinutes: null,
   canUpdateAllSettings: false,
   canAccessAllTools: false,
   canAccessAllAgentChatChannels: false,

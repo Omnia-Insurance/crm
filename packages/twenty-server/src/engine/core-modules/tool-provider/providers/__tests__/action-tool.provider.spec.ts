@@ -1,7 +1,7 @@
 import { type CodeInterpreterService } from 'src/engine/core-modules/code-interpreter/code-interpreter.service';
 import { type I18nService } from 'src/engine/core-modules/i18n/i18n.service';
 import { COMMON_PRELOAD_TOOLS } from 'src/engine/core-modules/tool-provider/constants/common-preload-tools.const';
-import { type ToolProviderContext } from 'src/engine/core-modules/tool-provider/interfaces/tool-provider-context.type';
+import { type ToolContext } from 'src/engine/core-modules/tool-provider/types/tool-context.type';
 import { ActionToolProvider } from 'src/engine/core-modules/tool-provider/providers/action-tool.provider';
 import { type CreateCalendarEventTool } from 'src/engine/core-modules/tool/tools/calendar-tool/create-calendar-event-tool';
 import { type CodeInterpreterTool } from 'src/engine/core-modules/tool/tools/code-interpreter-tool/code-interpreter-tool';
@@ -13,7 +13,7 @@ import { type CreateFileUploadTool } from 'src/engine/core-modules/tool/tools/fi
 import { type HttpTool } from 'src/engine/core-modules/tool/tools/http-tool/http-tool';
 import { type ExtractJsonPathsTool } from 'src/engine/core-modules/tool/tools/output-navigation-tool/extract-json-paths-tool';
 import { type SearchOutputTool } from 'src/engine/core-modules/tool/tools/output-navigation-tool/search-output-tool';
-import { type SearchHelpCenterTool } from 'src/engine/core-modules/tool/tools/search-help-center-tool/search-help-center-tool';
+import { type ReadFileTool } from 'src/engine/core-modules/tool/tools/read-file-tool/read-file-tool';
 import { type ShareRecordTool } from 'src/engine/core-modules/tool/tools/share-record-tool/share-record-tool';
 import { type SettingPermissionsService } from 'src/engine/permissions/setting-permissions.service';
 import { type SaveCampaignTool } from 'src/modules/emailing/tools/save-campaign-tool';
@@ -31,7 +31,6 @@ const buildProvider = ({
     buildTool<DraftEmailTool>(),
     buildTool<FindConnectedAccountsTool>(),
     buildTool<CreateCalendarEventTool>(),
-    buildTool<SearchHelpCenterTool>(),
     buildTool<CreateFileUploadTool>(),
     buildTool<CompleteFileUploadTool>(),
     buildTool<CodeInterpreterTool>(),
@@ -42,6 +41,7 @@ const buildProvider = ({
       description: 'tool',
       isEnabled: jest.fn().mockResolvedValue(true),
     } as unknown as ShareRecordTool,
+    buildTool<ReadFileTool>(),
     {
       isEnabled: () => true,
     } as unknown as CodeInterpreterService,
@@ -53,7 +53,7 @@ const buildProvider = ({
     } as unknown as I18nService,
   );
 
-const CONTEXT = { workspaceId: 'workspace-id' } as ToolProviderContext;
+const CONTEXT = { workspaceId: 'workspace-id' } as ToolContext;
 
 // OMNIA-CUSTOM: the docs search would send a model-written query (which can quote PHI) to docs.twenty.com
 describe('ActionToolProvider (Omnia)', () => {

@@ -14,7 +14,7 @@ jest.mock('@sentry/node', () => ({
 }));
 
 const FIND_FIELDS_WIDGET_VIEWS_QUERY =
-  'query FindFieldsWidgetViews($viewTypes: [ViewType!]) { getViews(viewTypes: $viewTypes) { id name } }';
+  'query ObjectMetadataItems($viewTypes: [ViewType!]) { objects(viewTypes: $viewTypes) { id name } }';
 
 const RESPONSE_BODY = {
   data: { getViews: [{ id: 'view-id', name: 'Agent pipeline' }] },
@@ -32,7 +32,7 @@ describe('useCachedMetadata (Omnia)', () => {
   const createRequest = (overrides: Partial<Request> = {}): Request =>
     ({
       body: {
-        operationName: 'FindFieldsWidgetViews',
+        operationName: 'ObjectMetadataItems',
         query: FIND_FIELDS_WIDGET_VIEWS_QUERY,
         variables: { viewTypes: ['FIELDS_WIDGET'] },
       },
@@ -143,9 +143,8 @@ describe('useCachedMetadata (Omnia)', () => {
     const [message] = warn.mock.calls[0];
 
     expect(message).toContain('Slow metadata cache miss');
-    expect(message).toContain('operation=FindFieldsWidgetViews');
+    expect(message).toContain('operation=ObjectMetadataItems');
     expect(message).toContain('workspaceId=workspace-id');
-    expect(message).toContain('scope=userWorkspace');
     expect(message).toContain('hadErrors=false');
     expect(message).not.toContain('$viewTypes');
     expect(message).not.toContain('FIELDS_WIDGET');
@@ -170,29 +169,6 @@ describe('useCachedMetadata (Omnia)', () => {
 });
 
 describe('METADATA_GRAPHQL_OPERATIONS_TO_CACHE (Omnia)', () => {
-  const { FindAllViews, FindFieldsWidgetViews, FindAllRecordPageLayouts } =
-    METADATA_GRAPHQL_OPERATIONS_TO_CACHE;
-
-  it('caches fields-widget views per user with the FindAllViews dependencies', () => {
-    expect(FindFieldsWidgetViews.scope).toBe('userWorkspace');
-    expect(FindFieldsWidgetViews.dependencies).toEqual(
-      FindAllViews.dependencies,
-    );
-  });
-
-  it('caches record page layouts per workspace', () => {
-    expect(FindAllRecordPageLayouts).toEqual({
-      scope: 'workspace',
-      dependencies: [
-        'flatObjectMetadataMaps',
-        'flatPageLayoutMaps',
-        'flatPageLayoutTabMaps',
-        'flatPageLayoutWidgetMaps',
-        'flatApplicationMaps',
-      ],
-    });
-  });
-
   it('never caches logic functions, which are filtered per calling application', () => {
     expect(METADATA_GRAPHQL_OPERATIONS_TO_CACHE).not.toHaveProperty(
       'FindManyLogicFunctions',

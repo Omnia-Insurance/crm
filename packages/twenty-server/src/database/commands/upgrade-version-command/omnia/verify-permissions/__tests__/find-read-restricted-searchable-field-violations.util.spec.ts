@@ -75,6 +75,8 @@ const buildFlatFieldPermission = ({
     rowLevelPermissionRuleId,
     rowLevelPermissionRuleUniversalIdentifier: rowLevelPermissionRuleId,
     canReadFieldValue,
+    sourceFieldMetadataId: null,
+    sourceFieldMetadataUniversalIdentifier: null,
     canUpdateFieldValue,
     applicationId: APPLICATION_ID,
     applicationUniversalIdentifier: APPLICATION_ID,

@@ -1,5 +1,4 @@
 import {
-  FeatureFlagKey,
   FieldMetadataType,
   RelationType,
   type RowLevelPermissionPredicate,
@@ -13,8 +12,7 @@ import { addFlatEntityToFlatEntityMapsOrThrow } from 'src/engine/metadata-module
 import { getFlatFieldMetadataMock } from 'src/engine/metadata-modules/flat-field-metadata/__mocks__/get-flat-field-metadata.mock';
 import { getFlatObjectMetadataMock } from 'src/engine/metadata-modules/flat-object-metadata/__mocks__/get-flat-object-metadata.mock';
 import { buildMemberFieldValuesOrThrow } from 'src/engine/permissions/internal/rls/utils/build-member-field-values-or-throw.util';
-import { buildRowLevelPermissionRecordFilter } from 'src/engine/permissions/internal/rls/utils/build-row-level-permission-record-filter.util';
-import { isRowLevelPermissionRelationHopEnabled } from 'src/engine/permissions/internal/rls/utils/is-row-level-permission-relation-hop-enabled.util';
+import { buildRlsRecordFilter } from 'src/engine/permissions/internal/rls/utils/build-rls-record-filter.util';
 import { resolveRelationsInRecordFilter } from 'src/engine/permissions/internal/rls/utils/resolve-relations-in-record-filter.util';
 
 const AGENT_ROLE_ID = 'brokerage-agent-role-id';
@@ -149,7 +147,7 @@ const buildAgentIsMePredicate = (
   ...predicate,
 });
 
-// contract C2: the shape W1 and Brokerage post-install write
+// contract C2: the shape W1 writes; relation hops are always on since v2.69
 const agentIsMeHopPredicate = buildAgentIsMePredicate({
   id: 'policy-agent-is-me-hop-predicate-id',
   relationFieldMetadataId: POLICY_AGENT_FIELD_ID,
@@ -164,7 +162,7 @@ const legacyAgentIsMePredicate = buildAgentIsMePredicate({
 });
 
 const buildPolicyRecordFilter = (predicate: RowLevelPermissionPredicate) =>
-  buildRowLevelPermissionRecordFilter({
+  buildRlsRecordFilter({
     rowLevelPermissionRules: [{ predicates: [predicate], predicateGroups: [] }],
     memberFieldValues: buildMemberFieldValuesOrThrow({
       workspaceMember: { id: WORKSPACE_MEMBER_ID },
@@ -173,11 +171,8 @@ const buildPolicyRecordFilter = (predicate: RowLevelPermissionPredicate) =>
     }),
     currentWorkspaceMemberId: WORKSPACE_MEMBER_ID,
     flatFieldMetadataMaps,
+    flatFieldMetadataOptionMaps: { byUniversalIdentifier: {} },
     flatObjectMetadataMaps,
-    isRelationHopEnabled: isRowLevelPermissionRelationHopEnabled({
-      [FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED]: true,
-      [FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED]: false,
-    }),
   });
 
 describe('Policy agent ownership RLS', () => {

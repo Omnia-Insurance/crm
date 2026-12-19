@@ -89,6 +89,7 @@ describe('OmniaSiblingSessionResolver', () => {
       {
         impersonatorUserWorkspaceId: 'impersonator-user-workspace-id',
         impersonatedUserWorkspaceId: 'impersonated-user-workspace-id',
+        level: 'workspace',
       },
       AUTHENTICATED_AT,
       context,

@@ -2,7 +2,6 @@ import { Test } from '@nestjs/testing';
 
 import { MEMBER_ROLE_UNIVERSAL_IDENTIFIER } from 'twenty-shared/constants';
 import {
-  FeatureFlagKey,
   RowLevelPermissionPredicateOperand,
 } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
@@ -14,12 +13,9 @@ import {
   VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
   VERIFY_PERMISSIONS_IDS,
 } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/__mocks__/verify-permissions-workspace.mock';
-import { BROKERAGE_AGENT_ROLE_UNIVERSAL_IDENTIFIER } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/brokerage-agent-role-universal-identifier.constant';
 import { type OmniaPermissionsViolation } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/types/omnia-permissions-violation.type';
-import { findMissingReconciliationLockdownViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-missing-reconciliation-lockdown-violations.util';
 import { findPhiAllRecordsGrantViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-phi-all-records-grant-violations.util';
 import { findPolicyAgentOwnershipViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-policy-agent-ownership-violations.util';
-import { findRecordAccessFeatureFlagViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-record-access-feature-flag-violations.util';
 import { findRowLevelPermissionRuleMatchingEveryRecordViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-row-level-permission-rule-matching-every-record-violations.util';
 import { findRowLevelPermissionRuleWithoutGrantViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-row-level-permission-rule-without-grant-violations.util';
 import { findRowLevelPermissionTreeIntegrityViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-row-level-permission-tree-integrity-violations.util';
@@ -34,7 +30,7 @@ import { type FlatRole } from 'src/engine/metadata-modules/flat-role/types/flat-
 import { RowLevelPermissionPredicateService } from 'src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-predicate.service';
 import { type FlatRowLevelPermissionPredicate } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate.type';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
-import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
+import { ADMIN_ROLE_UNIVERSAL_IDENTIFIER } from 'src/engine/metadata-modules/role/constants/admin-role-universal-identifier.constant';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
 import {
   buildAudienceFieldMock,
@@ -76,7 +72,7 @@ const reconciliationObjects = [
 
 const adminRole = buildFlatRoleMock({
   id: VERIFY_PERMISSIONS_IDS.adminRole,
-  universalIdentifier: STANDARD_ROLE.admin.universalIdentifier,
+  universalIdentifier: ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
   label: 'Admin',
   isEditable: false,
   canUpdateAllSettings: true,
@@ -91,7 +87,8 @@ const memberRole = buildFlatRoleMock({
 });
 const agentRole = buildFlatRoleMock({
   id: VERIFY_PERMISSIONS_IDS.agentRole,
-  universalIdentifier: BROKERAGE_AGENT_ROLE_UNIVERSAL_IDENTIFIER,
+  // An app-owned agent role, as an installed app would bring
+  universalIdentifier: '00000000-0000-4000-8000-0000000000b2',
   label: 'Agent',
   applicationId: DASHBOARD_AUDIENCE_TEST_IDS.brokerageApplication,
   applicationUniversalIdentifier:
@@ -200,7 +197,6 @@ const buildProdShapedWorkspaceState = (): Partial<DashboardAudienceWorkspaceStat
     buildObjectPermissionMock({
       flatRole: memberRole,
       grants: { canReadObjectRecords: true },
-      showInSidebar: true,
     }),
     buildObjectPermissionMock({
       flatRole: agentRole,
@@ -239,9 +235,7 @@ const buildProdShapedWorkspaceState = (): Partial<DashboardAudienceWorkspaceStat
     memberPolicyRows.hopPredicate,
     agentPolicyRows.hopPredicate,
   ],
-  featureFlagsMap: {
-    [FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED]: true,
-  },
+  featureFlagsMap: {},
 });
 
 // The checks of the permission verification that runs after this command
@@ -270,6 +264,7 @@ const findVerificationViolations = (
       predicates,
       predicateGroups,
       flatFieldMetadataMaps,
+      flatFieldMetadataOptionMaps: { byUniversalIdentifier: {} },
       flatObjectMetadataMaps,
     }),
     ...findRowLevelPermissionTreeIntegrityViolations({
@@ -280,7 +275,6 @@ const findVerificationViolations = (
       objectMetadatas: state.objectMetadatas,
       rules: state.rules,
       rolesPermissions,
-      featureFlagsMap: state.featureFlagsMap,
     }),
     ...findPolicyAgentOwnershipViolations({
       roles: state.roles,
@@ -291,17 +285,6 @@ const findVerificationViolations = (
       flatFieldMetadataMaps,
       flatObjectMetadataMaps,
       rolesPermissions,
-      featureFlagsMap: state.featureFlagsMap,
-    }),
-    ...findMissingReconciliationLockdownViolations({
-      roles: state.roles,
-      objectMetadatas: state.objectMetadatas,
-      objectPermissions: state.objectPermissions,
-      rolesPermissions,
-    }),
-    ...findRecordAccessFeatureFlagViolations({
-      featureFlagsMap: state.featureFlagsMap,
-      predicates,
     }),
   ];
 };
@@ -392,7 +375,6 @@ describe('OmniaSyncDashboardAudienceCommand', () => {
       expect.objectContaining({
         ...DENY_ALL_OBJECT_PERMISSION_GRANTS,
         roleId: memberRole.id,
-        showInSidebar: true,
       }),
       expect.objectContaining({
         ...DENY_ALL_OBJECT_PERMISSION_GRANTS,

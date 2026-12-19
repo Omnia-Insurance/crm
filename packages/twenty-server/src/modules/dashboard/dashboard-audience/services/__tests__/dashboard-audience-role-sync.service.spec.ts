@@ -95,7 +95,6 @@ const buildTranslatedWorkspaceState =
       buildObjectPermissionMock({
         flatRole: memberRole,
         grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
-        showInSidebar: true,
       }),
       buildObjectPermissionMock({
         flatRole: agentRole,
@@ -351,7 +350,6 @@ describe('DashboardAudienceRoleSyncService', () => {
         buildObjectPermissionMock({
           flatRole: memberRole,
           grants: { canReadObjectRecords: true },
-          showInSidebar: true,
         }),
       ],
     });
@@ -383,7 +381,6 @@ describe('DashboardAudienceRoleSyncService', () => {
       findDashboardRows(workspace.state, memberRole).objectPermission,
     ).toMatchObject({
       ...DENY_ALL_OBJECT_PERMISSION_GRANTS,
-      showInSidebar: true,
     });
   });
 
@@ -502,7 +499,6 @@ describe('DashboardAudienceRoleSyncService', () => {
         canUpdateObjectRecords: null,
         canSoftDeleteObjectRecords: null,
         canDestroyObjectRecords: null,
-        showInSidebar: true,
       }),
       rules: [],
       livePredicates: [],
@@ -526,7 +522,6 @@ describe('DashboardAudienceRoleSyncService', () => {
     const memberReadObjectPermission = buildObjectPermissionMock({
       flatRole: memberRole,
       grants: { canReadObjectRecords: true },
-      showInSidebar: true,
     });
 
     const setupMemberWorkspace = () =>
@@ -577,7 +572,6 @@ describe('DashboardAudienceRoleSyncService', () => {
 
       expect(objectPermission).toMatchObject({
         ...DENY_ALL_OBJECT_PERMISSION_GRANTS,
-        showInSidebar: true,
       });
       expect(rules).toEqual([
         expect.objectContaining({

@@ -140,6 +140,8 @@ const buildFieldPermission = ({
   rowLevelPermissionRuleId: null,
   rowLevelPermissionRuleUniversalIdentifier: null,
   canReadFieldValue,
+  sourceFieldMetadataId: null,
+  sourceFieldMetadataUniversalIdentifier: null,
   canUpdateFieldValue: false,
   applicationId: CUSTOM_APPLICATION_ID,
   applicationUniversalIdentifier: CUSTOM_APPLICATION_UNIVERSAL_IDENTIFIER,

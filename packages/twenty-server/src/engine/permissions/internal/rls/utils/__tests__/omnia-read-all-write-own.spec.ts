@@ -1,5 +1,4 @@
 import {
-  FeatureFlagKey,
   FieldMetadataType,
   type ObjectRecordsOperationType,
   RelationType,
@@ -14,14 +13,13 @@ import { addFlatEntityToFlatEntityMapsOrThrow } from 'src/engine/metadata-module
 import { getFlatFieldMetadataMock } from 'src/engine/metadata-modules/flat-field-metadata/__mocks__/get-flat-field-metadata.mock';
 import { getFlatObjectMetadataMock } from 'src/engine/metadata-modules/flat-object-metadata/__mocks__/get-flat-object-metadata.mock';
 import { NO_ROLE_RECORDS_PERMISSIONS } from 'src/engine/permissions/constants/no-role-records-permissions.constant';
-import { type PermissionsMetadataMaps } from 'src/engine/permissions/internal/combine/types/row-access-policy.type';
+import { type PermissionsMetadataMaps } from 'src/engine/permissions/internal/combine/types/permissions-access-request.type';
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/permissions/internal/rls/constants/unsatisfiable-record-filter.constant';
-import { isRowLevelPermissionRelationHopEnabled } from 'src/engine/permissions/internal/rls/utils/is-row-level-permission-relation-hop-enabled.util';
-import { renderRowLevelPermissionFilterToSql } from 'src/engine/permissions/internal/rls/utils/render-row-level-permission-filter-to-sql.util';
+import { renderRlsRecordFilterToSql } from 'src/engine/permissions/internal/rls/utils/render-rls-record-filter-to-sql.util';
 import { resolveRlsRuleRecordFilter } from 'src/engine/permissions/internal/rls/utils/resolve-rls-rule-record-filter.util';
 import { type PermissionsPrincipalsWithRolesContext } from 'src/engine/permissions/principal/types/permissions-principals-with-roles-context.type';
 
-// Member/Agent on Policy, contract C1: object-level read on every policy,
+// Member/Agent on Policy, contract C1 (relation hops are always on since v2.69): object-level read on every policy,
 // create and update only through the C2 hop policy.agent → agentProfile.workspaceMember = Me
 const WORKSPACE_ID = 'omnia-workspace-id';
 const AGENT_ROLE_ID = 'agent-role-id';
@@ -154,12 +152,12 @@ const agentIsMeHopPredicate: RowLevelPermissionPredicate = {
   rowLevelPermissionPredicateGroupId: null,
 };
 
-const buildMetadataMaps = (
-  featureFlagsMap: PermissionsMetadataMaps['featureFlagsMap'],
-): PermissionsMetadataMaps => ({
+const metadataMaps: PermissionsMetadataMaps = {
   flatObjectMetadataMaps,
   flatFieldMetadataMaps,
-  featureFlagsMap,
+  flatFieldMetadataOptionMaps: createEmptyFlatEntityMaps(),
+  featureFlagsMap: {},
+  rlsWorkspaceMemberPredicates: { bound: [], relation: [] },
   rolesPermissions: {
     [AGENT_ROLE_ID]: {
       ...NO_ROLE_RECORDS_PERMISSIONS,
@@ -190,14 +188,6 @@ const buildMetadataMaps = (
       },
     },
   },
-});
-
-const HOP_ONLY_FEATURE_FLAGS = {
-  [FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED]: true,
-  [FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED]: false,
-  [FeatureFlagKey.IS_RECORD_LEVEL_SHARING_ENABLED]: false,
-  [FeatureFlagKey.IS_PRIVATE_RECORDS_ENABLED]: false,
-  [FeatureFlagKey.IS_RELATED_RECORD_PATHS_ENABLED]: false,
 };
 
 const agentPrincipals: PermissionsPrincipalsWithRolesContext = {
@@ -205,23 +195,22 @@ const agentPrincipals: PermissionsPrincipalsWithRolesContext = {
   mainPrincipal: {
     type: 'workspaceMember',
     workspaceMemberId: WORKSPACE_MEMBER_ID,
-    roleId: AGENT_ROLE_ID,
+    roleIds: [AGENT_ROLE_ID],
   },
   applicationPrincipal: { type: 'customApplication' },
 };
 
 const resolvePolicyFilter = ({
   operationType,
-  featureFlagsMap = HOP_ONLY_FEATURE_FLAGS,
   principals = agentPrincipals,
 }: {
   operationType: ObjectRecordsOperationType;
-  featureFlagsMap?: PermissionsMetadataMaps['featureFlagsMap'];
   principals?: PermissionsPrincipalsWithRolesContext;
 }) =>
   resolveRlsRuleRecordFilter({
     principals,
-    metadataMaps: buildMetadataMaps(featureFlagsMap),
+    metadataMaps,
+    computedRecordPermissions: metadataMaps.rolesPermissions[AGENT_ROLE_ID],
     flatObjectMetadata: policyObjectMetadata,
     operationType,
   });
@@ -237,46 +226,14 @@ describe('Omnia read-all, write-own Policy rule', () => {
     );
   });
 
-  it('should restrict creates through the update rule while create permissions are off', () => {
-    expect(
-      resolvePolicyFilter({
-        operationType: 'create',
-        featureFlagsMap: {
-          ...HOP_ONLY_FEATURE_FLAGS,
-          [FeatureFlagKey.IS_CREATE_RECORDS_PERMISSION_ENABLED]: false,
-        },
-      }),
-    ).toEqual(HOP_RECORD_FILTER);
+  it('should restrict creates through the rule, which grants create beside update', () => {
+    expect(resolvePolicyFilter({ operationType: 'create' })).toEqual(
+      HOP_RECORD_FILTER,
+    );
   });
 
   it('should deny deletes the rule does not grant', () => {
     expect(resolvePolicyFilter({ operationType: 'destroy' })).toEqual(
-      UNSATISFIABLE_RECORD_FILTER,
-    );
-  });
-
-  it('should match nothing when the hop flag is off', () => {
-    expect(
-      resolvePolicyFilter({
-        operationType: 'update',
-        featureFlagsMap: {
-          ...HOP_ONLY_FEATURE_FLAGS,
-          [FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED]: false,
-        },
-      }),
-    ).toEqual(UNSATISFIABLE_RECORD_FILTER);
-  });
-
-  it('should apply the hop with access groups off (Omnia hop gate patch)', () => {
-    expect(isRowLevelPermissionRelationHopEnabled(HOP_ONLY_FEATURE_FLAGS)).toBe(
-      true,
-    );
-    expect(
-      isRowLevelPermissionRelationHopEnabled({
-        [FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED]: true,
-      }),
-    ).toBe(false);
-    expect(resolvePolicyFilter({ operationType: 'update' })).not.toEqual(
       UNSATISFIABLE_RECORD_FILTER,
     );
   });
@@ -287,7 +244,7 @@ describe('Omnia read-all, write-own Policy rule', () => {
         operationType: 'update',
         principals: {
           workspaceId: WORKSPACE_ID,
-          mainPrincipal: { type: 'role', roleId: AGENT_ROLE_ID },
+          mainPrincipal: { type: 'role', roleIds: [AGENT_ROLE_ID] },
           applicationPrincipal: { type: 'customApplication' },
         },
       }),
@@ -295,7 +252,7 @@ describe('Omnia read-all, write-own Policy rule', () => {
   });
 
   it('should render the hop as a live correlated EXISTS on agent profiles', () => {
-    const sqlCondition = renderRowLevelPermissionFilterToSql({
+    const sqlCondition = renderRlsRecordFilterToSql({
       recordFilter: HOP_RECORD_FILTER,
       tableAlias: 'policy',
       objectMetadata: policyObjectMetadata,

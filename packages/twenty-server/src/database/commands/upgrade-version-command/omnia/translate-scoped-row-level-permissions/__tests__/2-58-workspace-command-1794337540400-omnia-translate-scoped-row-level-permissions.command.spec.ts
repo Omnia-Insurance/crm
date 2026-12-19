@@ -1,10 +1,10 @@
 import { Test } from '@nestjs/testing';
 
 import {
-  FeatureFlagKey,
   FieldMetadataType,
   RowLevelPermissionPredicateOperand,
 } from 'twenty-shared/types';
+import { LEGACY_RELATION_HOP_FEATURE_FLAG_KEY } from 'src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/constants/legacy-translation-feature-flag-keys.constant';
 import { type DataSource } from 'typeorm';
 
 import { WorkspaceIteratorService } from 'src/database/commands/command-runners/workspace-iterator.service';
@@ -310,7 +310,7 @@ describe('OmniaTranslateScopedRowLevelPermissionsCommand', () => {
       findWrite(transactionQuery, 'INSERT INTO "core"."featureFlag"')?.[1],
     ).toEqual([
       WORKSPACE_ID,
-      FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED,
+      LEGACY_RELATION_HOP_FEATURE_FLAG_KEY,
     ]);
     expect(invalidateAndRecompute).toHaveBeenNthCalledWith(1, WORKSPACE_ID, [
       'rolesPermissions',

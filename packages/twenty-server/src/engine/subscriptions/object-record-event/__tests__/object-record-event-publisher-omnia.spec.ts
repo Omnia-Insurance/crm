@@ -71,6 +71,7 @@ const buildPolicyUpdatedBatch = (): WorkspaceEventBatch<ObjectRecordEvent> => ({
   objectMetadata: policyObjectMetadata,
   events: [
     {
+      eventId: 'event-1',
       recordId: 'policy-1',
       properties: {
         before: { id: 'policy-1', name: 'Policy 1' },

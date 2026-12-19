@@ -7,7 +7,6 @@ import {
   type ObjectRecordUpdateEvent,
 } from 'twenty-shared/database-events';
 import {
-  FeatureFlagKey,
   FieldMetadataType,
   RelationType,
   type RowLevelPermissionPredicate,
@@ -16,6 +15,7 @@ import {
 } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
+import { MetricsService } from 'src/engine/core-modules/metrics/metrics.service';
 import { ApplicationGrantRoleLookupService } from 'src/engine/core-modules/application/application-grant-role-lookup/services/application-grant-role-lookup.service';
 import { type FlatWorkspaceMember } from 'src/engine/core-modules/user/types/flat-workspace-member.type';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
@@ -31,13 +31,13 @@ import { PermissionsMetadataMapsService } from 'src/engine/permissions/internal/
 import { PrivateRecordRepository } from 'src/engine/permissions/internal/private-record/repositories/private-record.repository';
 import { AccessGroupReadRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/access-group-read.repository';
 import { RecordPermissionReadRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/record-permission-read.repository';
-import { RelatedRecordPathReadService } from 'src/engine/permissions/internal/related-record-path/services/related-record-path-read.service';
 import { UNSATISFIABLE_RECORD_FILTER } from 'src/engine/permissions/internal/rls/constants/unsatisfiable-record-filter.constant';
-import { renderRowLevelPermissionFilterToSql } from 'src/engine/permissions/internal/rls/utils/render-row-level-permission-filter-to-sql.util';
+import { renderRlsRecordFilterToSql } from 'src/engine/permissions/internal/rls/utils/render-rls-record-filter-to-sql.util';
 import { PermissionsExceptionCode } from 'src/engine/permissions/permissions.exception';
 import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 import { type PermissionsAuthContext } from 'src/engine/permissions/principal/types/permissions-auth-context.type';
 import { type PermissionsPrincipalsWithRolesContext } from 'src/engine/permissions/principal/types/permissions-principals-with-roles-context.type';
+import { RecordReadCustomPermissionsService } from 'src/engine/permissions/record-read-custom-permissions/record-read-custom-permissions.service';
 import { RecordEventPermissionsReadService } from 'src/engine/permissions/record-event-permissions-read.service';
 import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
 import { type RoleRecordsPermissions } from 'src/engine/permissions/types/role-records-permissions.type';
@@ -319,6 +319,11 @@ const ROLES_PERMISSIONS: Record<string, RoleRecordsPermissions> = {
           }),
         ],
       },
+      // v2.69 refuses writes pointing at a relation target the role cannot read; Members read agent profiles
+      [AGENT_PROFILE_OBJECT_ID]: {
+        ...NO_OBJECT_LEVEL_GRANTS,
+        canReadAllRecords: true,
+      },
     },
   },
   // a former ALL-scope predicate: every operation goes through the hop
@@ -345,13 +350,9 @@ const ROLES_PERMISSIONS: Record<string, RoleRecordsPermissions> = {
 const buildWorkspaceCache = (roleId: string): Record<string, unknown> => ({
   flatObjectMetadataMaps,
   flatFieldMetadataMapsOrm: flatFieldMetadataMaps,
-  featureFlagsMap: {
-    [FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED]: true,
-    [FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED]: false,
-    [FeatureFlagKey.IS_RECORD_LEVEL_SHARING_ENABLED]: false,
-    [FeatureFlagKey.IS_PRIVATE_RECORDS_ENABLED]: false,
-    [FeatureFlagKey.IS_RELATED_RECORD_PATHS_ENABLED]: false,
-  },
+  flatFieldMetadataOptionMaps: createEmptyFlatEntityMaps(),
+  flatRelatedRecordPathMaps: createEmptyFlatEntityMaps(),
+  featureFlagsMap: {},
   rolesPermissions: ROLES_PERMISSIONS,
   flatWorkspaceMemberMaps: {
     byId: {
@@ -364,7 +365,7 @@ const buildWorkspaceCache = (roleId: string): Record<string, unknown> => ({
     idByUserWorkspaceId: { [MY_USER_WORKSPACE_ID]: MY_WORKSPACE_MEMBER_ID },
     userWorkspaceIdByUserId: { [MY_USER_ID]: MY_USER_WORKSPACE_ID },
   },
-  userWorkspaceRoleMap: { [MY_USER_WORKSPACE_ID]: roleId },
+  userWorkspaceRoleMap: { [MY_USER_WORKSPACE_ID]: [roleId] },
   flatRoleMaps: buildFlatEntityMaps([
     {
       id: roleId,
@@ -380,7 +381,7 @@ const buildWorkspaceCache = (roleId: string): Record<string, unknown> => ({
 
 // The database is faked: it answers the row-level conditions these roles
 // compile to, the hop (from the member ids it binds) and the unsatisfiable one.
-const UNSATISFIABLE_SQL = renderRowLevelPermissionFilterToSql({
+const UNSATISFIABLE_SQL = renderRlsRecordFilterToSql({
   recordFilter: UNSATISFIABLE_RECORD_FILTER,
   tableAlias: 'policy',
   objectMetadata: policyObjectMetadata,
@@ -520,7 +521,6 @@ const createPermissionServices = async ({ roleId }: { roleId: string }) => {
       RecordEventPermissionsReadService,
       PermissionsMetadataMapsService,
       PrincipalPermissionsReadService,
-      RelatedRecordPathReadService,
       AccessGroupReadService,
       {
         provide: WorkspaceCacheService,
@@ -529,6 +529,17 @@ const createPermissionServices = async ({ roleId }: { roleId: string }) => {
             async (_workspaceId: string, keys: string[]) =>
               Object.fromEntries(keys.map((key) => [key, workspaceCache[key]])),
           ),
+        },
+      },
+      {
+        provide: MetricsService,
+        useValue: { incrementCounterBy: jest.fn() },
+      },
+      {
+        provide: RecordReadCustomPermissionsService,
+        useValue: {
+          applyToEvents: jest.fn(async ({ events }) => events),
+          applyToRecords: jest.fn(),
         },
       },
       {
@@ -578,6 +589,7 @@ const createPermissionServices = async ({ roleId }: { roleId: string }) => {
 const buildPolicyUpdateEvent = (
   policyRow: PolicyRow,
 ): ObjectRecordUpdateEvent<PolicyRow> => ({
+  eventId: `${policyRow.id}-update-event`,
   recordId: policyRow.id,
   properties: {
     updatedFields: ['name'],
@@ -629,7 +641,7 @@ describe('Omnia policy agent hop through the record permission services', () => 
       expect(services.principals.mainPrincipal).toEqual({
         type: 'workspaceMember',
         workspaceMemberId: MY_WORKSPACE_MEMBER_ID,
-        roleId: READ_ALL_WRITE_OWN_ROLE_ID,
+        roleIds: [READ_ALL_WRITE_OWN_ROLE_ID],
       });
     });
 
@@ -780,6 +792,7 @@ describe('Omnia policy agent hop through the record permission services', () => 
       const buildPolicyDestroyEvent = (
         policyRow: PolicyRow,
       ): ObjectRecordDestroyEvent<PolicyRow> => ({
+        eventId: `${policyRow.id}-destroy-event`,
         recordId: policyRow.id,
         properties: { before: policyRow },
       });
@@ -801,25 +814,7 @@ describe('Omnia policy agent hop through the record permission services', () => 
       ]);
     });
 
-    it('should read through the live hop condition, never through access groups', async () => {
-      const sqlCondition =
-        await services.recordPermissionsReadService.buildReadRecordsAccessSQLCondition(
-          {
-            principals: services.principals,
-            objectMetadataId: POLICY_OBJECT_ID,
-            tableAlias: 'policy',
-          },
-        );
-
-      expect(
-        findPolicyIdsMatchingSQLCondition({
-          recordIds: [MY_POLICY_ID, OTHER_POLICY_ID],
-          sqlCondition,
-        }),
-      ).toEqual(new Set([MY_POLICY_ID]));
-      expect(
-        services.accessGroupReadRepository.findCompactIdsByGroupHashes,
-      ).not.toHaveBeenCalled();
-    });
+    // v2.69 reads rule-restricted records through stored access groups (no live-SQL read path any more), so
+    // the former 'live hop, never access groups' read case was removed; writes still use the live hop above.
   });
 });

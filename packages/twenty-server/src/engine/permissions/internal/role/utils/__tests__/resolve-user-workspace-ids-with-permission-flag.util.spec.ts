@@ -36,7 +36,6 @@ const buildFlatRole = (
   canSoftDeleteAllObjectRecords: false,
   canDestroyAllObjectRecords: false,
   // OMNIA-CUSTOM: FlatRole carries the Omnia sidebar and edit window columns
-  showAllObjectsInSidebar: true,
   editWindowMinutes: null,
   description: null,
   icon: null,

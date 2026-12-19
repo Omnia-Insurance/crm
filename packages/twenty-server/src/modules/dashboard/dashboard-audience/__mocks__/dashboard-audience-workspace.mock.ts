@@ -106,6 +106,7 @@ export const buildFlatRoleMock = (
   description: null,
   icon: null,
   isEditable: true,
+  isSystemSideEffect: false,
   canUpdateAllSettings: false,
   canAccessAllTools: false,
   canAccessAllAgentChatChannels: false,
@@ -114,7 +115,6 @@ export const buildFlatRoleMock = (
   canUpdateAllObjectRecords: false,
   canSoftDeleteAllObjectRecords: false,
   canDestroyAllObjectRecords: false,
-  showAllObjectsInSidebar: true,
   editWindowMinutes: null,
   canBeAssignedToUsers: true,
   canBeAssignedToAgents: false,
@@ -188,7 +188,6 @@ export const buildObjectPermissionMock = ({
   canSoftDeleteObjectRecords: null,
   canDestroyObjectRecords: null,
   ...grants,
-  showInSidebar,
   editWindowMinutes: null,
   createdAt: NOW,
   updatedAt: NOW,
@@ -273,6 +272,11 @@ export const buildAudiencePredicateMock = ({
     workspaceMemberFieldMetadataId: null,
     workspaceMemberFieldMetadataUniversalIdentifier: null,
     workspaceMemberSubFieldName: null,
+    workspaceMemberRelationFieldMetadataId: null,
+    workspaceMemberRelationFieldMetadataUniversalIdentifier: null,
+    workspaceMemberRelationFilterFieldMetadataId: null,
+    workspaceMemberRelationFilterFieldMetadataUniversalIdentifier: null,
+    workspaceMemberRelationFilterValues: null,
     rowLevelPermissionPredicateGroupId: null,
     rowLevelPermissionPredicateGroupUniversalIdentifier: null,
     rowLevelPermissionRuleId: rule?.id ?? null,
@@ -347,6 +351,7 @@ export const computeRolesPermissionsMock = (
       computeRoleRecordsPermissions({
         roleDefinition: {
           ...flatRole,
+          isWorkspaceMemberIndividualRole: false,
           isPermissionFlagGranted: () => false,
           objectPermissions: state.objectPermissions.filter(
             ({ roleId }) => roleId === flatRole.id,

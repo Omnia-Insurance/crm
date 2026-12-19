@@ -28,6 +28,7 @@ describe('buildLocalChildProcessNodeFlags', () => {
         readableDirectories: ['/execution'],
         writableDirectory: '/execution/tmp',
         shouldAllowNetwork: true,
+        maxOldSpaceSizeMb: 512,
       }),
     ).not.toContain('--allow-addons');
   });

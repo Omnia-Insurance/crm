@@ -2,11 +2,6 @@ import { Test, type TestingModule } from '@nestjs/testing';
 
 import { isNonEmptyString } from '@sniptt/guards';
 import {
-  type ObjectRecordCreateEvent,
-  type ObjectRecordUpdateEvent,
-} from 'twenty-shared/database-events';
-import {
-  FeatureFlagKey,
   FieldMetadataType,
   type ObjectRecord,
   type ObjectRecordsPermissions,
@@ -15,13 +10,12 @@ import {
   RowLevelPermissionPredicateOperand,
   type RowLevelRecordsPermissions,
 } from 'twenty-shared/types';
-import { isDefined } from 'twenty-shared/utils';
 
 import { GroupByArgProcessorService } from 'src/engine/api/common/common-args-processors/group-by-arg-processor/group-by-arg-processor.service';
 import { CommonGroupByQueryRunnerService } from 'src/engine/api/common/common-query-runners/common-group-by-query-runner.service';
-import { CommonRecordVisibilityService } from 'src/engine/api/common/common-record-visibility/common-record-visibility.service';
-import { resolveOrderByLeaves } from 'src/engine/api/utils/resolve-order-by-leaves.utils';
+import { resolveOrderByLeaves } from 'src/engine/api/utils/resolve-order-by-leaves.util';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
+import { MetricsService } from 'src/engine/core-modules/metrics/metrics.service';
 import { ApplicationGrantRoleLookupService } from 'src/engine/core-modules/application/application-grant-role-lookup/services/application-grant-role-lookup.service';
 import { type FlatWorkspaceMember } from 'src/engine/core-modules/user/types/flat-workspace-member.type';
 import { createEmptyFlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/constant/create-empty-flat-entity-maps.constant';
@@ -38,17 +32,16 @@ import { PermissionsMetadataMapsService } from 'src/engine/permissions/internal/
 import { PrivateRecordRepository } from 'src/engine/permissions/internal/private-record/repositories/private-record.repository';
 import { AccessGroupReadRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/access-group-read.repository';
 import { RecordPermissionReadRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/record-permission-read.repository';
-import { RelatedRecordPathReadService } from 'src/engine/permissions/internal/related-record-path/services/related-record-path-read.service';
 import { buildRecordReadRestrictions } from 'src/engine/permissions/internal/role/utils/build-record-read-restrictions.util';
 import { PermissionsException } from 'src/engine/permissions/permissions.exception';
 import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
+import { RecordReadCustomPermissionsService } from 'src/engine/permissions/record-read-custom-permissions/record-read-custom-permissions.service';
 import { RecordEventPermissionsReadService } from 'src/engine/permissions/record-event-permissions-read.service';
 import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
 import { type RoleRecordsPermissions } from 'src/engine/permissions/types/role-records-permissions.type';
 import { type SQLCondition } from 'src/engine/permissions/types/sql-condition.type';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
-import { ApplyTimelineActivitiesVisibilityRestrictionsService } from 'src/modules/timeline/query-hooks/apply-timeline-activities-visibility-restrictions.service';
 import { TimelineActivityCreateOnePreQueryHook } from 'src/modules/timeline/query-hooks/timeline-activity-create-one.pre-query-hook';
 import { TimelineActivityMergeManyPreQueryHook } from 'src/modules/timeline/query-hooks/timeline-activity-merge-many.pre-query-hook';
 import { type TimelineActivityMutationQueryHookService } from 'src/modules/timeline/query-hooks/timeline-activity-mutation-query-hook.service';
@@ -56,11 +49,13 @@ import { TimelineActivityUpdateManyPreQueryHook } from 'src/modules/timeline/que
 import { TimelineActivityUpdateOnePreQueryHook } from 'src/modules/timeline/query-hooks/timeline-activity-update-one.pre-query-hook';
 import { TimelineActivityWriteAuthorizationService } from 'src/modules/timeline/query-hooks/timeline-activity-write-authorization.service';
 import { type TimelineActivityMutationInput } from 'src/modules/timeline/query-hooks/types/timeline-activity-mutation-input.type';
-import { addTimelineActivityObjectColumnsToSelect } from 'src/modules/timeline/utils/add-timeline-activity-object-columns-to-select.util';
 import { assertTimelineActivityPropertiesAreQueryableOrThrow } from 'src/modules/timeline/utils/assert-timeline-activity-properties-are-queryable-or-throw.util';
 
-// An agent reads only the leads assigned to their agent profile (contract C2 hop on person.assignedAgent),
-// and no role but the admin reads the reconciliation objects; timeline activities must follow both.
+// An agent reads only the leads assigned to their agent profile (contract C2 hop on person.assignedAgent).
+// Since v2.69, reading timeline diffs and events is guarded upstream by
+// engine/permissions/record-read-custom-permissions/handlers/timeline-activity; the Omnia visibility service and
+// event filter were removed, so this spec keeps only the Omnia checks left: refusing filter, order and group-by on
+// described-record values, and authorizing timeline activity writes.
 const WORKSPACE_ID = '20202020-1c25-4d02-bf25-6aeccf7ea419';
 const WORKSPACE_CUSTOM_APPLICATION_ID = '20202020-64aa-4b6f-b003-9c74b97cee20';
 const AGENT_ROLE_ID = 'agent-role-id';
@@ -520,13 +515,9 @@ const ROLES_PERMISSIONS: Record<string, RoleRecordsPermissions> = {
 const WORKSPACE_CACHE: Record<string, unknown> = {
   flatObjectMetadataMaps,
   flatFieldMetadataMapsOrm: flatFieldMetadataMaps,
-  featureFlagsMap: {
-    [FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED]: true,
-    [FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED]: false,
-    [FeatureFlagKey.IS_RECORD_LEVEL_SHARING_ENABLED]: false,
-    [FeatureFlagKey.IS_PRIVATE_RECORDS_ENABLED]: false,
-    [FeatureFlagKey.IS_RELATED_RECORD_PATHS_ENABLED]: false,
-  },
+  flatFieldMetadataOptionMaps: createEmptyFlatEntityMaps(),
+  flatRelatedRecordPathMaps: createEmptyFlatEntityMaps(),
+  featureFlagsMap: {},
   rolesPermissions: ROLES_PERMISSIONS,
   flatWorkspaceMemberMaps: {
     byId: {
@@ -553,8 +544,8 @@ const WORKSPACE_CACHE: Record<string, unknown> = {
     },
   },
   userWorkspaceRoleMap: {
-    [MY_USER_WORKSPACE_ID]: AGENT_ROLE_ID,
-    [ADMIN_USER_WORKSPACE_ID]: ADMIN_ROLE_ID,
+    [MY_USER_WORKSPACE_ID]: [AGENT_ROLE_ID],
+    [ADMIN_USER_WORKSPACE_ID]: [ADMIN_ROLE_ID],
   },
   flatRoleMaps: buildFlatEntityMaps(
     [AGENT_ROLE_ID, ADMIN_ROLE_ID].map(
@@ -589,11 +580,6 @@ const buildUserAuthContext = ({
 const AGENT_AUTH_CONTEXT = buildUserAuthContext({
   workspaceMemberId: MY_WORKSPACE_MEMBER_ID,
   userWorkspaceId: MY_USER_WORKSPACE_ID,
-});
-
-const ADMIN_AUTH_CONTEXT = buildUserAuthContext({
-  workspaceMemberId: ADMIN_WORKSPACE_MEMBER_ID,
-  userWorkspaceId: ADMIN_USER_WORKSPACE_ID,
 });
 
 // The fake database answers only the conditions these roles compile to: every record, or the lead hop
@@ -646,14 +632,11 @@ const findRecordIdsMatchingSQLCondition = jest.fn(
 const createServices = async () => {
   const module: TestingModule = await Test.createTestingModule({
     providers: [
-      ApplyTimelineActivitiesVisibilityRestrictionsService,
-      CommonRecordVisibilityService,
       TimelineActivityWriteAuthorizationService,
       RecordPermissionsReadService,
       RecordEventPermissionsReadService,
       PermissionsMetadataMapsService,
       PrincipalPermissionsReadService,
-      RelatedRecordPathReadService,
       AccessGroupReadService,
       {
         provide: WorkspaceCacheService,
@@ -664,6 +647,17 @@ const createServices = async () => {
                 keys.map((key) => [key, WORKSPACE_CACHE[key]]),
               ),
           ),
+        },
+      },
+      {
+        provide: MetricsService,
+        useValue: { incrementCounterBy: jest.fn() },
+      },
+      {
+        provide: RecordReadCustomPermissionsService,
+        useValue: {
+          applyToEvents: jest.fn(async ({ events }) => events),
+          applyToRecords: jest.fn(),
         },
       },
       {
@@ -700,17 +694,10 @@ const createServices = async () => {
     ],
   }).compile();
 
-  // Runs onModuleInit, so the handler registers with the visibility service as it does at boot
-  await module.init();
-
   return {
     module,
-    commonRecordVisibilityService: module.get(CommonRecordVisibilityService),
     timelineActivityWriteAuthorizationService: module.get(
       TimelineActivityWriteAuthorizationService,
-    ),
-    visibilityRestrictionsService: module.get(
-      ApplyTimelineActivitiesVisibilityRestrictionsService,
     ),
     recordEventPermissionsReadService: module.get(
       RecordEventPermissionsReadService,
@@ -735,425 +722,6 @@ describe('Omnia timeline activity row-level security', () => {
 
   beforeEach(() => {
     findRecordIdsMatchingSQLCondition.mockClear();
-  });
-
-  const applyVisibilityRestrictions = async ({
-    authContext,
-    records,
-  }: {
-    authContext: WorkspaceAuthContext;
-    records: ObjectRecord[];
-  }) => {
-    const principals =
-      await services.principalPermissionsReadService.resolvePermissionsPrincipals(
-        { authContext },
-      );
-
-    await services.visibilityRestrictionsService.applyVisibilityRestrictions({
-      records,
-      authContext,
-      recordReadRestrictions: isDefined(principals)
-        ? await services.recordPermissionsReadService.findRecordReadRestrictions(
-            { principals },
-          )
-        : NO_RECORD_READ_RESTRICTIONS,
-      flatObjectMetadataMaps,
-      flatFieldMetadataMaps,
-    });
-
-    return records;
-  };
-
-  const findQueriedObjectMetadataIds = () =>
-    findRecordIdsMatchingSQLCondition.mock.calls.map(
-      ([{ flatObjectMetadata }]) => flatObjectMetadata.id,
-    );
-
-  describe('as an agent restricted to their own leads', () => {
-    it("should keep the diff of the agent's own lead", async () => {
-      const { myLeadUpdated } = buildTimelineActivities();
-
-      await applyVisibilityRestrictions({
-        authContext: AGENT_AUTH_CONTEXT,
-        records: [myLeadUpdated],
-      });
-
-      expect(myLeadUpdated.properties).toEqual({
-        diff: { city: { before: 'Paris', after: 'Lyon' } },
-      });
-    });
-
-    it("should omit the diff of another agent's lead", async () => {
-      const { otherLeadUpdated } = buildTimelineActivities();
-
-      await applyVisibilityRestrictions({
-        authContext: AGENT_AUTH_CONTEXT,
-        records: [otherLeadUpdated],
-      });
-
-      expect(otherLeadUpdated.properties).toEqual({ diff: {} });
-      expect(otherLeadUpdated.linkedRecordCachedName).toBeNull();
-      expect(otherLeadUpdated.searchVector).toBeNull();
-    });
-
-    it('should omit the diff of a review item the role cannot read at all', async () => {
-      const { reviewItemUpdated } = buildTimelineActivities();
-
-      await applyVisibilityRestrictions({
-        authContext: AGENT_AUTH_CONTEXT,
-        records: [reviewItemUpdated],
-      });
-
-      expect(reviewItemUpdated.properties).toEqual({ diff: {} });
-      expect(findRecordIdsMatchingSQLCondition).not.toHaveBeenCalled();
-    });
-
-    it("should omit the diff and cached name of a note linked to another agent's lead", async () => {
-      const { noteLinkedToOtherLead, noteLinkedToMyLead } =
-        buildTimelineActivities();
-
-      await applyVisibilityRestrictions({
-        authContext: AGENT_AUTH_CONTEXT,
-        records: [noteLinkedToOtherLead, noteLinkedToMyLead],
-      });
-
-      expect(noteLinkedToOtherLead.properties).toEqual({ diff: {} });
-      expect(noteLinkedToOtherLead.linkedRecordCachedName).toBeNull();
-      expect(noteLinkedToOtherLead.searchVector).toBeNull();
-      expect(noteLinkedToMyLead.properties).toEqual({
-        diff: { title: { before: 'Draft', after: 'Call notes' } },
-      });
-      expect(noteLinkedToMyLead.linkedRecordCachedName).toBe('Call notes');
-      expect(noteLinkedToMyLead.searchVector).toBe("'call':1 'notes':2");
-    });
-
-    it("should omit the cached name of another agent's lead linked to a readable note", async () => {
-      const { otherLeadLinkedToNote } = buildTimelineActivities();
-
-      await applyVisibilityRestrictions({
-        authContext: AGENT_AUTH_CONTEXT,
-        records: [otherLeadLinkedToNote],
-      });
-
-      expect(otherLeadLinkedToNote.properties).toEqual({ diff: {} });
-      expect(otherLeadLinkedToNote.linkedRecordCachedName).toBeNull();
-      expect(otherLeadLinkedToNote.searchVector).toBeNull();
-    });
-
-    it("should check a timeline activity selected only for its search vector, the lead's name in tokens", async () => {
-      const { otherLeadLinkedToNote, noteLinkedToMyLead } =
-        buildTimelineActivities();
-      const selectSearchVectorOnly = ({
-        id,
-        searchVector,
-        linkedObjectMetadataId,
-        linkedRecordId,
-        targetPersonId,
-        targetNoteId,
-      }: ObjectRecord): ObjectRecord => ({
-        id,
-        searchVector,
-        linkedObjectMetadataId,
-        linkedRecordId,
-        targetPersonId,
-        targetNoteId,
-      });
-      const otherLeadSearchVector = selectSearchVectorOnly(
-        otherLeadLinkedToNote,
-      );
-      const myLeadSearchVector = selectSearchVectorOnly(noteLinkedToMyLead);
-
-      await applyVisibilityRestrictions({
-        authContext: AGENT_AUTH_CONTEXT,
-        records: [otherLeadSearchVector, myLeadSearchVector],
-      });
-
-      expect(otherLeadSearchVector.searchVector).toBeNull();
-      expect(myLeadSearchVector.searchVector).toBe("'call':1 'notes':2");
-    });
-
-    it("should drop the keys an app wrote on another agent's lead", async () => {
-      const { appSummaryOnOtherLead } = buildTimelineActivities();
-
-      await applyVisibilityRestrictions({
-        authContext: AGENT_AUTH_CONTEXT,
-        records: [appSummaryOnOtherLead],
-      });
-
-      expect(appSummaryOnOtherLead.properties).toEqual({});
-    });
-
-    it('should omit a linked lead whose record id was not read', async () => {
-      const { otherLeadLinkedToNote } = buildTimelineActivities();
-      const { linkedRecordId: _linkedRecordId, ...withoutLinkedRecordId } =
-        otherLeadLinkedToNote;
-
-      await applyVisibilityRestrictions({
-        authContext: AGENT_AUTH_CONTEXT,
-        records: [withoutLinkedRecordId as ObjectRecord],
-      });
-
-      expect(withoutLinkedRecordId.properties).toEqual({ diff: {} });
-      expect(withoutLinkedRecordId.linkedRecordCachedName).toBeNull();
-    });
-
-    it('should look up the leads of a whole result in one query', async () => {
-      const timelineActivities = Object.values(buildTimelineActivities());
-
-      await applyVisibilityRestrictions({
-        authContext: AGENT_AUTH_CONTEXT,
-        records: timelineActivities,
-      });
-
-      expect(findQueriedObjectMetadataIds()).toEqual([PERSON_OBJECT_ID]);
-      expect(
-        new Set(findRecordIdsMatchingSQLCondition.mock.calls[0][0].recordIds),
-      ).toEqual(new Set([MY_LEAD_ID, OTHER_LEAD_ID]));
-    });
-
-    it('should drop the events of timeline activities describing records the agent cannot read', async () => {
-      const timelineActivities = buildTimelineActivities();
-      const events: ObjectRecordCreateEvent<ObjectRecord>[] = Object.values(
-        timelineActivities,
-      ).map((timelineActivity) => ({
-        recordId: timelineActivity.id,
-        properties: { after: timelineActivity },
-      }));
-
-      const readableEvents =
-        await services.recordEventPermissionsReadService.filterReadableEvents({
-          authContext: AGENT_AUTH_CONTEXT,
-          eventBatch: {
-            name: 'timelineActivity.created',
-            workspaceId: WORKSPACE_ID,
-            objectMetadata: timelineActivityObjectMetadata,
-            events,
-          },
-        });
-
-      expect(readableEvents.map(({ recordId }) => recordId)).toEqual([
-        timelineActivities.myLeadUpdated.id,
-        timelineActivities.noteLinkedToMyLead.id,
-      ]);
-    });
-
-    it("should drop an update event whose earlier snapshot describes another agent's lead", async () => {
-      const { otherLeadUpdated, myLeadUpdated } = buildTimelineActivities();
-      const buildUpdateEvent = (
-        before: ObjectRecord,
-      ): ObjectRecordUpdateEvent<ObjectRecord> => ({
-        recordId: otherLeadUpdated.id,
-        properties: {
-          before,
-          after: { ...otherLeadUpdated, targetPersonId: MY_LEAD_ID },
-          updatedFields: ['targetPersonId'],
-          diff: {},
-        },
-      });
-
-      const readableEvents =
-        await services.recordEventPermissionsReadService.filterReadableEvents({
-          authContext: AGENT_AUTH_CONTEXT,
-          eventBatch: {
-            name: 'timelineActivity.updated',
-            workspaceId: WORKSPACE_ID,
-            objectMetadata: timelineActivityObjectMetadata,
-            events: [
-              buildUpdateEvent(otherLeadUpdated),
-              buildUpdateEvent({ ...myLeadUpdated, id: otherLeadUpdated.id }),
-            ],
-          },
-        });
-
-      expect(
-        readableEvents.map(
-          ({ properties }) => properties.before.targetPersonId,
-        ),
-      ).toEqual([MY_LEAD_ID]);
-    });
-
-    it('should strip nested timeline activities through the registered handler', async () => {
-      const { myLeadUpdated, otherLeadLinkedToMyLead } =
-        buildTimelineActivities();
-      const myLead: ObjectRecord = {
-        id: MY_LEAD_ID,
-        timelineActivities: [myLeadUpdated, otherLeadLinkedToMyLead],
-      };
-
-      await services.commonRecordVisibilityService.applyVisibilityRestrictions({
-        records: [myLead],
-        flatObjectMetadata: personObjectMetadata,
-        flatObjectMetadataMaps,
-        flatFieldMetadataMaps,
-        authContext: AGENT_AUTH_CONTEXT,
-        recordReadRestrictions: NO_RECORD_READ_RESTRICTIONS,
-      });
-
-      expect(myLeadUpdated.properties).toEqual({
-        diff: { city: { before: 'Paris', after: 'Lyon' } },
-      });
-      expect(otherLeadLinkedToMyLead).toMatchObject({
-        properties: { diff: {} },
-        linkedRecordCachedName: null,
-        searchVector: null,
-      });
-    });
-  });
-
-  describe('as an admin', () => {
-    it('should keep every diff and cached name without looking up a record', async () => {
-      const timelineActivities = Object.values(buildTimelineActivities());
-
-      await applyVisibilityRestrictions({
-        authContext: ADMIN_AUTH_CONTEXT,
-        records: timelineActivities,
-      });
-
-      expect(timelineActivities).toEqual(
-        Object.values(buildTimelineActivities()),
-      );
-      expect(findRecordIdsMatchingSQLCondition).not.toHaveBeenCalled();
-    });
-
-    it('should keep every timeline activity event', async () => {
-      const events: ObjectRecordCreateEvent<ObjectRecord>[] = Object.values(
-        buildTimelineActivities(),
-      ).map((timelineActivity) => ({
-        recordId: timelineActivity.id,
-        properties: { after: timelineActivity },
-      }));
-
-      const readableEvents =
-        await services.recordEventPermissionsReadService.filterReadableEvents({
-          authContext: ADMIN_AUTH_CONTEXT,
-          eventBatch: {
-            name: 'timelineActivity.created',
-            workspaceId: WORKSPACE_ID,
-            objectMetadata: timelineActivityObjectMetadata,
-            events,
-          },
-        });
-
-      expect(readableEvents.map(({ recordId }) => recordId)).toEqual(
-        TIMELINE_ACTIVITY_IDS,
-      );
-      expect(findQueriedObjectMetadataIds()).toEqual([
-        TIMELINE_ACTIVITY_OBJECT_ID,
-      ]);
-    });
-  });
-
-  describe('without a role', () => {
-    it('should omit every diff for a reader whose permissions cannot be resolved', async () => {
-      const { myLeadUpdated, noteLinkedToMyLead } = buildTimelineActivities();
-
-      await applyVisibilityRestrictions({
-        authContext: {
-          type: 'pendingActivationUser',
-          workspace: { id: WORKSPACE_ID },
-          userWorkspaceId: MY_USER_WORKSPACE_ID,
-        } as WorkspaceAuthContext,
-        records: [myLeadUpdated, noteLinkedToMyLead],
-      });
-
-      expect(myLeadUpdated.properties).toEqual({ diff: {} });
-      expect(noteLinkedToMyLead.properties).toEqual({ diff: {} });
-      expect(noteLinkedToMyLead.linkedRecordCachedName).toBeNull();
-    });
-
-    it('should leave system reads to the field filter alone', async () => {
-      const { otherLeadUpdated, reviewItemUpdated } = buildTimelineActivities();
-
-      await applyVisibilityRestrictions({
-        authContext: buildSystemAuthContext(WORKSPACE_ID),
-        records: [otherLeadUpdated, reviewItemUpdated],
-      });
-
-      expect([otherLeadUpdated, reviewItemUpdated]).toEqual([
-        buildTimelineActivities().otherLeadUpdated,
-        buildTimelineActivities().reviewItemUpdated,
-      ]);
-      expect(findRecordIdsMatchingSQLCondition).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('selected columns', () => {
-    it('should select the linked record and targets when only the cached name is requested', () => {
-      expect(
-        addTimelineActivityObjectColumnsToSelect({
-          select: { linkedRecordCachedName: true },
-          flatObjectMetadata: timelineActivityObjectMetadata,
-          recordReadRestrictions: NO_RECORD_READ_RESTRICTIONS,
-          flatObjectMetadataMaps,
-          flatFieldMetadataMaps,
-        }),
-      ).toEqual({
-        linkedRecordCachedName: true,
-        linkedObjectMetadataId: true,
-        linkedRecordId: true,
-        targetPersonId: true,
-      });
-    });
-
-    it('should select the linked record and targets when only the search vector is requested', () => {
-      expect(
-        addTimelineActivityObjectColumnsToSelect({
-          select: { searchVector: true },
-          flatObjectMetadata: timelineActivityObjectMetadata,
-          recordReadRestrictions: NO_RECORD_READ_RESTRICTIONS,
-          flatObjectMetadataMaps,
-          flatFieldMetadataMaps,
-        }),
-      ).toEqual({
-        searchVector: true,
-        linkedObjectMetadataId: true,
-        linkedRecordId: true,
-        targetPersonId: true,
-      });
-    });
-
-    it('should select the check columns of timeline activities nested under a lead', () => {
-      expect(
-        addTimelineActivityObjectColumnsToSelect({
-          select: {
-            id: true,
-            timelineActivities: { linkedRecordCachedName: true },
-          },
-          flatObjectMetadata: personObjectMetadata,
-          recordReadRestrictions: NO_RECORD_READ_RESTRICTIONS,
-          flatObjectMetadataMaps,
-          flatFieldMetadataMaps,
-        }),
-      ).toEqual({
-        id: true,
-        timelineActivities: {
-          linkedRecordCachedName: true,
-          linkedObjectMetadataId: true,
-          linkedRecordId: true,
-          targetPersonId: true,
-        },
-      });
-    });
-
-    it('should not select a linked record id the reader cannot read', () => {
-      expect(
-        addTimelineActivityObjectColumnsToSelect({
-          select: { properties: true },
-          flatObjectMetadata: timelineActivityObjectMetadata,
-          recordReadRestrictions: {
-            unreadableFieldMetadataIds: new Set([
-              TIMELINE_ACTIVITY_LINKED_RECORD_ID_FIELD_ID,
-            ]),
-          },
-          flatObjectMetadataMaps,
-          flatFieldMetadataMaps,
-        }),
-      ).toEqual({
-        properties: true,
-        linkedObjectMetadataId: true,
-        targetPersonId: true,
-      });
-    });
   });
 
   describe('queryable fields', () => {

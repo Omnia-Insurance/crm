@@ -21,7 +21,6 @@ import {
   VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
   VERIFY_PERMISSIONS_IDS,
 } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/__mocks__/verify-permissions-workspace.mock';
-import { BROKERAGE_AGENT_ROLE_UNIVERSAL_IDENTIFIER } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/brokerage-agent-role-universal-identifier.constant';
 import { findPhiAllRecordsGrantViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-phi-all-records-grant-violations.util';
 import { findPolicyAgentOwnershipViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-policy-agent-ownership-violations.util';
 import { findRowLevelPermissionRuleMatchingEveryRecordViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-row-level-permission-rule-matching-every-record-violations.util';
@@ -47,7 +46,7 @@ const ROLES = [
   },
   {
     id: VERIFY_PERMISSIONS_IDS.agentRole,
-    universalIdentifier: BROKERAGE_AGENT_ROLE_UNIVERSAL_IDENTIFIER,
+    universalIdentifier: '00000000-0000-4000-8000-0000000000b2',
     applicationId: CUSTOM_APPLICATION_ID,
     label: 'Agent',
   },
@@ -375,13 +374,13 @@ describe('W1 translation of prod-shaped Policy rules, then W9 verification', () 
         predicates,
         predicateGroups,
         flatFieldMetadataMaps: VERIFY_PERMISSIONS_FLAT_FIELD_METADATA_MAPS,
+        flatFieldMetadataOptionMaps: { byUniversalIdentifier: {} },
         flatObjectMetadataMaps: VERIFY_PERMISSIONS_FLAT_OBJECT_METADATA_MAPS,
       }),
       ...findPhiAllRecordsGrantViolations({
         objectMetadatas: VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
         rules,
         rolesPermissions,
-        featureFlagsMap: {},
       }),
       ...findPolicyAgentOwnershipViolations({
         roles: ROLES,
@@ -392,7 +391,6 @@ describe('W1 translation of prod-shaped Policy rules, then W9 verification', () 
         flatFieldMetadataMaps: VERIFY_PERMISSIONS_FLAT_FIELD_METADATA_MAPS,
         flatObjectMetadataMaps: VERIFY_PERMISSIONS_FLAT_OBJECT_METADATA_MAPS,
         rolesPermissions,
-        featureFlagsMap: {},
       }),
     ]).toEqual([]);
   });

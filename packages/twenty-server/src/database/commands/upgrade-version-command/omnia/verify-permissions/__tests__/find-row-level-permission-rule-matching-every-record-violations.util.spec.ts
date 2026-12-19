@@ -30,6 +30,7 @@ const findViolations = ({
     predicates,
     predicateGroups,
     flatFieldMetadataMaps: VERIFY_PERMISSIONS_FLAT_FIELD_METADATA_MAPS,
+    flatFieldMetadataOptionMaps: { byUniversalIdentifier: {} },
     flatObjectMetadataMaps: VERIFY_PERMISSIONS_FLAT_OBJECT_METADATA_MAPS,
   });
 
