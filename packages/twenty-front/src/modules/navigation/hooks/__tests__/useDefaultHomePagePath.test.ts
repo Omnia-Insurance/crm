@@ -1,8 +1,6 @@
 import { currentUserState } from '@/auth/states/currentUserState';
-import {
-  type CurrentUserWorkspace,
-  currentUserWorkspaceState,
-} from '@/auth/states/currentUserWorkspaceState';
+import { currentUserWorkspaceState } from '@/auth/states/currentUserWorkspaceState';
+import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { metadataStoreState } from '@/metadata-store/states/metadataStoreState';
 import { useDefaultHomePagePath } from '@/navigation/hooks/useDefaultHomePagePath';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
@@ -16,14 +14,16 @@ import { DEFAULT_VIEW_GROUP_LOAD_LIMIT } from 'twenty-shared/constants';
 import { AppPath, SettingsPath } from 'twenty-shared/types';
 import { getSettingsPath, isDefined } from 'twenty-shared/utils';
 import {
+  FeatureFlagKey,
   type NavigationMenuItem,
   NavigationMenuItemType,
-  PermissionFlagType,
   ViewKey,
   ViewType,
-  ViewVisibility,
 } from '~/generated-metadata/graphql';
-import { mockedUserData } from '~/testing/mock-data/users';
+import {
+  mockCurrentWorkspace,
+  mockedUserData,
+} from '~/testing/mock-data/users';
 import { getMockObjectMetadataItemOrThrow } from '~/testing/utils/getMockObjectMetadataItemOrThrow';
 import { getTestEnrichedObjectMetadataItemsMock } from '~/testing/utils/getTestEnrichedObjectMetadataItemsMock';
 import { setTestObjectMetadataItemsInMetadataStore } from '~/testing/utils/setTestObjectMetadataItemsInMetadataStore';
@@ -42,7 +42,7 @@ const Wrapper = ({ children }: { children: ReactNode }) =>
 const buildObjectNavigationMenuItem = (
   objectNameSingular: string,
   position: number,
-  folderId?: string,
+  parentId?: string,
 ): NavigationMenuItem => ({
   __typename: 'NavigationMenuItem',
   id: `navigation-menu-item-${objectNameSingular}`,
@@ -50,7 +50,8 @@ const buildObjectNavigationMenuItem = (
   targetObjectMetadataId:
     getMockObjectMetadataItemOrThrow(objectNameSingular).id,
   position,
-  folderId,
+  parentId,
+  isActive: true,
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z',
 });
@@ -64,9 +65,37 @@ const buildFolderNavigationMenuItem = (
   type: NavigationMenuItemType.FOLDER,
   name: 'Folder',
   position,
+  isActive: true,
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z',
 });
+
+const buildContainerNavigationMenuItem = ({
+  type,
+  id,
+  position,
+}: {
+  type: NavigationMenuItemType.TAB | NavigationMenuItemType.SECTION;
+  id: string;
+  position: number;
+}): NavigationMenuItem => ({
+  __typename: 'NavigationMenuItem',
+  id,
+  type,
+  name: id,
+  position,
+  isActive: true,
+  createdAt: '2024-01-01T00:00:00.000Z',
+  updatedAt: '2024-01-01T00:00:00.000Z',
+});
+
+const enableCustomizableSidebar = () =>
+  jotaiStore.set(currentWorkspaceState.atom, {
+    ...mockCurrentWorkspace,
+    featureFlags: [
+      { key: FeatureFlagKey.IS_CUSTOMIZABLE_SIDEBAR_ENABLED, value: true },
+    ],
+  });
 
 const buildPageLayoutNavigationMenuItem = (
   pageLayoutId: string,
@@ -77,6 +106,7 @@ const buildPageLayoutNavigationMenuItem = (
   type: NavigationMenuItemType.PAGE_LAYOUT,
   pageLayoutId,
   position,
+  isActive: true,
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z',
 });
@@ -87,6 +117,7 @@ const buildLinkNavigationMenuItem = (position: number): NavigationMenuItem => ({
   type: NavigationMenuItemType.LINK,
   link: 'https://example.com',
   position,
+  isActive: true,
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z',
 });
@@ -100,6 +131,7 @@ const buildViewNavigationMenuItem = (
   type: NavigationMenuItemType.VIEW,
   viewId,
   position,
+  isActive: true,
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z',
 });
@@ -125,58 +157,11 @@ const buildCompanyView = (
   icon: '',
   kanbanAggregateOperationFieldMetadataId: '',
   position,
-  visibility: ViewVisibility.WORKSPACE,
+  isPrivate: false,
   createdByUserWorkspaceId: null,
   shouldHideEmptyGroups: false,
   groupLoadLimit: DEFAULT_VIEW_GROUP_LOAD_LIMIT,
   isActive: true,
-});
-
-// OMNIA-CUSTOM: upstream scenarios run as a LAYOUTS holder; members get the Omnia landing.
-const LAYOUTS_USER_WORKSPACE: CurrentUserWorkspace = {
-  ...mockedUserData.currentUserWorkspace,
-  permissionFlags: [
-    ...(mockedUserData.currentUserWorkspace.permissionFlags ?? []),
-    PermissionFlagType.LAYOUTS,
-  ],
-};
-
-// Reuses the pet mock's id, so the mocked user's read permission on pet applies to it.
-const POLICY_OBJECT_METADATA_ITEM: EnrichedObjectMetadataItem = {
-  ...getMockObjectMetadataItemOrThrow('pet'),
-  nameSingular: 'policy',
-  namePlural: 'policies',
-  labelSingular: 'Policy',
-  labelPlural: 'Policies',
-};
-
-const OBJECT_METADATA_ITEMS_WITH_POLICY =
-  getTestEnrichedObjectMetadataItemsMock().map((objectMetadataItem) =>
-    objectMetadataItem.id === POLICY_OBJECT_METADATA_ITEM.id
-      ? POLICY_OBJECT_METADATA_ITEM
-      : objectMetadataItem,
-  );
-
-// Without an argument the visibility field is absent, as in a session persisted before it existed.
-const buildMemberUserWorkspace = (
-  showInSidebarByObjectNameSingular?: Record<string, boolean>,
-): CurrentUserWorkspace => ({
-  ...mockedUserData.currentUserWorkspace,
-  objectSidebarVisibility: isDefined(showInSidebarByObjectNameSingular)
-    ? Object.entries(showInSidebarByObjectNameSingular).map(
-        ([nameSingular, showInSidebar]) => {
-          const objectMetadataItem = OBJECT_METADATA_ITEMS_WITH_POLICY.find(
-            (item) => item.nameSingular === nameSingular,
-          );
-
-          if (!isDefined(objectMetadataItem)) {
-            throw new Error(`No mock object named ${nameSingular}`);
-          }
-
-          return { objectMetadataId: objectMetadataItem.id, showInSidebar };
-        },
-      )
-    : undefined,
 });
 
 const renderHooks = ({
@@ -187,7 +172,6 @@ const renderHooks = ({
   navigationMenuItems = [],
   withNavigationMenuItemsLoaded = true,
   views,
-  currentUserWorkspace = LAYOUTS_USER_WORKSPACE,
 }: {
   withCurrentUser: boolean;
   withExistingView: boolean;
@@ -196,7 +180,6 @@ const renderHooks = ({
   navigationMenuItems?: NavigationMenuItem[];
   withNavigationMenuItemsLoaded?: boolean;
   views?: Parameters<typeof setTestViewsInMetadataStore>[1];
-  currentUserWorkspace?: CurrentUserWorkspace;
 }) => {
   if (withObjectMetadataLoaded) {
     setTestObjectMetadataItemsInMetadataStore(jotaiStore, objectMetadataItems);
@@ -243,7 +226,7 @@ const renderHooks = ({
               icon: '',
               kanbanAggregateOperationFieldMetadataId: '',
               position: 0,
-              visibility: ViewVisibility.WORKSPACE,
+              isPrivate: false,
               createdByUserWorkspaceId: null,
               shouldHideEmptyGroups: false,
               groupLoadLimit: DEFAULT_VIEW_GROUP_LOAD_LIMIT,
@@ -256,7 +239,7 @@ const renderHooks = ({
 
         if (withCurrentUser) {
           setCurrentUser(mockedUserData);
-          setCurrentUserWorkspace(currentUserWorkspace);
+          setCurrentUserWorkspace(mockedUserData.currentUserWorkspace);
         }
       }, [setCurrentUser, setCurrentUserWorkspace]);
 
@@ -272,6 +255,7 @@ const renderHooks = ({
 describe('useDefaultHomePagePath', () => {
   afterEach(() => {
     mockIsMobile = false;
+    jotaiStore.set(currentWorkspaceState.atom, null);
   });
 
   it('should return proper path when no currentUser', async () => {
@@ -316,6 +300,79 @@ describe('useDefaultHomePagePath', () => {
         buildObjectNavigationMenuItem('company', 0, 'folder-1'),
         buildObjectNavigationMenuItem('person', 1),
         buildFolderNavigationMenuItem('folder-1', 2),
+      ],
+    });
+
+    await waitFor(() => {
+      expect(result.current.defaultHomePagePath).toEqual('/objects/people');
+    });
+  });
+  it('should redirect to the first item of a custom Home section when no item sits outside sections', async () => {
+    enableCustomizableSidebar();
+
+    const { result } = renderHooks({
+      withCurrentUser: true,
+      withExistingView: false,
+      navigationMenuItems: [
+        buildContainerNavigationMenuItem({
+          type: NavigationMenuItemType.SECTION,
+          id: 'sales-section',
+          position: 0,
+        }),
+        buildObjectNavigationMenuItem('person', 0, 'sales-section'),
+      ],
+    });
+
+    await waitFor(() => {
+      expect(result.current.defaultHomePagePath).toEqual('/objects/people');
+    });
+  });
+  it('should interleave Home sections and items by position', async () => {
+    enableCustomizableSidebar();
+
+    const { result } = renderHooks({
+      withCurrentUser: true,
+      withExistingView: false,
+      navigationMenuItems: [
+        buildObjectNavigationMenuItem('person', 1),
+        buildContainerNavigationMenuItem({
+          type: NavigationMenuItemType.SECTION,
+          id: 'sales-section',
+          position: 0,
+        }),
+        buildObjectNavigationMenuItem('company', 0, 'sales-section'),
+      ],
+    });
+
+    await waitFor(() => {
+      expect(result.current.defaultHomePagePath).toEqual('/objects/companies');
+    });
+  });
+  it('should follow the Home section order and skip tabs', async () => {
+    enableCustomizableSidebar();
+
+    const { result } = renderHooks({
+      withCurrentUser: true,
+      withExistingView: false,
+      navigationMenuItems: [
+        buildContainerNavigationMenuItem({
+          type: NavigationMenuItemType.TAB,
+          id: 'other-tab',
+          position: 0,
+        }),
+        buildObjectNavigationMenuItem('opportunity', 0, 'other-tab'),
+        buildContainerNavigationMenuItem({
+          type: NavigationMenuItemType.SECTION,
+          id: 'second-section',
+          position: 2,
+        }),
+        buildObjectNavigationMenuItem('company', 0, 'second-section'),
+        buildContainerNavigationMenuItem({
+          type: NavigationMenuItemType.SECTION,
+          id: 'first-section',
+          position: 1,
+        }),
+        buildObjectNavigationMenuItem('person', 0, 'first-section'),
       ],
     });
 
@@ -464,119 +521,6 @@ describe('useDefaultHomePagePath', () => {
       objectMetadataItems: [],
       navigationMenuItems: [],
       withNavigationMenuItemsLoaded: false,
-    });
-
-    await waitFor(() => {
-      expect(result.current.defaultHomePagePath).toEqual(AppPath.Index);
-    });
-  });
-
-  // OMNIA-CUSTOM: member landing (MEMBER_LANDING_OBJECT_ORDER over the role's sidebar list).
-  it('should keep the navigation menu landing for a LAYOUTS holder', async () => {
-    const { result } = renderHooks({
-      withCurrentUser: true,
-      withExistingView: false,
-      navigationMenuItems: [
-        buildObjectNavigationMenuItem('company', 0),
-        buildObjectNavigationMenuItem('person', 1),
-      ],
-    });
-
-    await waitFor(() => {
-      expect(result.current.defaultHomePagePath).toEqual('/objects/companies');
-    });
-  });
-  it('should pin a non-admin member to the first sidebar object (Leads/person) when it is readable and shown', async () => {
-    const { result } = renderHooks({
-      withCurrentUser: true,
-      withExistingView: false,
-      currentUserWorkspace: buildMemberUserWorkspace({
-        company: true,
-        person: true,
-      }),
-      navigationMenuItems: [
-        buildObjectNavigationMenuItem('company', 0),
-        buildObjectNavigationMenuItem('person', 1),
-      ],
-    });
-
-    await waitFor(() => {
-      expect(result.current.defaultHomePagePath).toEqual('/objects/people');
-    });
-  });
-  it('should land a member on policy when person is hidden, never on a hidden object', async () => {
-    const { result } = renderHooks({
-      withCurrentUser: true,
-      withExistingView: false,
-      objectMetadataItems: OBJECT_METADATA_ITEMS_WITH_POLICY,
-      currentUserWorkspace: buildMemberUserWorkspace({
-        company: false,
-        person: false,
-        policy: true,
-        note: true,
-      }),
-      navigationMenuItems: [
-        buildObjectNavigationMenuItem('person', 0),
-        buildObjectNavigationMenuItem('company', 1),
-      ],
-    });
-
-    await waitFor(() => {
-      expect(result.current.defaultHomePagePath).toEqual('/objects/policies');
-    });
-  });
-  it('should land a member on the first object of their sidebar list when no landing object is shown', async () => {
-    const { result } = renderHooks({
-      withCurrentUser: true,
-      withExistingView: false,
-      currentUserWorkspace: buildMemberUserWorkspace({
-        rocket: true,
-        surveyResult: true,
-      }),
-      navigationMenuItems: [buildObjectNavigationMenuItem('rocket', 0)],
-    });
-
-    // The sidebar lists the newest custom object first; upstream would pick the menu item.
-    await waitFor(() => {
-      expect(result.current.defaultHomePagePath).toEqual(
-        '/objects/surveyResults',
-      );
-    });
-  });
-  it('should land a member on profile settings when their sidebar shows nothing', async () => {
-    const { result } = renderHooks({
-      withCurrentUser: true,
-      withExistingView: false,
-      currentUserWorkspace: buildMemberUserWorkspace({}),
-      navigationMenuItems: [buildObjectNavigationMenuItem('person', 0)],
-    });
-
-    await waitFor(() => {
-      expect(result.current.defaultHomePagePath).toEqual(
-        getSettingsPath(SettingsPath.ProfilePage),
-      );
-    });
-  });
-  it('should return the mobile home page for a member on mobile', async () => {
-    mockIsMobile = true;
-
-    const { result } = renderHooks({
-      withCurrentUser: true,
-      withExistingView: false,
-      currentUserWorkspace: buildMemberUserWorkspace({ person: true }),
-      navigationMenuItems: [buildObjectNavigationMenuItem('person', 0)],
-    });
-
-    await waitFor(() => {
-      expect(result.current.defaultHomePagePath).toEqual(AppPath.Home);
-    });
-  });
-  it('should defer to AppPath.Index for a member whose sidebar visibility has not loaded', async () => {
-    const { result } = renderHooks({
-      withCurrentUser: true,
-      withExistingView: false,
-      currentUserWorkspace: buildMemberUserWorkspace(),
-      navigationMenuItems: [buildObjectNavigationMenuItem('person', 0)],
     });
 
     await waitFor(() => {

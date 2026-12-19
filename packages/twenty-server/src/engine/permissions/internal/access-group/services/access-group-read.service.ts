@@ -5,15 +5,16 @@ import { Injectable } from '@nestjs/common';
 import { type ObjectRecordsOperationType } from 'twenty-shared/types';
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 
-import { type AccessGroupWithoutCompactId } from 'src/engine/permissions/internal/access-group/types/access-group.type';
-import { buildCallerRelatedRecordPathAccessGroupsOrThrow } from 'src/engine/permissions/internal/access-group/utils/build-caller-related-record-path-access-groups-or-throw.util';
+import { type AccessGroupWithoutCompactId } from 'src/engine/permissions/internal/access-group/types/access-group-without-compact-id.type';
+import { buildPrincipalsRelatedRecordPathAccessGroupsOrThrow } from 'src/engine/permissions/internal/access-group/utils/build-principals-related-record-path-access-groups-or-throw.util';
 import { buildRoleAccessGroupsOrThrow } from 'src/engine/permissions/internal/access-group/utils/build-role-access-groups-or-throw.util';
-import { type PermissionsObjectAccessRequest } from 'src/engine/permissions/internal/combine/types/row-access-policy.type';
-import { canRelatedRecordPathGrantOperation } from 'src/engine/permissions/internal/related-record-path/utils/can-related-record-path-grant-operation.util';
-import { type RowLevelPermissionWorkspaceMember } from 'src/engine/permissions/internal/rls/types/row-level-permission-workspace-member.type';
+import { type PermissionsObjectAccessRequest } from 'src/engine/permissions/internal/combine/types/permissions-access-request.type';
+import { canRelatedRecordPathExtendAccess } from 'src/engine/permissions/internal/related-record-path/utils/can-related-record-path-extend-access.util';
+import { type RlsWorkspaceMember } from 'src/engine/permissions/internal/rls/types/rls-workspace-member.type';
 import { isPermissionMainPrincipalWorkspaceMember } from 'src/engine/permissions/internal/principal/utils/is-permission-main-principal-workspace-member.util';
 import { AccessGroupReadRepository } from 'src/engine/permissions/internal/record-permission-repository/repositories/access-group-read.repository';
-import { isRowLevelPermissionRelationHopEnabled } from 'src/engine/permissions/internal/rls/utils/is-row-level-permission-relation-hop-enabled.util';
+import { attachRlsRelationValues } from 'src/engine/permissions/internal/rls/utils/attach-rls-relation-values.util';
+import { type RlsWorkspaceMemberPredicates } from 'src/engine/permissions/internal/rls/types/rls-workspace-member-predicates.type';
 import { type PermissionsPrincipalsWithRolesContext } from 'src/engine/permissions/principal/types/permissions-principals-with-roles-context.type';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 
@@ -24,8 +25,9 @@ export class AccessGroupReadService {
     private readonly accessGroupReadRepository: AccessGroupReadRepository,
   ) {}
 
-  async findCallerCompactIds({
+  async findPrincipalsAccessGroupCompactIds({
     principals,
+    rlsWorkspaceMemberPredicates,
     objectMetadataId,
     operationType,
   }: {
@@ -33,67 +35,120 @@ export class AccessGroupReadService {
       PermissionsPrincipalsWithRolesContext,
       'workspaceId' | 'mainPrincipal'
     >;
+    rlsWorkspaceMemberPredicates: Pick<
+      RlsWorkspaceMemberPredicates,
+      'relation'
+    >;
     objectMetadataId: string;
     operationType: ObjectRecordsOperationType;
   }): Promise<number[]> {
-    const { workspaceId, mainPrincipal } = principals;
-    const { featureFlagsMap, rolesPermissions, flatFieldMetadataMaps } =
+    const { workspaceId } = principals;
+    const { rolesPermissions, flatFieldMetadataMaps } =
       await this.workspaceCacheService.getOrRecompute(workspaceId, [
-        'featureFlagsMap',
         'rolesPermissions',
         'flatFieldMetadataMaps',
       ]);
 
+    const workspaceMember = await this.findPrincipalWorkspaceMember({
+      principals,
+      rlsWorkspaceMemberPredicates,
+    });
+    const workspaceMembers = [workspaceMember].filter(isDefined);
+
     return this.findCompactIds({
       workspaceId,
-      accessGroups: buildRoleAccessGroupsOrThrow({
-        roleId: mainPrincipal.roleId,
-        objectMetadataId,
-        objectRecordsPermissions:
-          rolesPermissions[mainPrincipal.roleId]?.objects[objectMetadataId],
-        operationTypes: [operationType],
-        workspaceMembers: await this.findCallerWorkspaceMembers(principals),
-        flatFieldMetadataMaps,
-        isRelationHopEnabled:
-          isRowLevelPermissionRelationHopEnabled(featureFlagsMap),
-      }),
+      accessGroups: principals.mainPrincipal.roleIds.flatMap((roleId) =>
+        buildRoleAccessGroupsOrThrow({
+          objectMetadataId,
+          objectRecordsPermissions:
+            rolesPermissions[roleId]?.objects[objectMetadataId],
+          operationTypes: [operationType],
+          workspaceMembers,
+          flatFieldMetadataMaps,
+        }),
+      ),
     });
   }
 
-  async findCallerRelatedRecordPathCompactIds(
+  async findPrincipalsRelatedRecordPathAccessGroupCompactIds(
     request: PermissionsObjectAccessRequest,
   ): Promise<number[]> {
-    if (!canRelatedRecordPathGrantOperation(request)) {
+    return this.findCompactIds({
+      workspaceId: request.principals.workspaceId,
+      accessGroups:
+        await this.buildPrincipalsRelatedRecordPathAccessGroups(request),
+    });
+  }
+
+  async findPrincipalsRelatedRecordPathAccessGroupCompactIdsShowingFields({
+    request,
+    sourceFields,
+  }: {
+    request: PermissionsObjectAccessRequest;
+    sourceFields: {
+      sourceObjectMetadataId: string | null;
+      sourceFieldMetadataId: string;
+    }[];
+  }): Promise<number[][]> {
+    const accessGroups =
+      await this.buildPrincipalsRelatedRecordPathAccessGroups(request);
+
+    return Promise.all(
+      sourceFields.map(({ sourceObjectMetadataId, sourceFieldMetadataId }) =>
+        this.findCompactIds({
+          workspaceId: request.principals.workspaceId,
+          accessGroups: accessGroups.filter(
+            ({ objectMetadataId, unreadableFieldIds }) =>
+              isDefined(sourceObjectMetadataId) &&
+              (objectMetadataId !== sourceObjectMetadataId ||
+                !unreadableFieldIds.includes(sourceFieldMetadataId)),
+          ),
+        }),
+      ),
+    );
+  }
+
+  private async buildPrincipalsRelatedRecordPathAccessGroups(
+    request: PermissionsObjectAccessRequest,
+  ): Promise<AccessGroupWithoutCompactId[]> {
+    if (!canRelatedRecordPathExtendAccess(request)) {
       return [];
     }
 
-    const { workspaceId } = request.principals;
     const { flatFieldMetadataMaps } =
-      await this.workspaceCacheService.getOrRecompute(workspaceId, [
-        'flatFieldMetadataMaps',
-      ]);
+      await this.workspaceCacheService.getOrRecompute(
+        request.principals.workspaceId,
+        ['flatFieldMetadataMaps'],
+      );
 
-    return this.findCompactIds({
-      workspaceId,
-      accessGroups: buildCallerRelatedRecordPathAccessGroupsOrThrow({
-        request,
-        workspaceMembers: await this.findCallerWorkspaceMembers(
-          request.principals,
-        ),
-        flatFieldMetadataMaps,
-      }),
+    return buildPrincipalsRelatedRecordPathAccessGroupsOrThrow({
+      request,
+      workspaceMembers: [
+        await this.findPrincipalWorkspaceMember({
+          principals: request.principals,
+          rlsWorkspaceMemberPredicates:
+            request.metadataMaps.rlsWorkspaceMemberPredicates,
+        }),
+      ].filter(isDefined),
+      flatFieldMetadataMaps,
     });
   }
 
-  private async findCallerWorkspaceMembers({
-    workspaceId,
-    mainPrincipal,
-  }: Pick<
-    PermissionsPrincipalsWithRolesContext,
-    'workspaceId' | 'mainPrincipal'
-  >): Promise<RowLevelPermissionWorkspaceMember[]> {
+  private async findPrincipalWorkspaceMember({
+    principals: { workspaceId, mainPrincipal },
+    rlsWorkspaceMemberPredicates,
+  }: {
+    principals: Pick<
+      PermissionsPrincipalsWithRolesContext,
+      'workspaceId' | 'mainPrincipal'
+    >;
+    rlsWorkspaceMemberPredicates: Pick<
+      RlsWorkspaceMemberPredicates,
+      'relation'
+    >;
+  }): Promise<RlsWorkspaceMember | undefined> {
     if (!isPermissionMainPrincipalWorkspaceMember(mainPrincipal)) {
-      return [];
+      return undefined;
     }
 
     const { flatWorkspaceMemberMaps } =
@@ -103,7 +158,22 @@ export class AccessGroupReadService {
     const workspaceMember =
       flatWorkspaceMemberMaps.byId[mainPrincipal.workspaceMemberId];
 
-    return isDefined(workspaceMember) ? [workspaceMember] : [];
+    if (
+      !isDefined(workspaceMember) ||
+      !isNonEmptyArray(rlsWorkspaceMemberPredicates.relation)
+    ) {
+      return workspaceMember;
+    }
+
+    const { rlsWorkspaceMemberRelationValueMaps } =
+      await this.workspaceCacheService.getOrRecompute(workspaceId, [
+        'rlsWorkspaceMemberRelationValueMaps',
+      ]);
+
+    return attachRlsRelationValues({
+      workspaceMember,
+      rlsWorkspaceMemberRelationValueMaps,
+    });
   }
 
   private async findCompactIds({

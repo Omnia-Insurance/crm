@@ -20,7 +20,7 @@ import { RecordPermissionsReadService } from 'src/engine/permissions/record-perm
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
-import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
+import { ADMIN_ROLE_UNIVERSAL_IDENTIFIER } from 'src/engine/metadata-modules/role/constants/admin-role-universal-identifier.constant';
 import { PolicyWriteAuthorizationService } from 'src/modules/policy/services/policy-write-authorization.service';
 import { type PolicyUpdateTarget } from 'src/modules/policy/types/policy-update-target.type';
 
@@ -59,7 +59,7 @@ const PRINCIPALS = {
   mainPrincipal: {
     type: 'workspaceMember',
     workspaceMemberId: WORKSPACE_MEMBER_ID,
-    roleId: AGENT_ROLE_ID,
+    roleIds: [AGENT_ROLE_ID],
   },
   applicationPrincipal: { type: 'customApplication' },
 } as PermissionsPrincipalsWithRolesContext;
@@ -124,7 +124,7 @@ const buildCacheMaps = ({
         ]
       : [],
   ),
-  userWorkspaceRoleMap: { [USER_WORKSPACE_ID]: roleId },
+  userWorkspaceRoleMap: { [USER_WORKSPACE_ID]: [roleId] },
   flatRoleMaps: buildFlatEntityMaps([
     buildFlatRole({
       id: AGENT_ROLE_ID,
@@ -133,7 +133,7 @@ const buildCacheMaps = ({
     }),
     buildFlatRole({
       id: ADMIN_ROLE_ID,
-      universalIdentifier: STANDARD_ROLE.admin.universalIdentifier,
+      universalIdentifier: ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
       editWindowMinutes: 15,
     }),
   ]),

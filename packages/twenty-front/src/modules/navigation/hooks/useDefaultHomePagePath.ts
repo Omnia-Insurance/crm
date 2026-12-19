@@ -1,9 +1,10 @@
+import { isMetadataStoreEntityUpToDateFamilySelector } from '@/metadata-store/states/isMetadataStoreEntityUpToDateFamilySelector';
 import { currentUserState } from '@/auth/states/currentUserState';
-import { metadataStoreState } from '@/metadata-store/states/metadataStoreState';
-import { metadataStoreStatusFamilySelector } from '@/metadata-store/states/metadataStoreStatusFamilySelector';
-import { useMemberSidebarObjectMetadataItems } from '@/navigation-menu-item/display/hooks/useMemberSidebarObjectMetadataItems';
+import { useNavigationMenuItemsByFolder } from '@/navigation-menu-item/display/folder/hooks/useNavigationMenuItemsByFolder';
 import { useNavigationMenuItemSectionItems } from '@/navigation-menu-item/display/hooks/useNavigationMenuItemSectionItems';
-import { MEMBER_LANDING_OBJECT_ORDER } from '@/navigation/constants/MemberLandingObjectOrder';
+import { useNavigationMenuItemsData } from '@/navigation-menu-item/display/hooks/useNavigationMenuItemsData';
+import { useSortedNavigationMenuItems } from '@/navigation-menu-item/display/hooks/useSortedNavigationMenuItems';
+import { getHomeNavigationMenuItemsInDisplayOrder } from '@/navigation-menu-item/display/utils/getHomeNavigationMenuItemsInDisplayOrder';
 import { type ObjectPathInfo } from '@/navigation/types/ObjectPathInfo';
 import { getFirstNavigationMenuItemLink } from '@/navigation/utils/getFirstNavigationMenuItemLink';
 import { computeObjectViewTargetIds } from '@/views/utils/computeObjectViewTargetIds';
@@ -11,44 +12,42 @@ import { useFilteredObjectMetadataItems } from '@/object-metadata/hooks/useFilte
 import { objectMetadataItemsSelector } from '@/object-metadata/states/objectMetadataItemsSelector';
 import { filterReadableActiveObjectMetadataItems } from '@/object-metadata/utils/filterReadableActiveObjectMetadataItems';
 import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
-import { useHasPermissionFlag } from '@/settings/roles/hooks/useHasPermissionFlag';
 import { useIsMobile } from 'twenty-ui/utilities';
 import { useAtomFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilySelectorValue';
-import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
 import { viewsSelector } from '@/views/states/selectors/viewsSelector';
+import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
 import isEmpty from 'lodash.isempty';
 import { useCallback, useMemo } from 'react';
 import { AppPath, SettingsPath } from 'twenty-shared/types';
 import { getAppPath, getSettingsPath, isDefined } from 'twenty-shared/utils';
-import { PermissionFlagType } from '~/generated-metadata/graphql';
+import { FeatureFlagKey } from '~/generated-metadata/graphql';
 
 export const useDefaultHomePagePath = () => {
   const currentUser = useAtomStateValue(currentUserState);
   const isMobile = useIsMobile();
   const { objectPermissionsByObjectMetadataId } = useObjectPermissions();
-  const metadataStore = useAtomFamilyStateValue(
-    metadataStoreState,
+  const areObjectMetadataItemsLoaded = useAtomFamilySelectorValue(
+    isMetadataStoreEntityUpToDateFamilySelector,
     'objectMetadataItems',
   );
-  const areObjectMetadataItemsLoaded = metadataStore.status === 'up-to-date';
-  const navigationMenuItemsStatus = useAtomFamilySelectorValue(
-    metadataStoreStatusFamilySelector,
+  const areNavigationMenuItemsLoaded = useAtomFamilySelectorValue(
+    isMetadataStoreEntityUpToDateFamilySelector,
     'navigationMenuItems',
   );
-  const areNavigationMenuItemsLoaded =
-    navigationMenuItemsStatus === 'up-to-date';
 
   const { activeObjectMetadataItems } = useFilteredObjectMetadataItems();
   const objectMetadataItems = useAtomStateValue(objectMetadataItemsSelector);
   const views = useAtomStateValue(viewsSelector);
-  const navigationMenuItemsInDisplayOrder = useNavigationMenuItemSectionItems();
-  // OMNIA-CUSTOM: users without LAYOUTS land on their role's sidebar list, never on a hidden object.
-  const hasLayoutsPermission = useHasPermissionFlag(PermissionFlagType.LAYOUTS);
-  const {
-    isLoaded: isMemberSidebarLoaded,
-    objectMetadataItems: memberSidebarObjectMetadataItems,
-  } = useMemberSidebarObjectMetadataItems();
+  const isCustomizableSidebarEnabled = useIsFeatureEnabled(
+    FeatureFlagKey.IS_CUSTOMIZABLE_SIDEBAR_ENABLED,
+  );
+  const legacyNavigationMenuItemsInDisplayOrder =
+    useNavigationMenuItemSectionItems({ shouldFlattenTopLevelSections: true });
+  const { workspaceNavigationMenuItems } = useNavigationMenuItemsData();
+  const { workspaceNavigationMenuItemsSorted } = useSortedNavigationMenuItems();
+  const { workspaceNavigationMenuItemsByFolder } =
+    useNavigationMenuItemsByFolder();
 
   const readableNonSystemObjectMetadataItems = useMemo(
     () =>
@@ -74,6 +73,30 @@ export const useDefaultHomePagePath = () => {
     },
     [views],
   );
+
+  const navigationMenuItemsInDisplayOrder = useMemo(() => {
+    if (!isCustomizableSidebarEnabled) {
+      return legacyNavigationMenuItemsInDisplayOrder;
+    }
+
+    return getHomeNavigationMenuItemsInDisplayOrder({
+      workspaceNavigationMenuItems,
+      workspaceNavigationMenuItemsSorted,
+      workspaceNavigationMenuItemsByFolder,
+      objectMetadataItems,
+      views,
+      objectPermissionsByObjectMetadataId,
+    });
+  }, [
+    isCustomizableSidebarEnabled,
+    legacyNavigationMenuItemsInDisplayOrder,
+    workspaceNavigationMenuItems,
+    workspaceNavigationMenuItemsSorted,
+    workspaceNavigationMenuItemsByFolder,
+    objectMetadataItems,
+    objectPermissionsByObjectMetadataId,
+    views,
+  ]);
 
   const firstNavigationMenuItemLink = useMemo(
     () =>
@@ -103,31 +126,6 @@ export const useDefaultHomePagePath = () => {
     return { objectMetadataItem: firstObjectMetadataItem, viewId };
   }, [getTargetViewId, readableNonSystemObjectMetadataItems]);
 
-  // OMNIA-CUSTOM: members land on Leads (then the next MEMBER_LANDING_OBJECT_ORDER object)
-  // even though their sidebar lists Dashboards first.
-  const memberLandingPath = useMemo(() => {
-    const memberLandingObjectMetadataItem =
-      MEMBER_LANDING_OBJECT_ORDER.map((nameSingular) =>
-        memberSidebarObjectMetadataItems.find(
-          (objectMetadataItem) =>
-            objectMetadataItem.nameSingular === nameSingular,
-        ),
-      ).find(isDefined) ?? memberSidebarObjectMetadataItems.at(0);
-
-    // Desktop /home redirects back to this path, so use upstream's landing for nothing readable
-    if (!isDefined(memberLandingObjectMetadataItem)) {
-      return getSettingsPath(SettingsPath.ProfilePage);
-    }
-
-    const viewId = getTargetViewId(memberLandingObjectMetadataItem.id);
-
-    return getAppPath(
-      AppPath.RecordIndexPage,
-      { objectNamePlural: memberLandingObjectMetadataItem.namePlural },
-      isDefined(viewId) ? { viewId } : undefined,
-    );
-  }, [getTargetViewId, memberSidebarObjectMetadataItems]);
-
   const defaultHomePagePath = useMemo(() => {
     if (!isDefined(currentUser)) {
       return AppPath.SignInUp;
@@ -140,11 +138,6 @@ export const useDefaultHomePagePath = () => {
     // Both stores are empty right after login; deciding now would pick a wrong fallback.
     if (!areObjectMetadataItemsLoaded || !areNavigationMenuItemsLoaded) {
       return AppPath.Index;
-    }
-
-    // OMNIA-CUSTOM: members never get the nav-tree or alphabetical fallback; wait for their list.
-    if (!hasLayoutsPermission) {
-      return isMemberSidebarLoaded ? memberLandingPath : AppPath.Index;
     }
 
     if (isEmpty(readableNonSystemObjectMetadataItems)) {
@@ -172,9 +165,6 @@ export const useDefaultHomePagePath = () => {
     readableNonSystemObjectMetadataItems,
     areObjectMetadataItemsLoaded,
     areNavigationMenuItemsLoaded,
-    hasLayoutsPermission,
-    isMemberSidebarLoaded,
-    memberLandingPath,
     firstNavigationMenuItemLink,
     firstObjectPathInfo,
   ]);

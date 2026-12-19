@@ -40,6 +40,7 @@ export { workflowAiAgentActionSchema } from './schemas/ai-agent-action-schema';
 export { workflowAiAgentActionSettingsSchema } from './schemas/ai-agent-action-settings-schema';
 export { workflowAiAgentConversationConfigSchema } from './schemas/ai-agent-conversation-config-schema';
 export { workflowAiAgentInlineConfigSchema } from './schemas/ai-agent-inline-config-schema';
+export { workflowAppEventTriggerSchema } from './schemas/app-event-trigger-schema';
 export { baseTriggerSchema } from './schemas/base-trigger-schema';
 export { baseWorkflowActionSchema } from './schemas/base-workflow-action-schema';
 export { baseWorkflowActionSettingsSchema } from './schemas/base-workflow-action-settings-schema';
@@ -171,6 +172,7 @@ export type {
 export type { WorkflowStepWait } from './types/WorkflowStepWait';
 export { canObjectBeManagedByAutomation } from './utils/canObjectBeManagedByAutomation';
 export { extractRawVariableNamePart } from './utils/extractRawVariableNameParts';
+export { getDefaultMcpToolInputFromJsonSchema } from './utils/getDefaultMcpToolInputFromJsonSchema';
 export { getFunctionInputFromInputSchema } from './utils/getFunctionInputFromInputSchema';
 export { getWorkflowAiAgentStepConfigIssues } from './utils/getWorkflowAiAgentStepConfigIssues';
 export { getWorkflowRunContext } from './utils/getWorkflowRunContext';
@@ -241,6 +243,7 @@ export type {
   OutputSchemaV2,
   VariableSearchResult,
 } from './workflow-schema/types/OutputSchema';
+export { buildAppEventTriggerOutputSchema } from './workflow-schema/utils/build-app-event-trigger-output-schema';
 export { buildManualTriggerMetadataNode } from './workflow-schema/utils/build-manual-trigger-metadata-node';
 export { collectOutputSchemaPaths } from './workflow-schema/utils/collect-output-schema-paths';
 export type { OutputSchemaPathFailure } from './workflow-schema/utils/find-output-schema-path-failure';

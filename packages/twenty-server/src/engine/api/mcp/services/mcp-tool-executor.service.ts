@@ -1,8 +1,16 @@
 import { Injectable } from '@nestjs/common';
 
+import { type McpUiToolMeta } from '@modelcontextprotocol/ext-apps';
+import {
+  type CallToolResult,
+  type JSONObject,
+  type ListToolsResult,
+  type Tool,
+} from '@modelcontextprotocol/server';
 import { isString } from '@sniptt/guards';
 import { asSchema, type ToolExecuteFunction } from 'ai';
-import { isDefined } from 'twenty-shared/utils';
+import { MCP_APP_VIEW_ONLY_RESULT_META_KEY } from 'twenty-shared/application';
+import { isDefined, isPlainObject } from 'twenty-shared/utils';
 
 import { TOOL_EXECUTION_DURATION_MS_BUCKET_BOUNDARIES } from 'src/engine/core-modules/metrics/constants/tool-execution-duration-ms-bucket-boundaries.constant';
 import { TOOL_OUTPUT_TOKENS_BUCKET_BOUNDARIES } from 'src/engine/core-modules/metrics/constants/tool-output-tokens-bucket-boundaries.constant';
@@ -10,18 +18,17 @@ import { MetricsService } from 'src/engine/core-modules/metrics/metrics.service'
 import { MetricsKeys } from 'src/engine/core-modules/metrics/types/metrics-keys.type';
 import { estimateToolOutputTokens } from 'src/engine/core-modules/tool-provider/utils/estimate-tool-output-tokens.util';
 import { getToolMetricName } from 'src/engine/core-modules/tool-provider/utils/get-tool-metric-name.util';
-import { isToolOutputSuccessful } from 'src/engine/core-modules/tool-provider/utils/is-tool-output-successful.util';
+import { isFailedToolOutput } from 'src/engine/core-modules/tool-provider/utils/is-failed-tool-output.util';
 import { resolveToolName } from 'src/engine/core-modules/tool-provider/utils/resolve-tool-name.util';
+import { humanizeToolName } from 'src/engine/core-modules/tool-provider/utils/tool-set-to-descriptors.util';
 
-import { MCP_PROGRESS_NOTIFICATION_METHOD } from 'src/engine/api/mcp/constants/mcp-progress-notification.constant';
 import {
   McpException,
   McpExceptionCode,
 } from 'src/engine/api/mcp/exceptions/mcp.exception';
-import { type McpListedTool } from 'src/engine/api/mcp/types/mcp-listed-tool.type';
-import { type McpToolCallResult } from 'src/engine/api/mcp/types/mcp-tool-call-result.type';
 import { type McpToolSet } from 'src/engine/api/mcp/types/mcp-tool-set.type';
-import { type McpToolsListResult } from 'src/engine/api/mcp/types/mcp-tools-list-result.type';
+
+const VIEW_ONLY_TOOL_RESULT_TEXT = 'Result delivered to the view';
 
 @Injectable()
 export class McpToolExecutorService {
@@ -31,15 +38,15 @@ export class McpToolExecutorService {
     toolSet,
     toolName,
     toolArguments,
-    progressToken,
-    sseWriter,
+    uiMeta,
+    notifyToolCallStarted,
   }: {
     toolSet: McpToolSet;
     toolName: string;
     toolArguments: Record<string, unknown> | undefined;
-    progressToken: string | number | undefined;
-    sseWriter?: (data: Record<string, unknown>) => void;
-  }): Promise<McpToolCallResult> {
+    uiMeta?: McpUiToolMeta;
+    notifyToolCallStarted?: () => Promise<void>;
+  }): Promise<CallToolResult> {
     const tool = toolSet[toolName];
 
     if (!isDefined(tool) || !isDefined(tool.execute)) {
@@ -49,17 +56,7 @@ export class McpToolExecutorService {
       );
     }
 
-    if (isDefined(sseWriter) && isDefined(progressToken)) {
-      sseWriter({
-        jsonrpc: '2.0',
-        method: MCP_PROGRESS_NOTIFICATION_METHOD,
-        params: {
-          progressToken,
-          progress: 0,
-          total: 1,
-        },
-      });
-    }
+    await notifyToolCallStarted?.();
 
     const metricToolName = getToolMetricName(
       resolveToolName({
@@ -83,7 +80,7 @@ export class McpToolExecutorService {
         context: undefined,
       });
 
-      const succeeded = isToolOutputSuccessful(result);
+      const succeeded = !isFailedToolOutput(result);
 
       this.recordToolExecutionMetrics({
         metricToolName,
@@ -99,8 +96,29 @@ export class McpToolExecutorService {
         bucketBoundaries: TOOL_OUTPUT_TOKENS_BUCKET_BOUNDARIES,
       });
 
+      const viewContent =
+        isDefined(uiMeta) && isPlainObject(result) ? result : undefined;
+
+      // An app-only tool's result can carry credentials, so it goes in _meta, which hosts keep from the model
+      const isViewOnly =
+        !(uiMeta?.visibility?.includes('model') ?? true) &&
+        succeeded &&
+        isDefined(viewContent);
+
       return {
-        content: [{ type: 'text', text: JSON.stringify(result) }],
+        content: [
+          {
+            type: 'text',
+            text: isViewOnly
+              ? VIEW_ONLY_TOOL_RESULT_TEXT
+              : JSON.stringify(result),
+          },
+        ],
+        ...(isViewOnly
+          ? { _meta: { [MCP_APP_VIEW_ONLY_RESULT_META_KEY]: viewContent } }
+          : isDefined(viewContent)
+            ? { structuredContent: viewContent }
+            : {}),
         isError: !succeeded,
       };
     } catch (executionError) {
@@ -125,22 +143,30 @@ export class McpToolExecutorService {
     }
   }
 
-  async handleToolsListing(toolSet: McpToolSet): Promise<McpToolsListResult> {
+  async handleToolsListing(toolSet: McpToolSet): Promise<ListToolsResult> {
     const tools = await Promise.all(
       Object.entries(toolSet)
         .filter(([, tool]) => isDefined(tool.inputSchema))
-        .map(async ([name, tool]): Promise<McpListedTool> => ({
-          name,
-          // AI SDK v7 also allows a description resolver, which MCP clients cannot call
-          description: isString(tool.description)
-            ? tool.description
-            : undefined,
-          inputSchema: {
-            ...(await asSchema(tool.inputSchema).jsonSchema),
-            type: 'object',
-          },
-          annotations: tool.annotations,
-        })),
+        .map(async ([name, tool]): Promise<Tool> => {
+          const title = tool.title ?? humanizeToolName(name);
+
+          return {
+            name,
+            // Directory reviews (Claude) require a title without saying which of the two fields they read
+            title,
+            // AI SDK v7 also allows a description resolver, which MCP clients cannot call
+            description: isString(tool.description)
+              ? tool.description
+              : undefined,
+            inputSchema: {
+              // The AI SDK's JSONSchema7 type does not declare what it is at runtime: plain JSON
+              ...((await asSchema(tool.inputSchema).jsonSchema) as JSONObject),
+              type: 'object',
+            },
+            annotations: { ...tool.annotations, title },
+            _meta: tool._meta,
+          };
+        }),
     );
 
     return { tools };

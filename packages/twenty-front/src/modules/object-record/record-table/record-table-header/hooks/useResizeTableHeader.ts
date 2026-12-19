@@ -1,6 +1,5 @@
 import { useLingui } from '@lingui/react';
 import { useUpdateRecordField } from '@/object-record/record-field/hooks/useUpdateRecordField';
-import { getRecordFieldColumnKey } from '@/object-record/record-field/utils/getRecordFieldColumnKey';
 import { RecordTableWidgetContext } from '@/object-record/record-table-widget/contexts/RecordTableWidgetContext';
 import { getViewPersistTarget } from '@/object-record/record-table-widget/utils/getViewPersistTarget';
 
@@ -13,7 +12,7 @@ import { recordTableWidthComponentState } from '@/object-record/record-table/sta
 
 import { useIsRecordTableCheckboxColumnHidden } from '@/object-record/record-table/hooks/useIsRecordTableCheckboxColumnHidden';
 import { isRecordTableDragColumnHiddenComponentState } from '@/object-record/record-table/states/isRecordTableDragColumnHiddenComponentState';
-import { resizedFieldMetadataIdComponentState } from '@/object-record/record-table/states/resizedFieldMetadataIdComponentState';
+import { resizedRecordFieldIdComponentState } from '@/object-record/record-table/states/resizedRecordFieldIdComponentState';
 import { resizeFieldOffsetComponentState } from '@/object-record/record-table/states/resizeFieldOffsetComponentState';
 import { useRecordTableFirstColumnWidthOverride } from '@/object-record/record-table/hooks/useRecordTableFirstColumnWidthOverride';
 import { computeLastRecordTableColumnWidth } from '@/object-record/record-table/utils/computeLastRecordTableColumnWidth';
@@ -32,7 +31,11 @@ import { useSaveRecordFields } from '@/views/hooks/useSaveRecordFields';
 import { useStore } from 'jotai';
 import { useCallback, useContext, useState } from 'react';
 import { getLocaleTextDirection } from 'twenty-shared/translations';
-import { findById, throwIfNotDefined } from 'twenty-shared/utils';
+import {
+  findById,
+  findByProperty,
+  throwIfNotDefined,
+} from 'twenty-shared/utils';
 
 export const useResizeTableHeader = () => {
   const { recordTableId, visibleRecordFields } = useRecordTableContextOrThrow();
@@ -54,14 +57,12 @@ export const useResizeTableHeader = () => {
     number | null
   >(null);
 
-  const [resizedFieldMetadataId, setResizedFieldMetadataId] =
-    useAtomComponentState(resizedFieldMetadataIdComponentState);
+  const [resizedRecordFieldId, setResizedRecordFieldId] = useAtomComponentState(
+    resizedRecordFieldIdComponentState,
+  );
 
-  // OMNIA-CUSTOM: the resize state holds the column key; a relation sub-field column shares fieldMetadataItemId
-  // with its relation
   const recordField = visibleRecordFields.find(
-    (visibleRecordField) =>
-      getRecordFieldColumnKey(visibleRecordField) === resizedFieldMetadataId,
+    findByProperty('id', resizedRecordFieldId),
   );
 
   const { resetRecordSelection } = useResetRecordSelection();
@@ -181,7 +182,7 @@ export const useResizeTableHeader = () => {
   const handleResizeHandlerEnd = useCallback(async () => {
     throwIfNotDefined(recordField, 'recordField');
 
-    if (!resizedFieldMetadataId) {
+    if (!resizedRecordFieldId) {
       return;
     }
 
@@ -196,11 +197,10 @@ export const useResizeTableHeader = () => {
 
     store.set(resizeFieldOffset, 0);
     setInitialPointerPositionX(null);
-    setResizedFieldMetadataId(null);
+    setResizedRecordFieldId(null);
 
     if (nextWidth !== recordField.size) {
-      // OMNIA-CUSTOM: by record field id; the column key of a sub-field column is not one
-      const updatedRecordField = updateRecordField(recordField.id, {
+      const updatedRecordField = updateRecordField(resizedRecordFieldId, {
         size: nextWidth,
       });
 
@@ -221,10 +221,10 @@ export const useResizeTableHeader = () => {
     setDragSelectionStartEnabled(true);
   }, [
     saveRecordFields,
-    resizedFieldMetadataId,
+    resizedRecordFieldId,
     resizeFieldOffset,
     store,
-    setResizedFieldMetadataId,
+    setResizedRecordFieldId,
     updateRecordField,
     setDragSelectionStartEnabled,
     recordField,
@@ -232,7 +232,7 @@ export const useResizeTableHeader = () => {
   ]);
 
   useTrackPointer({
-    shouldTrackPointer: resizedFieldMetadataId !== null,
+    shouldTrackPointer: resizedRecordFieldId !== null,
     onMouseDown: handleResizeHandlerStart,
     onMouseMove: handleResizeHandlerMove,
     onMouseUp: handleResizeHandlerEnd,

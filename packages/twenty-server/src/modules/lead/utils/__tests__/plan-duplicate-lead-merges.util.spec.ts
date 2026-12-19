@@ -34,7 +34,10 @@ describe('planDuplicateLeadMerges', () => {
     });
 
     expect(plan.merges).toEqual([
-      { keptLeadId: 'lead-oldest', absorbedLeadIds: ['lead-middle', 'lead-newer'] },
+      {
+        keptLeadId: 'lead-oldest',
+        absorbedLeadIds: ['lead-middle', 'lead-newer'],
+      },
     ]);
   });
 
@@ -92,7 +95,10 @@ describe('planDuplicateLeadMerges', () => {
   it('breaks a creation-time tie by id so the plan is stable', () => {
     const plan = planDuplicateLeadMerges({
       maxGroupSize: 25,
-      candidates: [buildCandidate({ id: 'lead-b' }), buildCandidate({ id: 'lead-a' })],
+      candidates: [
+        buildCandidate({ id: 'lead-b' }),
+        buildCandidate({ id: 'lead-a' }),
+      ],
     });
 
     expect(plan.merges[0]?.keptLeadId).toBe('lead-a');

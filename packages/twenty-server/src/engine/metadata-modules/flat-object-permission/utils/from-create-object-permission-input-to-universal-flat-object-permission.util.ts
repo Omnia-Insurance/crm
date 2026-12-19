@@ -53,8 +53,7 @@ export const fromCreateObjectPermissionInputToUniversalFlatObjectPermission = ({
     canUpdateObjectRecords: canUpdateObjectRecords ?? undefined,
     canSoftDeleteObjectRecords: canSoftDeleteObjectRecords ?? undefined,
     canDestroyObjectRecords: canDestroyObjectRecords ?? undefined,
-    // OMNIA-CUSTOM: per-object sidebar visibility and edit window (C3, C4)
-    showInSidebar: createObjectPermissionInput.showInSidebar ?? undefined,
+    // OMNIA-CUSTOM: per-object policy edit window (C3)
     editWindowMinutes:
       createObjectPermissionInput.editWindowMinutes ?? undefined,
     createdAt: now,

@@ -1,27 +1,24 @@
 import { msg } from '@lingui/core/macro';
 import { isString } from '@sniptt/guards';
 import {
-  type EventTriggerManifestSettings,
+  type RecordEventTriggerManifestSettings,
   type DatabaseEventTriggerSettings,
   isRecordEventTriggerManifestSettings,
 } from 'twenty-shared/application';
-import { type ValidationRuleBindings } from 'twenty-shared/types';
-import {
-  compileValidationRuleExpression,
-  isDefined,
-} from 'twenty-shared/utils';
+import { type ExpressionNode } from 'twenty-shared/expression';
+import { isDefined } from 'twenty-shared/utils';
 
+import { computeDatabaseEventWatchedFieldName } from 'src/engine/core-modules/application/application-manifest/utils/compute-database-event-watched-field-name.util';
 import { type DatabaseEventTriggerManifestLookup } from 'src/engine/core-modules/application/application-manifest/types/database-event-trigger-manifest-lookup.type';
-import { computeWorkflowWatchedFieldName } from 'src/engine/core-modules/application/application-manifest/utils/compute-workflow-watched-field-name.util';
 import { findDatabaseEventTriggerManifestField } from 'src/engine/core-modules/application/application-manifest/utils/find-database-event-trigger-manifest-field.util';
 import { findDatabaseEventTriggerManifestObjectNameSingular } from 'src/engine/core-modules/application/application-manifest/utils/find-database-event-trigger-manifest-object-name-singular.util';
 import { findDatabaseEventTriggerManifestObjectUniversalIdentifier } from 'src/engine/core-modules/application/application-manifest/utils/find-database-event-trigger-manifest-object-universal-identifier.util';
-import { listDatabaseEventTriggerManifestObjectFields } from 'src/engine/core-modules/application/application-manifest/utils/list-database-event-trigger-manifest-object-fields.util';
+import { listDatabaseEventTriggerManifestConditionFields } from 'src/engine/core-modules/application/application-manifest/utils/list-database-event-trigger-manifest-condition-fields.util';
 import {
   ApplicationException,
   ApplicationExceptionCode,
 } from 'src/engine/core-modules/application/application.exception';
-import { toDatabaseEventTriggerConditionField } from 'src/engine/workspace-event-emitter/utils/build-database-event-trigger-condition-fields.util';
+import { compileValidationRuleTree } from 'src/engine/metadata-modules/validation-rule/utils/compile-validation-rule-tree.util';
 
 const ANY_OBJECT = '*';
 
@@ -41,7 +38,7 @@ const throwInvalidTrigger = ({
   );
 };
 
-const compileConditionOrThrow = ({
+const compileConditionTreeOrThrow = ({
   condition,
   objectUniversalIdentifier,
   lookup,
@@ -51,7 +48,7 @@ const compileConditionOrThrow = ({
   objectUniversalIdentifier: string | undefined;
   lookup: DatabaseEventTriggerManifestLookup;
   subject: string;
-}): ValidationRuleBindings => {
+}): ExpressionNode => {
   if (!isDefined(objectUniversalIdentifier)) {
     return throwInvalidTrigger({
       subject,
@@ -59,19 +56,16 @@ const compileConditionOrThrow = ({
     });
   }
 
-  const fields = listDatabaseEventTriggerManifestObjectFields({
-    lookup,
-    objectUniversalIdentifier,
-  })
-    .map(toDatabaseEventTriggerConditionField)
-    .filter(isDefined);
-  const compilation = compileValidationRuleExpression({
+  const compilation = compileValidationRuleTree({
     expression: condition,
-    fields,
+    fields: listDatabaseEventTriggerManifestConditionFields({
+      lookup,
+      objectUniversalIdentifier,
+    }),
   });
 
   return compilation.isValid
-    ? compilation.bindings
+    ? compilation.tree
     : throwInvalidTrigger({
         subject,
         reason: `condition "${condition}" is invalid: ${compilation.errorMessage}`,
@@ -101,7 +95,7 @@ export const resolveDatabaseEventTriggerManifestSettingsOrThrow = ({
   lookup,
   subject,
 }: {
-  settings: EventTriggerManifestSettings | DatabaseEventTriggerSettings;
+  settings: RecordEventTriggerManifestSettings | DatabaseEventTriggerSettings;
   lookup: DatabaseEventTriggerManifestLookup;
   subject: string;
 }): DatabaseEventTriggerSettings => {
@@ -111,18 +105,23 @@ export const resolveDatabaseEventTriggerManifestSettingsOrThrow = ({
   });
 
   if (!isRecordEventTriggerManifestSettings(settings)) {
-    const { conditionBindings: _conditionBindings, ...legacySettings } =
-      settings;
+    // Picked, so a tree or the bindings of an older export are never taken from a definition
+    const { eventName, updatedFields, batchMode } = settings;
+    const legacySettings = {
+      eventName,
+      ...(isDefined(updatedFields) && { updatedFields }),
+      ...(isDefined(batchMode) && { batchMode }),
+    };
 
     if (!isDefined(condition)) {
       return legacySettings;
     }
 
-    const [objectNameSingular] = settings.eventName.split('.');
+    const [objectNameSingular] = eventName.split('.');
 
     return {
       ...legacySettings,
-      conditionBindings: compileConditionOrThrow({
+      conditionTree: compileConditionTreeOrThrow({
         condition,
         objectUniversalIdentifier:
           objectNameSingular === ANY_OBJECT
@@ -175,13 +174,13 @@ export const resolveDatabaseEventTriggerManifestSettingsOrThrow = ({
         });
       }
 
-      const watchedFieldName = computeWorkflowWatchedFieldName(field);
+      const watchedFieldName = computeDatabaseEventWatchedFieldName(field);
 
       return isDefined(watchedFieldName)
         ? watchedFieldName
         : throwInvalidTrigger({
             subject,
-            reason: `${field.name} cannot be watched, only relations to a single record change on update`,
+            reason: `${field.name} cannot be watched: only a relation to a single record, or one target of a morph relation, changes on update`,
           });
     },
   );
@@ -190,8 +189,7 @@ export const resolveDatabaseEventTriggerManifestSettingsOrThrow = ({
     eventName: `${objectNameSingular}.${action}`,
     ...(isDefined(updatedFields) && { updatedFields }),
     ...(isDefined(condition) && {
-      condition,
-      conditionBindings: compileConditionOrThrow({
+      conditionTree: compileConditionTreeOrThrow({
         condition,
         objectUniversalIdentifier,
         lookup,

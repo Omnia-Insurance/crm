@@ -41,8 +41,10 @@ const MOCK_FLAT_APPLICATION: FlatApplication = {
   grantedCapabilities: [],
   grantedIframeMediaPermissions: [],
   logicFunctionLayerId: null,
-  defaultRoleId: null,
   defaultRole: null,
+  requestedRoleId: null,
+  allowedOutboundHosts: null,
+  acceptedBillingPrices: null,
   settingsCustomTabFrontComponentId: null,
   healthCheckLogicFunctionId: null,
   isUserHealthCheckEnabled: false,
@@ -112,6 +114,8 @@ const getUpdatedFlatFieldMetadata = ({
     flatViewFilterMaps: createEmptyFlatEntityMaps(),
     flatViewGroupMaps: createEmptyFlatEntityMaps(),
     flatViewMaps: createEmptyFlatEntityMaps(),
+    flatViewSortMaps: createEmptyFlatEntityMaps(),
+    flatFieldMetadataOptionMaps: createEmptyFlatEntityMaps(),
     flatViewFieldMaps: createEmptyFlatEntityMaps(),
   });
 

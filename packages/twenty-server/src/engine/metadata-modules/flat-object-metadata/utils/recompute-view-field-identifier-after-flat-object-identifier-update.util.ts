@@ -54,6 +54,7 @@ export const recomputeViewFieldIdentifierAfterFlatObjectIdentifierUpdate = ({
     });
     const labelMetadataIdentifierViewField = flatViewFields.find(
       (viewField) =>
+        viewField.isCanonical &&
         viewField.fieldMetadataId === updatedLabelIdentifierFieldMetadataId,
     );
 
@@ -76,6 +77,7 @@ export const recomputeViewFieldIdentifierAfterFlatObjectIdentifierUpdate = ({
         isVisible: true,
         isActive: true,
         isSystemSideEffect: flatView.isSystemSideEffect,
+        isCanonical: true,
         size: DEFAULT_VIEW_FIELD_SIZE,
         viewId: flatView.id,
         viewUniversalIdentifier: flatView.universalIdentifier,
@@ -86,10 +88,13 @@ export const recomputeViewFieldIdentifierAfterFlatObjectIdentifierUpdate = ({
         deletedAt: null,
         universalIdentifier: viewFieldId,
         aggregateOperation: null,
+        relationTargetFieldMetadataId: null,
+        relationScope: null,
+        relationTargetFieldMetadataUniversalIdentifier: null,
+        universalRelationScope: null,
+        label: null,
         viewFieldGroupId: null,
         viewFieldGroupUniversalIdentifier: null,
-        // OMNIA-CUSTOM: only user-added relation sub-field columns set this
-        subFieldName: null,
         overrides: null,
         universalOverrides: null,
         applicationId: existingFlatObjectMetadata.applicationId,

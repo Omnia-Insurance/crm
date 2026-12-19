@@ -20,11 +20,11 @@ import { type APP_LOCALES } from 'twenty-shared/translations';
 
 import { type ObjectRecordFilter } from 'src/engine/api/graphql/workspace-query-builder/interfaces/object-record.interface';
 
-import { GraphqlQueryParser } from 'src/engine/api/graphql/graphql-query-runner/graphql-query-parsers/graphql-query.parser';
+import { CommonQueryParser } from 'src/engine/api/common/common-query-parsers/common-query.parser';
 import {
   decodeCursor,
   encodeCursorData,
-} from 'src/engine/api/graphql/graphql-query-runner/utils/cursors.util';
+} from 'src/engine/api/common/utils/cursors.util';
 import { isQueryCanceledError } from 'src/engine/api/graphql/workspace-query-runner/utils/is-query-canceled-error.util';
 import { FileUrlService } from 'src/engine/core-modules/file/file-url/file-url.service';
 import { extractFileIdFromUrl } from 'src/engine/core-modules/file/files-field/utils/extract-file-id-from-url.util';
@@ -43,6 +43,7 @@ import { formatSearchTerms } from 'src/engine/core-modules/search/utils/format-s
 import { normalizeSearchInput } from 'src/engine/core-modules/search/utils/normalize-search-input';
 import { shouldRunIlikeFallback } from 'src/engine/core-modules/search/utils/should-run-ilike-fallback';
 import { TwentyConfigService } from 'src/engine/core-modules/twenty-config/twenty-config.service';
+import { WorkspaceManyOrAllFlatEntityMapsCacheService } from 'src/engine/metadata-modules/flat-entity/services/workspace-many-or-all-flat-entity-maps-cache.service';
 import { type IDataloaders } from 'src/engine/dataloaders/dataloader.interface';
 import { computeCompositeColumnName } from 'src/engine/metadata-modules/field-metadata/utils/compute-column-name.util';
 import { isCompositeFieldMetadataType } from 'src/engine/metadata-modules/field-metadata/utils/is-composite-field-metadata-type.util';
@@ -77,7 +78,64 @@ export class SearchService {
     private readonly fileUrlService: FileUrlService,
     private readonly twentyConfigService: TwentyConfigService,
     private readonly applicationTranslationCatalogService: ApplicationTranslationCatalogService,
+    private readonly workspaceManyOrAllFlatEntityMapsCacheService: WorkspaceManyOrAllFlatEntityMapsCacheService,
   ) {}
+
+  async search({
+    workspaceId,
+    searchInput,
+    limit,
+    filter,
+    includedObjectNameSingulars,
+    excludedObjectNameSingulars,
+    after,
+    loaders,
+    locale,
+  }: {
+    workspaceId: string;
+    loaders?: IDataloaders;
+    locale: keyof typeof APP_LOCALES | undefined;
+  } & SearchArgs): Promise<SearchResultConnectionDTO> {
+    const { flatObjectMetadataMaps, flatFieldMetadataMaps } =
+      await this.workspaceManyOrAllFlatEntityMapsCacheService.getOrRecomputeManyOrAllFlatEntityMaps(
+        {
+          workspaceId,
+          flatMapsKeys: ['flatObjectMetadataMaps', 'flatFieldMetadataMaps'],
+        },
+      );
+
+    const flatObjectMetadatas = Object.values(
+      flatObjectMetadataMaps.byUniversalIdentifier,
+    ).filter(isDefined);
+
+    const filteredObjectMetadataItems = this.filterObjectMetadataItems({
+      flatObjectMetadatas,
+      includedObjectNameSingulars: includedObjectNameSingulars ?? [],
+      excludedObjectNameSingulars: excludedObjectNameSingulars ?? [],
+    });
+
+    const allRecordsWithObjectMetadataItems =
+      await this.getAllRecordsWithObjectMetadataItems({
+        flatObjectMetadatas: filteredObjectMetadataItems,
+        flatFieldMetadataMaps,
+        searchInput,
+        limit,
+        filter,
+        includedObjectNameSingulars,
+        excludedObjectNameSingulars,
+        after,
+      });
+
+    return await this.computeSearchObjectResults({
+      recordsWithObjectMetadataItems: allRecordsWithObjectMetadataItems,
+      flatFieldMetadataMaps,
+      workspaceId,
+      limit,
+      after,
+      loaders,
+      locale,
+    });
+  }
 
   async getAllRecordsWithObjectMetadataItems({
     flatObjectMetadatas,
@@ -303,19 +361,19 @@ export class SearchService {
 
     const { flatObjectMetadataMaps } = entityManager.internalContext;
 
-    const queryParser = new GraphqlQueryParser(
+    const queryParser = new CommonQueryParser({
       flatObjectMetadata,
       flatObjectMetadataMaps,
       flatFieldMetadataMaps,
-    );
+    });
 
-    queryParser.applyFilterToBuilder(
+    queryParser.applyFilterToBuilder({
       queryBuilder,
-      flatObjectMetadata.nameSingular,
-      filter,
-    );
+      objectNameSingular: flatObjectMetadata.nameSingular,
+      recordFilter: filter,
+    });
 
-    queryParser.applyDeletedAtToBuilder(queryBuilder, filter);
+    queryParser.applyDeletedAtToBuilder({ queryBuilder, recordFilter: filter });
 
     const imageIdentifierColumns = this.getImageIdentifierColumns(
       flatObjectMetadata,
@@ -431,19 +489,22 @@ export class SearchService {
 
           const { flatObjectMetadataMaps } = repository.internalContext;
 
-          const queryParser = new GraphqlQueryParser(
+          const queryParser = new CommonQueryParser({
             flatObjectMetadata,
             flatObjectMetadataMaps,
             flatFieldMetadataMaps,
-          );
+          });
 
-          queryParser.applyFilterToBuilder(
+          queryParser.applyFilterToBuilder({
             queryBuilder,
-            flatObjectMetadata.nameSingular,
-            filter,
-          );
+            objectNameSingular: flatObjectMetadata.nameSingular,
+            recordFilter: filter,
+          });
 
-          queryParser.applyDeletedAtToBuilder(queryBuilder, filter);
+          queryParser.applyDeletedAtToBuilder({
+            queryBuilder,
+            recordFilter: filter,
+          });
 
           const imageIdentifierColumns = this.getImageIdentifierColumns(
             flatObjectMetadata,
@@ -808,7 +869,7 @@ export class SearchService {
     workspaceId: string;
     limit: number;
     after?: string;
-    loaders: IDataloaders;
+    loaders?: IDataloaders;
     locale: keyof typeof APP_LOCALES | undefined;
   }): Promise<SearchResultConnectionDTO> {
     const objectLabelSingularByObjectMetadataId = new Map(

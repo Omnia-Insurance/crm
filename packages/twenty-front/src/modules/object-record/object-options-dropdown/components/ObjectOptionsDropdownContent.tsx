@@ -4,6 +4,7 @@ import { ObjectOptionsDropdownCalendarViewContent } from '@/object-record/object
 import { ObjectOptionsDropdownFieldsContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownFieldsContent';
 import { ObjectOptionsDropdownHiddenFieldsContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownHiddenFieldsContent';
 import { ObjectOptionsDropdownHiddenRecordGroupsContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownHiddenRecordGroupsContent';
+import { ObjectOptionsDropdownListPinnedFieldContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownListPinnedFieldContent';
 import { ObjectOptionsDropdownLayoutContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownLayoutContent';
 import { ObjectOptionsDropdownMenuContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownMenuContent';
 import { ObjectOptionsDropdownRecordGroupDisplayContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownRecordGroupDisplayContent';
@@ -11,7 +12,6 @@ import { ObjectOptionsDropdownRecordGroupFieldsContent } from '@/object-record/o
 import { ObjectOptionsDropdownRecordGroupLoadLimitContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownRecordGroupLoadLimitContent';
 import { ObjectOptionsDropdownRecordGroupsContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownRecordGroupsContent';
 import { ObjectOptionsDropdownRecordGroupSortContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownRecordGroupSortContent';
-import { ObjectOptionsDropdownRelationSubFieldsContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownRelationSubFieldsContent';
 import { ObjectOptionsDropdownVisibilityContent } from '@/object-record/object-options-dropdown/components/ObjectOptionsDropdownVisibilityContent';
 import { useObjectOptionsDropdown } from '@/object-record/object-options-dropdown/hooks/useObjectOptionsDropdown';
 
@@ -25,9 +25,6 @@ export const ObjectOptionsDropdownContent = () => {
       return <ObjectOptionsDropdownFieldsContent />;
     case 'hiddenFields':
       return <ObjectOptionsDropdownHiddenFieldsContent />;
-    // OMNIA-CUSTOM: relation sub-field picker, opened from the hidden fields page
-    case 'relationSubFields':
-      return <ObjectOptionsDropdownRelationSubFieldsContent />;
     case 'recordGroups':
       return <ObjectOptionsDropdownRecordGroupsContent />;
     case 'recordGroupFields':
@@ -46,6 +43,8 @@ export const ObjectOptionsDropdownContent = () => {
       return <ObjectOptionsDropdownCalendarViewContent />;
     case 'calendarFields':
       return <ObjectOptionsDropdownCalendarFieldsContent />;
+    case 'listPinnedField':
+      return <ObjectOptionsDropdownListPinnedFieldContent />;
     case 'visibility':
       return <ObjectOptionsDropdownVisibilityContent />;
     default:

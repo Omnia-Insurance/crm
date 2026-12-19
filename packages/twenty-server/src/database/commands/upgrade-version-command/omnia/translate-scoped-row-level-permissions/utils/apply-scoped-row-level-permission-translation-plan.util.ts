@@ -1,4 +1,4 @@
-import { FeatureFlagKey } from 'twenty-shared/types';
+import { LEGACY_RELATION_HOP_FEATURE_FLAG_KEY } from 'src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/constants/legacy-translation-feature-flag-keys.constant';
 import { type EntityManager } from 'typeorm';
 
 import { type ScopedRowLevelPermissionTranslationPlan } from 'src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/types/scoped-row-level-permission-translation-plan.type';
@@ -275,7 +275,7 @@ export const applyScopedRowLevelPermissionTranslationPlan = async ({
        ON CONFLICT ("key", "workspaceId") DO UPDATE SET "value" = true, "updatedAt" = now()`,
       [
         workspaceId,
-        FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED,
+        LEGACY_RELATION_HOP_FEATURE_FLAG_KEY,
       ],
     );
   }

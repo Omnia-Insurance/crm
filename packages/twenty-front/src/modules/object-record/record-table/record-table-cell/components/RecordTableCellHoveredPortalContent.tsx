@@ -1,21 +1,21 @@
-import { FieldDisplay } from '@/object-record/record-field/ui/components/FieldDisplay';
 import { FieldContext } from '@/object-record/record-field/ui/contexts/FieldContext';
 import { FieldFocusStaticFocusedProvider } from '@/object-record/record-field/ui/contexts/FieldFocusContextProvider';
 import { useIsFieldInputOnly } from '@/object-record/record-field/ui/hooks/useIsFieldInputOnly';
 import { RECORD_TABLE_ROW_HEIGHT } from '@/object-record/record-table/constants/RecordTableRowHeight';
-import { RecordTableCellContext } from '@/object-record/record-table/contexts/RecordTableCellContext';
 import { useRecordTableRowContextOrThrow } from '@/object-record/record-table/contexts/RecordTableRowContext';
 import { RecordTableCellDisplayMode } from '@/object-record/record-table/record-table-cell/components/RecordTableCellDisplayMode';
+import { RecordTableCellFieldDisplay } from '@/object-record/record-table/record-table-cell/components/RecordTableCellFieldDisplay';
 import { RecordTableCellEditButton } from '@/object-record/record-table/record-table-cell/components/RecordTableCellEditButton';
 import { RecordTableCellEditMode } from '@/object-record/record-table/record-table-cell/components/RecordTableCellEditMode';
 import { RecordTableCellFieldInput } from '@/object-record/record-table/record-table-cell/components/RecordTableCellFieldInput';
+import { useRecordTableCellOutlinePortal } from '@/object-record/record-table/record-table-cell/hooks/useRecordTableCellOutlinePortal';
+import { getRecordTableCellHoveredOutlineColor } from '@/object-record/record-table/record-table-cell/utils/getRecordTableCellHoveredOutlineColor';
 
 import { isRecordTableRowActiveByRecordIdComponentFamilySelector } from '@/object-record/record-table/states/selectors/isRecordTableRowActiveByRecordIdComponentFamilySelector';
 import { useAtomComponentFamilySelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentFamilySelectorValue';
 import { recordTableHoverPositionComponentState } from '@/object-record/record-table/states/recordTableHoverPositionComponentState';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { styled } from '@linaria/react';
-import { isNonEmptyString } from '@sniptt/guards';
 import { useContext } from 'react';
 import { themeCssVariables } from 'twenty-ui/theme';
 import { useIsMobile } from 'twenty-ui/utilities';
@@ -23,6 +23,8 @@ import { useIsMobile } from 'twenty-ui/utilities';
 const StyledRecordTableCellHoveredPortalContent = styled.div<{
   showInteractiveStyle: boolean;
   isRecordTableRowActive: boolean;
+  outlineColor: string;
+  isTopEdgeCoveredByHeader: boolean;
 }>`
   align-items: center;
   background: ${themeCssVariables.background.transparent.secondary};
@@ -32,6 +34,8 @@ const StyledRecordTableCellHoveredPortalContent = styled.div<{
       : themeCssVariables.background.primary};
   border-radius: ${({ showInteractiveStyle }) =>
     showInteractiveStyle ? themeCssVariables.border.radius.sm : 'none'};
+  box-shadow: ${({ isTopEdgeCoveredByHeader, outlineColor }) =>
+    isTopEdgeCoveredByHeader ? `inset 0 1px 0 0 ${outlineColor}` : 'none'};
   box-sizing: border-box;
   cursor: ${({ showInteractiveStyle }) =>
     showInteractiveStyle ? 'pointer' : 'default'};
@@ -39,13 +43,7 @@ const StyledRecordTableCellHoveredPortalContent = styled.div<{
 
   height: ${RECORD_TABLE_ROW_HEIGHT}px;
 
-  outline: ${({ showInteractiveStyle, isRecordTableRowActive }) =>
-    isRecordTableRowActive
-      ? 'none'
-      : showInteractiveStyle
-        ? `1px solid ${themeCssVariables.font.color.extraLight}`
-        : `1px solid ${themeCssVariables.border.color.medium}`};
-  outline-offset: -1px;
+  outline: 1px solid ${({ outlineColor }) => outlineColor};
 
   user-select: none;
 `;
@@ -59,25 +57,16 @@ export const RecordTableCellHoveredPortalContent = () => {
 
   const isFirstColumn = recordTableHoverPosition?.column === 0;
 
-  const { isRecordFieldReadOnly: isReadOnly, isForbidden } =
-    useContext(FieldContext);
+  const { isRecordFieldReadOnly: isReadOnly } = useContext(FieldContext);
 
   const isFieldInputOnly = useIsFieldInputOnly() && !isReadOnly;
 
-  // OMNIA-CUSTOM: read-only relation sub-field columns keep their related-record buttons, unless "Not shared"
-  const { recordField } = useContext(RecordTableCellContext);
-  const isReadableRelationSubFieldColumn =
-    isNonEmptyString(recordField.subFieldName) && isForbidden !== true;
-
   const showButton =
     !isFieldInputOnly &&
-    (!isReadOnly || isFirstColumn || isReadableRelationSubFieldColumn) &&
+    (!isReadOnly || isFirstColumn) &&
     !(isMobile && isFirstColumn);
 
-  const showInteractiveStyle =
-    !isReadOnly ||
-    (isFirstColumn && showButton) ||
-    isReadableRelationSubFieldColumn;
+  const showInteractiveStyle = !isReadOnly || (isFirstColumn && showButton);
 
   const { recordId } = useRecordTableRowContextOrThrow();
 
@@ -86,10 +75,21 @@ export const RecordTableCellHoveredPortalContent = () => {
     recordId,
   );
 
+  const { isTopEdgeCoveredByHeader } = useRecordTableCellOutlinePortal(
+    recordTableHoverPosition,
+  );
+
+  const outlineColor = getRecordTableCellHoveredOutlineColor({
+    isRecordTableRowActive,
+    showInteractiveStyle,
+  });
+
   return (
     <StyledRecordTableCellHoveredPortalContent
       showInteractiveStyle={showInteractiveStyle}
       isRecordTableRowActive={isRecordTableRowActive}
+      outlineColor={outlineColor}
+      isTopEdgeCoveredByHeader={isTopEdgeCoveredByHeader}
     >
       <FieldFocusStaticFocusedProvider>
         {isFieldInputOnly ? (
@@ -98,7 +98,7 @@ export const RecordTableCellHoveredPortalContent = () => {
           </RecordTableCellEditMode>
         ) : (
           <RecordTableCellDisplayMode>
-            <FieldDisplay />
+            <RecordTableCellFieldDisplay />
           </RecordTableCellDisplayMode>
         )}
       </FieldFocusStaticFocusedProvider>

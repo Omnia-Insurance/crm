@@ -1,4 +1,3 @@
-import { getRecordFieldColumnKey } from '@/object-record/record-field/utils/getRecordFieldColumnKey';
 import { RECORD_TABLE_COLUMN_CHECKBOX_WIDTH } from '@/object-record/record-table/constants/RecordTableColumnCheckboxWidth';
 import { RECORD_TABLE_COLUMN_DRAG_AND_DROP_WIDTH } from '@/object-record/record-table/constants/RecordTableColumnDragAndDropWidth';
 import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
@@ -6,7 +5,7 @@ import { useIsRecordTableCheckboxColumnHidden } from '@/object-record/record-tab
 import { useRecordTableFirstColumnWidthOverride } from '@/object-record/record-table/hooks/useRecordTableFirstColumnWidthOverride';
 import { isRecordTableDragColumnHiddenComponentState } from '@/object-record/record-table/states/isRecordTableDragColumnHiddenComponentState';
 import { recordTableWidthComponentState } from '@/object-record/record-table/states/recordTableWidthComponentState';
-import { resizedFieldMetadataIdComponentState } from '@/object-record/record-table/states/resizedFieldMetadataIdComponentState';
+import { resizedRecordFieldIdComponentState } from '@/object-record/record-table/states/resizedRecordFieldIdComponentState';
 import { resizeFieldOffsetComponentState } from '@/object-record/record-table/states/resizeFieldOffsetComponentState';
 import { RECORD_TABLE_COLUMN_VIRTUALIZATION_OVERSCAN_WIDTH } from '@/object-record/record-table/virtualization/constants/RecordTableColumnVirtualizationOverscanWidth';
 import { recordTableRenderedColumnRangeComponentState } from '@/object-record/record-table/virtualization/states/recordTableRenderedColumnRangeComponentState';
@@ -25,8 +24,8 @@ export const RecordTableColumnVirtualizationEffect = () => {
     recordTableWidthComponentState,
   );
 
-  const resizedFieldMetadataId = useAtomComponentStateValue(
-    resizedFieldMetadataIdComponentState,
+  const resizedRecordFieldId = useAtomComponentStateValue(
+    resizedRecordFieldIdComponentState,
   );
 
   const resizeFieldOffset = useAtomComponentStateValue(
@@ -62,9 +61,7 @@ export const RecordTableColumnVirtualizationEffect = () => {
           return { size: firstColumnWidthOverride };
         }
 
-        // OMNIA-CUSTOM: the resize state holds the column key; a relation sub-field column shares
-        // fieldMetadataItemId with its relation
-        return getRecordFieldColumnKey(recordField) === resizedFieldMetadataId
+        return recordField.id === resizedRecordFieldId
           ? { size: recordField.size + resizeFieldOffset }
           : recordField;
       },
@@ -124,7 +121,7 @@ export const RecordTableColumnVirtualizationEffect = () => {
     store,
     visibleRecordFields,
     recordTableWidth,
-    resizedFieldMetadataId,
+    resizedRecordFieldId,
     resizeFieldOffset,
     firstColumnWidthOverride,
     isRecordTableDragColumnHidden,

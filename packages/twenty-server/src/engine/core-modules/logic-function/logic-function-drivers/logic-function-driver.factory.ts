@@ -66,6 +66,12 @@ export class LogicFunctionDriverFactory extends DriverFactoryBase<LogicFunctionD
           cacheLockService: this.cacheLockService,
           workspaceCacheService: this.workspaceCacheService,
           secureHttpClientService: this.secureHttpClientService,
+          maxConcurrentExecutions: this.twentyConfigService.get(
+            'LOGIC_FUNCTION_LOCAL_MAX_CONCURRENT_EXECUTIONS',
+          ),
+          maxOldSpaceSizeMb: this.twentyConfigService.get(
+            'LOGIC_FUNCTION_LOCAL_MAX_OLD_SPACE_SIZE_MB',
+          ),
           // OMNIA-CUSTOM: Pod Identity allowlist (HIPAA). Env-only, so the LOCAL
           // cache key stays the driver type and a restart applies a change.
           awsContainerCredentialsApplicationRegistrationIds:

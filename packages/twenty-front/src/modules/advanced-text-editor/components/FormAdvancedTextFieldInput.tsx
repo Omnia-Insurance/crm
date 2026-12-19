@@ -49,6 +49,7 @@ const StyledAdvancedTextFieldFieldContainer = styled.div`
   flex-direction: column;
   flex-grow: 1;
   gap: ${themeCssVariables.spacing[2]};
+  min-height: 0;
   position: relative;
 `;
 
@@ -115,6 +116,7 @@ type FormAdvancedTextFieldInputProps = {
   enableFullScreen?: boolean;
   fullScreenBreadcrumbs?: BreadcrumbProps['links'];
   onEditorReady?: (editor: Editor | null) => void;
+  autoFocus?: boolean;
 };
 
 export const FormAdvancedTextFieldInput = ({
@@ -138,6 +140,7 @@ export const FormAdvancedTextFieldInput = ({
   enableFullScreen,
   fullScreenBreadcrumbs,
   onEditorReady,
+  autoFocus = false,
 }: FormAdvancedTextFieldInputProps) => {
   const { chrome, variant, minHeight: profileMinHeight } = profile;
 
@@ -162,6 +165,7 @@ export const FormAdvancedTextFieldInput = ({
     profile,
     placeholder: placeholder,
     readonly,
+    autofocus: autoFocus ? 'end' : false,
     defaultValue: isUndefined(value) ? defaultValue : value,
     editorProps: {
       attributes: {

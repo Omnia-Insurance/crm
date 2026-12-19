@@ -9,10 +9,12 @@ import { useSingleRecordPickerRecords } from '@/object-record/record-picker/sing
 import { useSingleRecordPickerSearch } from '@/object-record/record-picker/single-record-picker/hooks/useSingleRecordPickerSearch';
 import { SingleRecordPickerComponentInstanceContext } from '@/object-record/record-picker/single-record-picker/states/contexts/SingleRecordPickerComponentInstanceContext';
 import { singleRecordPickerSearchFilterComponentState } from '@/object-record/record-picker/single-record-picker/states/singleRecordPickerSearchFilterComponentState';
+import { getSingleRecordPickerSelectableListId } from '@/object-record/record-picker/single-record-picker/utils/getSingleRecordPickerSelectableListId';
 import { canCreateRecordsForObjectMetadataItem } from '@/object-record/utils/canCreateRecordsForObjectMetadataItem';
 import { DropdownMenuItemsContainer } from '@/ui/layout/dropdown/components/DropdownMenuItemsContainer';
 import { DropdownMenuSearchInput } from '@/ui/layout/dropdown/components/DropdownMenuSearchInput';
 import { DropdownMenuSeparator } from '@/ui/layout/dropdown/components/DropdownMenuSeparator';
+import { useSelectableList } from '@/ui/layout/selectable-list/hooks/useSelectableList';
 import { useAvailableComponentInstanceIdOrThrow } from '@/ui/utilities/state/component-state/hooks/useAvailableComponentInstanceIdOrThrow';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { isDefined } from 'twenty-shared/utils';
@@ -78,6 +80,20 @@ export const SingleRecordPickerMenuItemsWithSearch = ({
     );
   });
 
+  const { resetSelectedItem } = useSelectableList(
+    getSingleRecordPickerSelectableListId(recordPickerInstanceId),
+  );
+
+  const handleSearchInputChange = (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    if (isDefined(emptyLabel)) {
+      resetSelectedItem();
+    }
+
+    handleSearchFilterChange(event);
+  };
+
   const handleCreateNew = () => {
     onCreate?.(singleRecordPickerSearchFilter);
   };
@@ -108,6 +124,7 @@ export const SingleRecordPickerMenuItemsWithSearch = ({
               focusId={focusId}
               pickableMorphItems={pickableMorphItems}
               onMorphItemSelected={onMorphItemSelected}
+              isSearchLoading={loading}
               {...{
                 EmptyIcon,
                 emptyLabel,
@@ -119,7 +136,7 @@ export const SingleRecordPickerMenuItemsWithSearch = ({
         </>
       )}
       <DropdownMenuSearchInput
-        onChange={handleSearchFilterChange}
+        onChange={handleSearchInputChange}
         autoFocus
         role="combobox"
       />
@@ -131,6 +148,7 @@ export const SingleRecordPickerMenuItemsWithSearch = ({
               focusId={focusId}
               pickableMorphItems={pickableMorphItems}
               onMorphItemSelected={onMorphItemSelected}
+              isSearchLoading={loading}
               {...{
                 EmptyIcon,
                 emptyLabel,

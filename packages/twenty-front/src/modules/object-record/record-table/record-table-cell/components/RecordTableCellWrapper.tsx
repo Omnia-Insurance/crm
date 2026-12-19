@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 
 import { type RecordField } from '@/object-record/record-field/types/RecordField';
-import { getRecordFieldColumnKey } from '@/object-record/record-field/utils/getRecordFieldColumnKey';
 import { RecordTableCellContext } from '@/object-record/record-table/contexts/RecordTableCellContext';
 import { RecordTableCellFieldContextWrapper } from '@/object-record/record-table/record-table-cell/components/RecordTableCellFieldContextWrapper';
 
@@ -22,8 +21,7 @@ export const RecordTableCellWrapper = ({
   return (
     <RecordTableCellContext.Provider
       value={recordTableCellContextValue}
-      // OMNIA-CUSTOM: sub-field columns share fieldMetadataItemId with their relation
-      key={getRecordFieldColumnKey(recordField)}
+      key={recordField.id}
     >
       <RecordTableCellFieldContextWrapper recordField={recordField}>
         {children}

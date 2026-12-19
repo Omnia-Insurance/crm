@@ -1,17 +1,19 @@
 import { Field, HideField, InputType } from '@nestjs/graphql';
 
+import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
   IsNumber,
   IsOptional,
-  // OMNIA-CUSTOM: validates the relation sub-field column input
   IsString,
   IsUUID,
+  ValidateNested,
 } from 'class-validator';
 import { AggregateOperations } from 'twenty-shared/types';
 
 import { UUIDScalarType } from 'src/engine/api/graphql/workspace-schema-builder/graphql-types/scalars';
+import { ViewFieldRelationScopeInput } from 'src/engine/metadata-modules/view-field/dtos/inputs/view-field-relation-scope.input';
 
 @InputType()
 export class CreateViewFieldInput {
@@ -34,6 +36,11 @@ export class CreateViewFieldInput {
   isVisible?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  @Field({ nullable: true, defaultValue: true })
+  isCanonical?: boolean;
+
+  @IsOptional()
   @IsNumber()
   @Field({ nullable: true, defaultValue: 0 })
   size?: number;
@@ -53,11 +60,21 @@ export class CreateViewFieldInput {
   @Field(() => UUIDScalarType, { nullable: true })
   viewFieldGroupId?: string;
 
-  // OMNIA-CUSTOM: relation sub-field column (e.g. "Lead / Date of Birth")
+  @IsOptional()
+  @IsUUID()
+  @Field(() => UUIDScalarType, { nullable: true })
+  relationTargetFieldMetadataId?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ViewFieldRelationScopeInput)
+  @Field(() => ViewFieldRelationScopeInput, { nullable: true })
+  relationScope?: ViewFieldRelationScopeInput;
+
   @IsOptional()
   @IsString()
-  @Field(() => String, { nullable: true })
-  subFieldName?: string;
+  @Field({ nullable: true })
+  label?: string;
 
   @HideField()
   universalIdentifier?: string;

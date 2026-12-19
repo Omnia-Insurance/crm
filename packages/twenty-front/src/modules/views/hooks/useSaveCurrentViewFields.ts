@@ -11,8 +11,10 @@ import {
   type CreateViewFieldInput,
   type UpdateViewFieldMutationVariables,
 } from '~/generated-metadata/graphql';
-import { isDeeplyEqual } from '~/utils/isDeeplyEqual';
+import isEmpty from 'lodash.isempty';
+import { getDirtyFields } from '~/utils/getDirtyFields';
 import { isDefined } from 'twenty-shared/utils';
+import { removeTypenames } from '~/utils/removeTypenames';
 
 export const useSaveCurrentViewFields = () => {
   const { canPersistChanges } = useCanPersistViewChanges();
@@ -28,21 +30,23 @@ export const useSaveCurrentViewFields = () => {
   const store = useStore();
 
   const saveViewFields = useCallback(
-    async (viewFieldsToSave: Omit<ViewField, 'definition'>[]) => {
+    async (
+      viewFieldsToSave: Omit<ViewField, 'definition'>[],
+    ): Promise<boolean> => {
       if (!canPersistChanges) {
-        return;
+        return false;
       }
 
       const currentViewId = store.get(currentViewIdCallbackState);
 
       if (!currentViewId) {
-        return;
+        return false;
       }
 
       const view = getViewFromState(currentViewId);
 
       if (!isDefined(view)) {
-        return;
+        return false;
       }
 
       const currentViewFields = view.viewFields;
@@ -61,23 +65,20 @@ export const useSaveCurrentViewFields = () => {
               fieldMetadataId: viewFieldToCreateOrUpdate.fieldMetadataId,
               position: viewFieldToCreateOrUpdate.position,
               isVisible: viewFieldToCreateOrUpdate.isVisible,
+              isCanonical: viewFieldToCreateOrUpdate.isCanonical,
+              relationTargetFieldMetadataId:
+                viewFieldToCreateOrUpdate.relationTargetFieldMetadataId,
+              relationScope: removeTypenames(
+                viewFieldToCreateOrUpdate.relationScope,
+              ),
+              label: viewFieldToCreateOrUpdate.label,
               size: viewFieldToCreateOrUpdate.size,
               aggregateOperation: viewFieldToCreateOrUpdate.aggregateOperation,
               viewId: currentViewId,
-              // OMNIA-CUSTOM: a sub-field column is its own view field on the
-              // relation field (contract C6)
-              ...(viewFieldToCreateOrUpdate.subFieldName
-                ? { subFieldName: viewFieldToCreateOrUpdate.subFieldName }
-                : {}),
             };
-            // OMNIA-CUSTOM: a relation column and its sub-field columns share
-            // fieldMetadataId, so match on the pair
             const existingField = currentViewFields.find(
               (currentViewField) =>
-                currentViewField.fieldMetadataId ===
-                  createViewFieldInput.fieldMetadataId &&
-                (currentViewField.subFieldName ?? undefined) ===
-                  (viewFieldToCreateOrUpdate.subFieldName ?? undefined),
+                currentViewField.id === viewFieldToCreateOrUpdate.id,
             );
 
             if (!isDefined(existingField)) {
@@ -90,22 +91,35 @@ export const useSaveCurrentViewFields = () => {
               };
             }
 
-            if (
-              isDeeplyEqual(
-                {
-                  position: existingField.position,
-                  size: existingField.size,
-                  isVisible: existingField.isVisible,
-                  aggregateOperation: existingField.aggregateOperation,
-                },
-                {
-                  position: createViewFieldInput.position,
-                  size: createViewFieldInput.size,
-                  isVisible: createViewFieldInput.isVisible,
-                  aggregateOperation: createViewFieldInput.aggregateOperation,
-                },
-              )
-            ) {
+            const updatedProperties = {
+              position: createViewFieldInput.position,
+              size: createViewFieldInput.size,
+              isVisible: createViewFieldInput.isVisible,
+              aggregateOperation: createViewFieldInput.aggregateOperation,
+              relationScope: createViewFieldInput.relationScope ?? null,
+              relationTargetFieldMetadataId:
+                createViewFieldInput.relationTargetFieldMetadataId ?? null,
+              label: createViewFieldInput.label ?? null,
+            };
+
+            const existingProperties: typeof updatedProperties = {
+              position: existingField.position,
+              size: existingField.size,
+              isVisible: existingField.isVisible,
+              aggregateOperation: existingField.aggregateOperation,
+              relationScope:
+                removeTypenames(existingField.relationScope) ?? null,
+              relationTargetFieldMetadataId:
+                existingField.relationTargetFieldMetadataId ?? null,
+              label: existingField.label ?? null,
+            };
+
+            const changedProperties = getDirtyFields(
+              updatedProperties,
+              existingProperties,
+            );
+
+            if (isEmpty(changedProperties)) {
               return {
                 viewFieldsToCreate,
                 viewFieldsToUpdate,
@@ -119,12 +133,14 @@ export const useSaveCurrentViewFields = () => {
                 {
                   input: {
                     id: existingField.id,
+                    // Column settings are sent only when changed, so a resize never rewrites them
                     update: {
                       aggregateOperation:
                         createViewFieldInput.aggregateOperation,
                       isVisible: createViewFieldInput.isVisible,
                       position: createViewFieldInput.position,
                       size: createViewFieldInput.size,
+                      ...changedProperties,
                     },
                   },
                 },
@@ -137,10 +153,12 @@ export const useSaveCurrentViewFields = () => {
           },
         );
 
-      await Promise.all([
+      const results = await Promise.all([
         performViewFieldApiCreate({ inputs: viewFieldsToCreate }),
         performViewFieldApiUpdate(viewFieldsToUpdate),
       ]);
+
+      return results.every(({ status }) => status === 'successful');
     },
     [
       store,

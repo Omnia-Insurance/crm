@@ -1,10 +1,7 @@
 import { Test } from '@nestjs/testing';
 
 import { MEMBER_ROLE_UNIVERSAL_IDENTIFIER } from 'twenty-shared/constants';
-import {
-  FeatureFlagKey,
-  RowLevelPermissionPredicateOperand,
-} from 'twenty-shared/types';
+import { RowLevelPermissionPredicateOperand } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
 import { WorkspaceIteratorService } from 'src/database/commands/command-runners/workspace-iterator.service';
@@ -14,12 +11,9 @@ import {
   VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
   VERIFY_PERMISSIONS_IDS,
 } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/__mocks__/verify-permissions-workspace.mock';
-import { BROKERAGE_AGENT_ROLE_UNIVERSAL_IDENTIFIER } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/brokerage-agent-role-universal-identifier.constant';
 import { type OmniaPermissionsViolation } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/types/omnia-permissions-violation.type';
-import { findMissingReconciliationLockdownViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-missing-reconciliation-lockdown-violations.util';
 import { findPhiAllRecordsGrantViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-phi-all-records-grant-violations.util';
 import { findPolicyAgentOwnershipViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-policy-agent-ownership-violations.util';
-import { findRecordAccessFeatureFlagViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-record-access-feature-flag-violations.util';
 import { findRowLevelPermissionRuleMatchingEveryRecordViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-row-level-permission-rule-matching-every-record-violations.util';
 import { findRowLevelPermissionRuleWithoutGrantViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-row-level-permission-rule-without-grant-violations.util';
 import { findRowLevelPermissionTreeIntegrityViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-row-level-permission-tree-integrity-violations.util';
@@ -34,7 +28,7 @@ import { type FlatRole } from 'src/engine/metadata-modules/flat-role/types/flat-
 import { RowLevelPermissionPredicateService } from 'src/engine/metadata-modules/row-level-permission-predicate/services/row-level-permission-predicate.service';
 import { type FlatRowLevelPermissionPredicate } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-predicate.type';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
-import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
+import { ADMIN_ROLE_UNIVERSAL_IDENTIFIER } from 'src/engine/metadata-modules/role/constants/admin-role-universal-identifier.constant';
 import { WorkspaceMigrationValidateBuildAndRunService } from 'src/engine/workspace-manager/workspace-migration/services/workspace-migration-validate-build-and-run-service';
 import {
   buildAudienceFieldMock,
@@ -76,7 +70,7 @@ const reconciliationObjects = [
 
 const adminRole = buildFlatRoleMock({
   id: VERIFY_PERMISSIONS_IDS.adminRole,
-  universalIdentifier: STANDARD_ROLE.admin.universalIdentifier,
+  universalIdentifier: ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
   label: 'Admin',
   isEditable: false,
   canUpdateAllSettings: true,
@@ -91,7 +85,8 @@ const memberRole = buildFlatRoleMock({
 });
 const agentRole = buildFlatRoleMock({
   id: VERIFY_PERMISSIONS_IDS.agentRole,
-  universalIdentifier: BROKERAGE_AGENT_ROLE_UNIVERSAL_IDENTIFIER,
+  // An app-owned agent role, as an installed app would bring
+  universalIdentifier: '00000000-0000-4000-8000-0000000000b2',
   label: 'Agent',
   applicationId: DASHBOARD_AUDIENCE_TEST_IDS.brokerageApplication,
   applicationUniversalIdentifier:
@@ -141,7 +136,8 @@ const buildPolicyRows = (flatRole: FlatRole) => {
     objectMetadataUniversalIdentifier: policyObject.universalIdentifier,
     relationFieldMetadataId: VERIFY_PERMISSIONS_IDS.policyAgentField,
     fieldMetadataId: VERIFY_PERMISSIONS_IDS.agentProfileWorkspaceMemberField,
-    workspaceMemberFieldMetadataId: VERIFY_PERMISSIONS_IDS.workspaceMemberIdField,
+    workspaceMemberFieldMetadataId:
+      VERIFY_PERMISSIONS_IDS.workspaceMemberIdField,
     operand: RowLevelPermissionPredicateOperand.IS,
     value: null,
   };
@@ -177,72 +173,76 @@ const suspendedAudienceRule = buildRuleMock({
   grants: {},
 });
 
-const buildProdShapedWorkspaceState = (): Partial<DashboardAudienceWorkspaceState> => ({
-  roles: ALL_ROLES,
-  objectMetadatas: [
-    ...VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
-    DASHBOARD_FLAT_OBJECT_METADATA_MOCK,
-  ],
-  fieldMetadatas: [
-    ...VERIFY_PERMISSIONS_FLAT_FIELD_METADATAS,
-    buildAudienceFieldMock(
-      [memberRole, agentRole, suspendedRole].map((flatRole, position) =>
-        buildAudienceOptionMock({
-          roleId: flatRole.id,
-          label: flatRole.label,
-          position,
-        }),
+const buildProdShapedWorkspaceState =
+  (): Partial<DashboardAudienceWorkspaceState> => ({
+    roles: ALL_ROLES,
+    objectMetadatas: [
+      ...VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
+      DASHBOARD_FLAT_OBJECT_METADATA_MOCK,
+    ],
+    fieldMetadatas: [
+      ...VERIFY_PERMISSIONS_FLAT_FIELD_METADATAS,
+      buildAudienceFieldMock(
+        [memberRole, agentRole, suspendedRole].map((flatRole, position) =>
+          buildAudienceOptionMock({
+            roleId: flatRole.id,
+            label: flatRole.label,
+            position,
+          }),
+        ),
       ),
-    ),
-  ],
-  objectPermissions: [
-    // A role settings save reopened Member's dashboards at object level
-    buildObjectPermissionMock({
-      flatRole: memberRole,
-      grants: { canReadObjectRecords: true },
-      showInSidebar: true,
-    }),
-    buildObjectPermissionMock({
-      flatRole: agentRole,
-      grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
-    }),
-    buildObjectPermissionMock({
-      flatRole: suspendedRole,
-      grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
-    }),
-    memberPolicyRows.objectPermission,
-    agentPolicyRows.objectPermission,
-    ...ALL_ROLES.filter(({ id }) => id !== adminRole.id).flatMap((flatRole) =>
-      reconciliationObjects.map((flatObjectMetadata) =>
-        buildObjectPermissionMock({
-          flatRole,
-          flatObjectMetadata,
-          grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
-        }),
+    ],
+    objectPermissions: [
+      // A role settings save reopened Member's dashboards at object level
+      buildObjectPermissionMock({
+        flatRole: memberRole,
+        grants: { canReadObjectRecords: true },
+      }),
+      buildObjectPermissionMock({
+        flatRole: agentRole,
+        grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
+      }),
+      buildObjectPermissionMock({
+        flatRole: suspendedRole,
+        grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
+      }),
+      memberPolicyRows.objectPermission,
+      agentPolicyRows.objectPermission,
+      ...ALL_ROLES.filter(({ id }) => id !== adminRole.id).flatMap((flatRole) =>
+        reconciliationObjects.map((flatObjectMetadata) =>
+          buildObjectPermissionMock({
+            flatRole,
+            flatObjectMetadata,
+            grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
+          }),
+        ),
       ),
-    ),
-  ],
-  rules: [
-    memberAudienceRule,
-    agentAudienceRule,
-    suspendedAudienceRule,
-    memberPolicyRows.rule,
-    agentPolicyRows.rule,
-  ],
-  predicates: [
-    buildAudiencePredicateMock({ flatRole: memberRole, rule: memberAudienceRule }),
-    buildAudiencePredicateMock({ flatRole: agentRole, rule: agentAudienceRule }),
-    buildAudiencePredicateMock({
-      flatRole: suspendedRole,
-      rule: suspendedAudienceRule,
-    }),
-    memberPolicyRows.hopPredicate,
-    agentPolicyRows.hopPredicate,
-  ],
-  featureFlagsMap: {
-    [FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED]: true,
-  },
-});
+    ],
+    rules: [
+      memberAudienceRule,
+      agentAudienceRule,
+      suspendedAudienceRule,
+      memberPolicyRows.rule,
+      agentPolicyRows.rule,
+    ],
+    predicates: [
+      buildAudiencePredicateMock({
+        flatRole: memberRole,
+        rule: memberAudienceRule,
+      }),
+      buildAudiencePredicateMock({
+        flatRole: agentRole,
+        rule: agentAudienceRule,
+      }),
+      buildAudiencePredicateMock({
+        flatRole: suspendedRole,
+        rule: suspendedAudienceRule,
+      }),
+      memberPolicyRows.hopPredicate,
+      agentPolicyRows.hopPredicate,
+    ],
+    featureFlagsMap: {},
+  });
 
 // The checks of the permission verification that runs after this command
 const findVerificationViolations = (
@@ -270,6 +270,7 @@ const findVerificationViolations = (
       predicates,
       predicateGroups,
       flatFieldMetadataMaps,
+      flatFieldMetadataOptionMaps: { byUniversalIdentifier: {} },
       flatObjectMetadataMaps,
     }),
     ...findRowLevelPermissionTreeIntegrityViolations({
@@ -280,7 +281,6 @@ const findVerificationViolations = (
       objectMetadatas: state.objectMetadatas,
       rules: state.rules,
       rolesPermissions,
-      featureFlagsMap: state.featureFlagsMap,
     }),
     ...findPolicyAgentOwnershipViolations({
       roles: state.roles,
@@ -291,17 +291,6 @@ const findVerificationViolations = (
       flatFieldMetadataMaps,
       flatObjectMetadataMaps,
       rolesPermissions,
-      featureFlagsMap: state.featureFlagsMap,
-    }),
-    ...findMissingReconciliationLockdownViolations({
-      roles: state.roles,
-      objectMetadatas: state.objectMetadatas,
-      objectPermissions: state.objectPermissions,
-      rolesPermissions,
-    }),
-    ...findRecordAccessFeatureFlagViolations({
-      featureFlagsMap: state.featureFlagsMap,
-      predicates,
     }),
   ];
 };
@@ -329,7 +318,10 @@ const setup = async () => {
         provide: WorkspaceMigrationValidateBuildAndRunService,
         useValue: workspace.workspaceMigrationValidateBuildAndRunService,
       },
-      { provide: FieldMetadataService, useValue: workspace.fieldMetadataService },
+      {
+        provide: FieldMetadataService,
+        useValue: workspace.fieldMetadataService,
+      },
       { provide: ApplicationService, useValue: workspace.applicationService },
       { provide: BillingService, useValue: workspace.billingService },
       {
@@ -392,7 +384,6 @@ describe('OmniaSyncDashboardAudienceCommand', () => {
       expect.objectContaining({
         ...DENY_ALL_OBJECT_PERMISSION_GRANTS,
         roleId: memberRole.id,
-        showInSidebar: true,
       }),
       expect.objectContaining({
         ...DENY_ALL_OBJECT_PERMISSION_GRANTS,
@@ -405,7 +396,7 @@ describe('OmniaSyncDashboardAudienceCommand', () => {
     ]);
   });
 
-  it("gives a role created in Settings its original grants when a re-run follows a failed rule write", async () => {
+  it('gives a role created in Settings its original grants when a re-run follows a failed rule write', async () => {
     const { run, workspace } = await setup();
     const migrationMock =
       workspace.workspaceMigrationValidateBuildAndRunService
@@ -475,7 +466,9 @@ describe('OmniaSyncDashboardAudienceCommand', () => {
     await run();
 
     expect(workspace.getMigrationCalls()).toEqual([]);
-    expect(workspace.fieldMetadataService.updateOneField).not.toHaveBeenCalled();
+    expect(
+      workspace.fieldMetadataService.updateOneField,
+    ).not.toHaveBeenCalled();
   });
 
   it('reads fresh caches and writes nothing on a dry run', async () => {
@@ -495,7 +488,9 @@ describe('OmniaSyncDashboardAudienceCommand', () => {
       ]),
     );
     expect(workspace.getMigrationCalls()).toEqual([]);
-    expect(workspace.fieldMetadataService.updateOneField).not.toHaveBeenCalled();
+    expect(
+      workspace.fieldMetadataService.updateOneField,
+    ).not.toHaveBeenCalled();
     expect(workspace.state).toEqual(stateBeforeRun);
   });
 });

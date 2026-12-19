@@ -26,7 +26,7 @@ Una volta installata la tua app in altri spazi di lavoro, devi sapere quando sme
 
 ## Apri la pagina di monitoraggio
 
-Vai a **Impostazioni → Sviluppatori → App**, apri la tua app, quindi fai clic su **Visualizza monitoraggio** nella scheda **Generale**. Devi disporre dell'autorizzazione **Chiavi API e webhook** nello spazio di lavoro proprietario della registrazione dell'app.
+Vai a **Impostazioni → Sviluppatori → App**, apri la tua app, quindi fai clic su **Visualizza monitoraggio** nella scheda **Generale**. Ti serve l'autorizzazione **Sviluppatori** (gestire chiavi API, webhook e app) nell'area di lavoro proprietaria della registrazione dell'app.
 
 Scegli un periodo nell'intestazione: ultime 2 ore, 24 ore, 7 giorni, 30 giorni o 90 giorni. I dati vengono conservati per **90 giorni**. Senza il diritto **Log di audit**, sono visibili solo le ultime 2 ore.
 
@@ -70,7 +70,7 @@ Per il tuo server di sviluppo, `twenty app logs` trasmette in streaming i log de
 
 * **Gli errori aumentano subito dopo una versione**: confronta le versioni nella tabella **Versioni**, quindi correggi e pubblica una versione successiva. Consulta [Pubblicazione](/it/developers/extend/apps/operations/publishing).
 * **Le richieste API sono soggette a limiti di frequenza**: la tua app chiama l'API troppo spesso. Raggruppa in batch le letture e le scritture ed evita di chiamare l'API in cicli stretti.
-* **I job sono soggetti a limiti di frequenza**: i trigger di eventi del database o cron si attivano più velocemente di quanto i job possano essere accodati. Restringi il trigger, ad esempio con `updatedFields` su un trigger `databaseEvent`, oppure esegui il lavoro in meno esecuzioni, ma più grandi. Vedi [Funzioni logiche](/it/developers/extend/apps/logic/logic-functions).
+* **I job sono soggetti a limiti di frequenza**: i trigger di eventi del database o cron si attivano più velocemente di quanto i job possano essere accodati. Restringi il trigger, ad esempio con `watchedFieldUniversalIdentifiers` in `eventTriggerSettings`, oppure esegui il lavoro in un numero minore di esecuzioni più grandi. Vedi [Funzioni logiche](/it/developers/extend/apps/logic/logic-functions).
 * **Errori di installazione o aggiornamento**: controlla i tuoi [hook di installazione](/it/developers/extend/apps/config/install-hooks). Il messaggio di errore viene registrato con l'errore.
 * **Funzioni lente**: una durata elevata del 95° percentile indica una funzione che vale la pena profilare o suddividere.
 

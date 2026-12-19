@@ -12,7 +12,8 @@ import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/typ
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
 import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object-metadata/types/flat-object-metadata.type';
 import { type FlatRowLevelPermissionRule } from 'src/engine/metadata-modules/row-level-permission-predicate/types/flat-row-level-permission-rule.type';
-import { buildRecordFilterForRule } from 'src/engine/permissions/internal/rls/utils/build-row-level-permission-record-filter.util';
+import { type FlatFieldMetadataOptionMapsForOptions } from 'src/engine/metadata-modules/flat-field-metadata-option/utils/resolve-flat-field-metadata-options.util';
+import { buildRecordFilterForRule } from 'src/engine/permissions/internal/rls/utils/build-rls-record-filter.util';
 import { PermissionsException } from 'src/engine/permissions/permissions.exception';
 
 type RulePredicate = RowLevelPermissionPredicate & {
@@ -29,12 +30,14 @@ export const findRowLevelPermissionRuleMatchingEveryRecordViolations = ({
   predicates,
   predicateGroups,
   flatFieldMetadataMaps,
+  flatFieldMetadataOptionMaps,
   flatObjectMetadataMaps,
 }: {
   rules: Pick<FlatRowLevelPermissionRule, 'id'>[];
   predicates: RulePredicate[];
   predicateGroups: RulePredicateGroup[];
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
+  flatFieldMetadataOptionMaps: FlatFieldMetadataOptionMapsForOptions;
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
 }): OmniaPermissionsViolation[] =>
   rules.flatMap(({ id: ruleId }) => {
@@ -59,12 +62,12 @@ export const findRowLevelPermissionRuleMatchingEveryRecordViolations = ({
         memberFieldValues: buildSyntheticMemberFieldValues({
           predicates: rulePredicates,
           flatFieldMetadataMaps,
+          flatFieldMetadataOptionMaps,
         }),
         currentWorkspaceMemberId: SYNTHETIC_WORKSPACE_MEMBER_ID,
         flatFieldMetadataMaps,
+        flatFieldMetadataOptionMaps,
         flatObjectMetadataMaps,
-        // The flag check requires hops on, and a disabled hop would hide an empty branch behind a never-matching one
-        isRelationHopEnabled: true,
       });
 
       return isDefined(recordFilter) && Object.keys(recordFilter).length === 0

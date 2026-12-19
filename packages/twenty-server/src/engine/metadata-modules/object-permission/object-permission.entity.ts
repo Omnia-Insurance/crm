@@ -67,11 +67,8 @@ export class ObjectPermissionEntity extends SyncableEntity {
   @Column({ nullable: true, type: 'boolean' })
   canDestroyObjectRecords?: boolean | null;
 
-  // OMNIA-CUSTOM: per-object sidebar visibility and edit window (C3, C4);
-  // created by legacy migrations, so no upgrade decorator.
-  @Column({ nullable: true, type: 'boolean' })
-  showInSidebar?: boolean | null;
-
+  // OMNIA-CUSTOM: per-object policy edit window (C3); created by legacy
+  // migrations, so no upgrade decorator.
   @Column({ nullable: true, type: 'integer' })
   editWindowMinutes?: number | null;
 

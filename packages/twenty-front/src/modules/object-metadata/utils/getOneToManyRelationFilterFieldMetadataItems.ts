@@ -4,7 +4,7 @@ import { type ObjectPermissionsByObjectMetadataId } from '@/object-metadata/type
 import { getObjectPermissionsForObject } from '@/object-metadata/utils/getObjectPermissionsForObject';
 import { isHiddenSystemField } from '@/object-metadata/utils/isHiddenSystemField';
 import { isOneToManyRelationField } from '@/object-metadata/utils/isOneToManyRelationField';
-import { canReachSomeRecords } from 'twenty-shared/utils';
+import { canAccessThroughAllRecordsOrRlsPermission } from 'twenty-shared/utils';
 
 // Advanced filter only: isFieldMetadataItemFilterable stays many-to-one
 // because the RLS predicate builder reads it
@@ -20,7 +20,7 @@ export const getOneToManyRelationFilterFieldMetadataItems = ({
       fieldMetadataItem.isActive === true &&
       !isHiddenSystemField(fieldMetadataItem) &&
       isOneToManyRelationField(fieldMetadataItem) &&
-      canReachSomeRecords({
+      canAccessThroughAllRecordsOrRlsPermission({
         objectRecordsPermissions: getObjectPermissionsForObject(
           objectPermissionsByObjectMetadataId,
           fieldMetadataItem.relation.targetObjectMetadata.id,

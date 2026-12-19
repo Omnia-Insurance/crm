@@ -1,17 +1,14 @@
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
-import { getOneToManyRelationFilterFieldMetadataItems } from '@/object-metadata/utils/getOneToManyRelationFilterFieldMetadataItems';
+import { useAdvancedFilterFieldMetadataItems } from '@/object-record/advanced-filter/hooks/useAdvancedFilterFieldMetadataItems';
 import { useAdvancedFilterFieldSelectDropdown } from '@/object-record/advanced-filter/hooks/useAdvancedFilterFieldSelectDropdown';
 import { useApplyAdvancedFilterSourceField } from '@/object-record/advanced-filter/hooks/useApplyAdvancedFilterSourceField';
 import { usePushFocusForLeafFieldValuePicker } from '@/object-record/advanced-filter/hooks/usePushFocusForLeafFieldValuePicker';
-import { AdvancedFilterContext } from '@/object-record/advanced-filter/states/context/AdvancedFilterContext';
 import { getAdvancedFilterFieldSubPage } from '@/object-record/advanced-filter/utils/getAdvancedFilterFieldSubPage';
-import { useObjectPermissions } from '@/object-record/hooks/useObjectPermissions';
 import { visibleRecordFieldsComponentSelector } from '@/object-record/record-field/states/visibleRecordFieldsComponentSelector';
-import { useFilterableFieldMetadataItems } from '@/object-record/record-filter/hooks/useFilterableFieldMetadataItems';
 import { SelectOptionIcon } from '@/ui/input/components/SelectOptionIcon';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 import { useLingui } from '@lingui/react/macro';
-import { Fragment, useContext } from 'react';
+import { Fragment } from 'react';
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 import { Dropdown, useDropdownPage } from 'twenty-ui/components/navigation';
 import { useIcons } from 'twenty-ui/icon/provider';
@@ -36,19 +33,8 @@ export const AdvancedFilterFieldSelectMenu = ({
   const { goToPage } = useDropdownPage();
   const { getIcon } = useIcons();
   const { t } = useLingui();
-  const { objectMetadataItem } = useContext(AdvancedFilterContext);
-  const { filterableFieldMetadataItems: sharedFilterableFieldMetadataItems } =
-    useFilterableFieldMetadataItems(objectMetadataItem.id);
-  // OMNIA-CUSTOM: one-to-many relations are filterable in the advanced filter
-  // only; the shared list also feeds the RLS predicate builder
-  const { objectPermissionsByObjectMetadataId } = useObjectPermissions();
-  const filterableFieldMetadataItems = [
-    ...sharedFilterableFieldMetadataItems,
-    ...getOneToManyRelationFilterFieldMetadataItems({
-      objectMetadataItem,
-      objectPermissionsByObjectMetadataId,
-    }),
-  ];
+  const { advancedFilterFieldMetadataItems } =
+    useAdvancedFilterFieldMetadataItems();
   const visibleRecordFields = useAtomComponentSelectorValue(
     visibleRecordFieldsComponentSelector,
   );
@@ -56,7 +42,7 @@ export const AdvancedFilterFieldSelectMenu = ({
     (recordField) => recordField.fieldMetadataItemId,
   );
   const filteredSearchInputFieldMetadataItems =
-    filterableFieldMetadataItems.filter((fieldMetadataItem) =>
+    advancedFilterFieldMetadataItems.filter((fieldMetadataItem) =>
       fieldMetadataItem.label
         .toLocaleLowerCase()
         .includes(searchInput.toLocaleLowerCase()),

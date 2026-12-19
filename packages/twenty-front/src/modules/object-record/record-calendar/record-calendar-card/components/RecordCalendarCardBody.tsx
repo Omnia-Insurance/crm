@@ -89,12 +89,9 @@ export const RecordCalendarCardBody = ({
             recordField.fieldMetadataItemId
           ];
 
-        // OMNIA-CUSTOM: sub-field columns are table-only (contract C6). Skipped, not filtered out,
-        // so hover and edit positions keep indexing useRecordCalendarCardMetadataFromPosition's list
         if (
           !isDefined(correspondingFieldDefinition) ||
-          !isDefined(fieldMetadataItem) ||
-          isDefined(recordField.subFieldName)
+          !isDefined(fieldMetadataItem)
         ) {
           return null;
         }
@@ -104,7 +101,7 @@ export const RecordCalendarCardBody = ({
         );
 
         return (
-          <StopPropagationContainer key={recordField.fieldMetadataItemId}>
+          <StopPropagationContainer key={recordField.id}>
             <FieldContext.Provider
               value={{
                 recordId,

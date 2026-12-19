@@ -21,7 +21,7 @@ export const useReorderVisibleRecordFields = (recordTableId: string) => {
       recordFieldToMove,
       targetRecordField,
     }: {
-      recordFieldToMove: Pick<RecordField, 'id' | 'fieldMetadataItemId'>;
+      recordFieldToMove: Pick<RecordField, 'id'>;
       targetRecordField: Pick<RecordField, 'id'>;
     }) => {
       const newPosition = computeNewPositionOfDraggedRecord({
@@ -31,7 +31,6 @@ export const useReorderVisibleRecordFields = (recordTableId: string) => {
         isDroppedAfterList: false,
       });
 
-      // OMNIA-CUSTOM: by record field id, so dragging "Lead / DOB" does not move the "Lead" column
       return updateRecordField(recordFieldToMove.id, {
         position: newPosition,
       });

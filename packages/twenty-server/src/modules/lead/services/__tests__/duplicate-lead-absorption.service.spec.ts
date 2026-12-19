@@ -66,7 +66,10 @@ const setup = async ({
   const getRepository = jest.fn(() => ({ find }));
   const restore = jest.fn();
   const getRepositoryWithoutPermissionChecks = jest.fn(() => ({ restore }));
-  const softDelete = jest.fn(async () => ({ success: true, message: 'deleted' }));
+  const softDelete = jest.fn(async () => ({
+    success: true,
+    message: 'deleted',
+  }));
   const executeInWorkspaceContext = jest.fn(
     async (callback: () => unknown, _authContext: WorkspaceAuthContext) =>
       callback(),
@@ -282,7 +285,8 @@ describe('DuplicateLeadAbsorptionService', () => {
     const { service, merge, softDelete } = await setup({});
     const absorbedLeadIds = Array.from(
       { length: 10 },
-      (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+      (_, index) =>
+        `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
     );
 
     const result = await service.mergeLeadsInto({

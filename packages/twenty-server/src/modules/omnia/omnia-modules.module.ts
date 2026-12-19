@@ -12,7 +12,6 @@ import { DashboardAudienceModule } from 'src/modules/dashboard/dashboard-audienc
 import { PersonQueryHookModule } from 'src/modules/lead/query-hooks/person-query-hook.module';
 import { OmniaSiblingSessionModule } from 'src/modules/omnia-sibling-session/omnia-sibling-session.module';
 import { PolicyQueryHookModule } from 'src/modules/policy/query-hooks/policy-query-hook.module';
-import { RoleObjectSettingsModule } from 'src/modules/role-object-settings/role-object-settings.module';
 
 @Module({
   imports: [
@@ -22,7 +21,6 @@ import { RoleObjectSettingsModule } from 'src/modules/role-object-settings/role-
     AgentProfileModule,
     DashboardAudienceModule,
     AgentRollupModule,
-    RoleObjectSettingsModule,
     IngestionPipelineModule,
     ImportJobModule,
     ImportJobProcessorModule,

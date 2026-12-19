@@ -1,4 +1,3 @@
-import { FeatureFlagKey } from 'twenty-shared/types';
 
 import {
   buildObjectRecordsPermissionsMock,
@@ -36,7 +35,6 @@ describe('findPhiAllRecordsGrantViolations', () => {
         objectMetadatas: VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
         rules: [MEMBER_POLICY_RULE_MOCK],
         rolesPermissions: buildRolesPermissions({ canReadAllRecords: true }),
-        featureFlagsMap: {},
       }),
     ).toEqual([]);
   });
@@ -51,12 +49,11 @@ describe('findPhiAllRecordsGrantViolations', () => {
           canCreateAllRecords: true,
           canUpdateAllRecords: true,
         }),
-        featureFlagsMap: {},
       }),
     ).toEqual([
       {
         check: 'phi-all-records-grant',
-        message: `role ${VERIFY_PERMISSIONS_IDS.memberRole} reaches every policy record for update through an object-level grant, which overrides its row level permission rule(s)`,
+        message: `role ${VERIFY_PERMISSIONS_IDS.memberRole} reaches every policy record for create, update through an object-level grant, which overrides its row level permission rule(s)`,
         ids: [
           VERIFY_PERMISSIONS_IDS.memberRole,
           VERIFY_PERMISSIONS_IDS.policyObject,
@@ -66,25 +63,17 @@ describe('findPhiAllRecordsGrantViolations', () => {
     ]);
   });
 
-  it('should count create apart from update once create permissions are enforced', () => {
+  it('should count create apart from update', () => {
     const [violation] = findPhiAllRecordsGrantViolations({
       objectMetadatas: VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
       rules: [MEMBER_POLICY_RULE_MOCK],
       rolesPermissions: buildRolesPermissions({ canCreateAllRecords: true }),
-      featureFlagsMap: {
-        [FeatureFlagKey.IS_CREATE_RECORDS_PERMISSION_ENABLED]: true,
-      },
     });
 
     expect(violation?.message).toContain('for create through');
   });
 
-  it('should cover reconciliation objects and ignore objects that hold no PHI', () => {
-    const reconciliationRule = buildRuleMock({
-      id: 'reconciliation-rule-id',
-      objectMetadataId: VERIFY_PERMISSIONS_IDS.reconciliationObject,
-      canReadRecords: true,
-    });
+  it('should ignore objects that hold no PHI', () => {
     const agentProfileRule = buildRuleMock({
       id: 'agent-profile-rule-id',
       objectMetadataId: VERIFY_PERMISSIONS_IDS.agentProfileObject,
@@ -94,29 +83,11 @@ describe('findPhiAllRecordsGrantViolations', () => {
     expect(
       findPhiAllRecordsGrantViolations({
         objectMetadatas: VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
-        rules: [reconciliationRule],
-        rolesPermissions: buildRolesPermissions(
-          { canReadAllRecords: true },
-          VERIFY_PERMISSIONS_IDS.reconciliationObject,
-        ),
-        featureFlagsMap: {},
-      }).map(({ ids }) => ids),
-    ).toEqual([
-      [
-        VERIFY_PERMISSIONS_IDS.memberRole,
-        VERIFY_PERMISSIONS_IDS.reconciliationObject,
-        reconciliationRule.id,
-      ],
-    ]);
-    expect(
-      findPhiAllRecordsGrantViolations({
-        objectMetadatas: VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
         rules: [agentProfileRule],
         rolesPermissions: buildRolesPermissions(
           { canReadAllRecords: true },
           VERIFY_PERMISSIONS_IDS.agentProfileObject,
         ),
-        featureFlagsMap: {},
       }),
     ).toEqual([]);
   });

@@ -33,32 +33,32 @@ jest.mock('@/settings/roles/role/hooks/useSaveDraftRoleToDB', () => ({
 }));
 
 jest.mock(
-  '@/settings/roles/role-permissions/agent-chat-channels/hooks/useIsRoleAgentChatChannelAccessDirty',
+  '@/settings/roles/role-permissions/inbox-channels/hooks/useIsRoleInboxChannelAccessDirty',
   () => ({
-    useIsRoleAgentChatChannelAccessDirty: () => false,
+    useIsRoleInboxChannelAccessDirty: () => false,
   }),
 );
 
 jest.mock(
-  '@/settings/roles/role-permissions/agent-chat-channels/hooks/useSaveRoleAgentChatChannelAccess',
+  '@/settings/roles/role-permissions/inbox-channels/hooks/useSaveRoleInboxChannelAccess',
   () => ({
-    useSaveRoleAgentChatChannelAccess: () => ({
-      saveRoleAgentChatChannelAccess: jest.fn(),
+    useSaveRoleInboxChannelAccess: () => ({
+      saveRoleInboxChannelAccess: jest.fn(),
     }),
   }),
 );
 
 jest.mock(
-  '@/settings/roles/role-permissions/agent-chat-channels/hooks/useResetRoleAgentChatChannelAccess',
+  '@/settings/roles/role-permissions/inbox-channels/hooks/useResetRoleInboxChannelAccess',
   () => ({
-    useResetRoleAgentChatChannelAccess: () => ({
-      resetRoleAgentChatChannelAccess: jest.fn(),
+    useResetRoleInboxChannelAccess: () => ({
+      resetRoleInboxChannelAccess: jest.fn(),
     }),
   }),
 );
 
-jest.mock('@/ai/hooks/useRefreshAgentChatChannels', () => ({
-  useRefreshAgentChatChannels: () => ({ refreshAgentChatChannels: jest.fn() }),
+jest.mock('@/inbox/hooks/useRefreshInboxChannels', () => ({
+  useRefreshInboxChannels: () => ({ refreshInboxChannels: jest.fn() }),
 }));
 
 jest.mock('@/users/hooks/useLoadCurrentUser', () => ({
@@ -126,8 +126,6 @@ const PERSISTED_ROLE: RoleWithPartialMembers = {
   canUpdateAllSettings: false,
   canAccessAllTools: false,
   canAccessAllAgentChatChannels: false,
-  // OMNIA-CUSTOM: generated Role.showAllObjectsInSidebar is non-null (contract C4)
-  showAllObjectsInSidebar: true,
   canReadAllObjectRecords: true,
   canUpdateAllObjectRecords: true,
   canSoftDeleteAllObjectRecords: true,
@@ -137,6 +135,7 @@ const PERSISTED_ROLE: RoleWithPartialMembers = {
   canBeAssignedToApiKeys: true,
   applicationId: 'application-id',
   isEditable: true,
+  areRecordPermissionsEditable: true,
   workspaceMembers: [],
   agents: [],
   apiKeys: [],

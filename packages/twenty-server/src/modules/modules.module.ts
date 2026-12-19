@@ -25,6 +25,7 @@ import { OnboardingInviteSuggestionsModule } from 'src/modules/onboarding-invite
 import { OmniaModulesModule } from 'src/modules/omnia/omnia-modules.module';
 import { WorkflowModule } from 'src/modules/workflow/workflow.module';
 import { WorkspaceMemberModule } from 'src/modules/workspace-member/workspace-member.module';
+import { RecordReadCustomPermissionHandlersModule } from 'src/engine/permissions/record-read-custom-permissions/handlers/record-read-custom-permission-handlers.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { WorkspaceMemberModule } from 'src/modules/workspace-member/workspace-me
     NoteQueryHookModule,
     TaskQueryHookModule,
     TimelineQueryHookModule,
+    RecordReadCustomPermissionHandlersModule,
     // OMNIA-CUSTOM: loads Omnia in the API, the worker and both GraphQL schemas (C7)
     OmniaModulesModule,
   ],

@@ -5,7 +5,6 @@ import { useHeadlessCommandContextApi } from '@/command-menu-item/engine-command
 import { CommandComponentInstanceContext } from '@/command-menu-item/engine-command/states/contexts/CommandComponentInstanceContext';
 import { commandMenuItemProgressFamilyState } from '@/command-menu-item/states/commandMenuItemProgressFamilyState';
 import { type EnrichedObjectMetadataItem } from '@/object-metadata/types/EnrichedObjectMetadataItem';
-import { useExportSingleRecord } from '@/object-record/record-show/hooks/useExportSingleRecord';
 import { useAvailableComponentInstanceIdOrThrow } from '@/ui/utilities/state/component-state/hooks/useAvailableComponentInstanceIdOrThrow';
 import { useSetAtomFamilyState } from '@/ui/utilities/state/jotai/hooks/useSetAtomFamilyState';
 import { ViewComponentInstanceContext } from '@/views/states/contexts/ViewComponentInstanceContext';
@@ -21,43 +20,22 @@ const ExportIndexRecordsContent = ({
   recordIndexId: string;
   onProgress: (progress: number) => void;
 }) => {
-  // OMNIA-CUSTOM: every index export runs as the server job, which re-checks the requester's
-  // permissions on PHI and keeps one CSV shape at any row count, sub-field columns included
-  const { download: downloadAsync, cancel: cancelAsync } =
-    useRecordIndexAsyncExportRecords({
-      objectMetadataItem,
-      recordIndexId,
-      onProgress,
-    });
+  const { download, cancel } = useRecordIndexAsyncExportRecords({
+    objectMetadataItem,
+    recordIndexId,
+    onProgress,
+  });
 
   return (
     <>
-      <RecordExportConnectionEffect cancel={cancelAsync} />
-      <HeadlessEngineCommandWrapperEffect execute={downloadAsync} />
+      <RecordExportConnectionEffect cancel={cancel} />
+      <HeadlessEngineCommandWrapperEffect execute={download} />
     </>
   );
 };
 
-const ExportShowRecordContent = ({
-  objectMetadataItem,
-  recordId,
-}: {
-  objectMetadataItem: EnrichedObjectMetadataItem;
-  recordId: string;
-}) => {
-  const filename = `${objectMetadataItem.nameSingular}.csv`;
-  const { download } = useExportSingleRecord({
-    filename,
-    objectMetadataItem,
-    recordId,
-  });
-
-  return <HeadlessEngineCommandWrapperEffect execute={download} />;
-};
-
 export const ExportRecordsCommand = () => {
-  const { objectMetadataItem, recordIndexId, selectedRecords } =
-    useHeadlessCommandContextApi();
+  const { objectMetadataItem, recordIndexId } = useHeadlessCommandContextApi();
 
   const engineCommandId = useAvailableComponentInstanceIdOrThrow(
     CommandComponentInstanceContext,
@@ -71,18 +49,6 @@ export const ExportRecordsCommand = () => {
   if (!isDefined(objectMetadataItem)) {
     throw new Error(
       doNotTranslate('Object metadata item is required to export records'),
-    );
-  }
-
-  const recordId = selectedRecords[0]?.id;
-  const isShowPageExport = !isDefined(recordIndexId) && isDefined(recordId);
-
-  if (isShowPageExport) {
-    return (
-      <ExportShowRecordContent
-        objectMetadataItem={objectMetadataItem}
-        recordId={recordId}
-      />
     );
   }
 

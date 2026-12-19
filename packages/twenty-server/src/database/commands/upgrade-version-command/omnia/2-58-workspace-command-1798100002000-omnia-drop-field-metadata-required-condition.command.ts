@@ -14,7 +14,8 @@ import { RegisteredWorkspaceCommand } from 'src/engine/core-modules/upgrade/deco
 @RegisteredWorkspaceCommand('2.58.0', 1798100002000)
 @Command({
   name: 'upgrade:2-58:omnia-drop-field-metadata-required-condition',
-  description: 'Drop the retired Omnia requiredCondition column from field metadata',
+  description:
+    'Drop the retired Omnia requiredCondition column from field metadata',
 })
 export class OmniaDropFieldMetadataRequiredConditionCommand extends ProvisionedWorkspaceCommandRunner {
   constructor(
@@ -25,7 +26,9 @@ export class OmniaDropFieldMetadataRequiredConditionCommand extends ProvisionedW
     super(workspaceIteratorService);
   }
 
-  override async runOnWorkspace({ options }: RunOnWorkspaceArgs): Promise<void> {
+  override async runOnWorkspace({
+    options,
+  }: RunOnWorkspaceArgs): Promise<void> {
     const [{ exists }] = await this.coreDataSource.query<{ exists: boolean }[]>(
       `SELECT EXISTS (
          SELECT 1 FROM information_schema.columns

@@ -6,12 +6,14 @@ export const mapRecordFieldToViewField = (recordField: RecordField) => {
     id: recordField.id,
     fieldMetadataId: recordField.fieldMetadataItemId,
     isVisible: recordField.isVisible,
+    isCanonical: recordField.isCanonical,
     isActive: true,
     position: recordField.position,
     size: recordField.size,
     aggregateOperation: recordField.aggregateOperation,
-    // OMNIA-CUSTOM: saves match on (fieldMetadataId, subFieldName), contract C6
-    subFieldName: recordField.subFieldName,
+    relationTargetFieldMetadataId: recordField.relationTargetFieldMetadataId,
+    relationScope: recordField.relationScope,
+    label: recordField.label,
   };
 
   return viewField;

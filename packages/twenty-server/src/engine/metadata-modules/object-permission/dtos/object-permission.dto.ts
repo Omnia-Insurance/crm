@@ -23,10 +23,7 @@ export class ObjectPermissionDTO {
   @Field(() => Boolean, { nullable: true })
   canDestroyObjectRecords?: boolean | null;
 
-  // OMNIA-CUSTOM: per-object sidebar visibility and edit window (C3, C4)
-  @Field(() => Boolean, { nullable: true })
-  showInSidebar?: boolean | null;
-
+  // OMNIA-CUSTOM: per-object policy edit window (C3)
   @Field(() => Int, { nullable: true })
   editWindowMinutes?: number | null;
 

@@ -21,6 +21,7 @@ describe('isRecordFilterOperandExpectingValue', () => {
     ViewFilterOperand.LESS_THAN_OR_EQUAL,
     ViewFilterOperand.IS_BEFORE,
     ViewFilterOperand.IS_AFTER,
+    ViewFilterOperand.IS_BETWEEN,
     ViewFilterOperand.IS_RELATIVE,
     // OMNIA-CUSTOM: workflow-only operand, takes a relative date like IS_RELATIVE.
     ViewFilterOperand.IS_NOT_RELATIVE,

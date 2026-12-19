@@ -18,7 +18,7 @@ export const RecordTableColumnFooterWithDropdown = ({
   currentRecordGroupId,
   isFirstCell,
 }: RecordTableColumnFooterWithDropdownProps) => {
-  const { fieldMetadataId, viewFieldId } = useContext(
+  const { viewFieldId, fieldMetadataId } = useContext(
     RecordTableColumnAggregateFooterCellContext,
   );
 
@@ -41,7 +41,6 @@ export const RecordTableColumnFooterWithDropdown = ({
     toggleScrollYWrapper(true);
   }, [toggleScrollXWrapper, toggleScrollYWrapper]);
 
-  // OMNIA-CUSTOM: per column; a relation sub-field column shares fieldMetadataId with its relation
   const dropdownId = currentRecordGroupId
     ? `${viewFieldId}-footer-${currentRecordGroupId}`
     : `${viewFieldId}-footer`;
@@ -70,8 +69,6 @@ export const RecordTableColumnFooterWithDropdown = ({
             dropdownId,
             fieldMetadataId,
             fieldMetadataType: fieldMetadata?.type,
-            // OMNIA-CUSTOM: the aggregate is saved on this column's own view field
-            viewFieldId,
           }}
         >
           <RecordTableColumnAggregateFooterDropdownContent />

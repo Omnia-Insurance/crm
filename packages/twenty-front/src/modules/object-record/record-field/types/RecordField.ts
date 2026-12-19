@@ -1,3 +1,4 @@
+import { type ViewFieldRelationScope } from 'twenty-shared/types';
 import { type AggregateOperations } from '~/generated-metadata/graphql';
 
 export type RecordField = {
@@ -5,8 +6,10 @@ export type RecordField = {
   fieldMetadataItemId: string;
   position: number;
   isVisible: boolean;
+  isCanonical?: boolean;
   size: number;
   aggregateOperation?: AggregateOperations | null;
-  // OMNIA-CUSTOM: set on relation sub-field columns such as "Lead / Date of Birth"
-  subFieldName?: string | null;
+  relationTargetFieldMetadataId?: string | null;
+  relationScope?: ViewFieldRelationScope | null;
+  label?: string | null;
 };

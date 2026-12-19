@@ -1,6 +1,8 @@
 import { getRoleDirtyFields } from '@/settings/roles/role/utils/getRoleDirtyFields';
-// OMNIA-CUSTOM: predicates for the per-operation dirty check (contract C1)
-import { RowLevelPermissionPredicateOperand } from '~/generated-metadata/graphql';
+import {
+  RowLevelPermissionPredicateGroupLogicalOperator,
+  RowLevelPermissionPredicateOperand,
+} from '~/generated-metadata/graphql';
 import { mockedRoles } from '~/testing/mock-data/generated/metadata/roles/mock-roles-data';
 
 const role = { ...mockedRoles[1], permissionFlags: [] };
@@ -71,96 +73,53 @@ describe('getRoleDirtyFields', () => {
   it('retains new-role fields when there is no persisted role', () => {
     expect(getRoleDirtyFields(draftRole, undefined)).toEqual(draftRole);
   });
-});
 
-// OMNIA-CUSTOM: rules only hold the All records / Matching records choice of filtered objects (contract C1)
-describe('getRoleDirtyFields with record-level rules', () => {
-  const objectMetadataId = 'policy-object-id';
-  const predicate = {
-    id: 'predicate-id',
-    roleId: role.id,
-    objectMetadataId,
-    fieldMetadataId: 'agent-field-id',
-    operand: RowLevelPermissionPredicateOperand.IS,
-  };
-  const matchingRecordsRule = {
-    id: 'draft-rule-id',
-    objectMetadataId,
-    canReadRecords: true,
-    canCreateRecords: true,
-    canUpdateRecords: true,
-    canSoftDeleteRecords: true,
-    canDestroyRecords: true,
-  };
-  const filteredRole = {
-    ...role,
-    canReadAllObjectRecords: true,
-    canUpdateAllObjectRecords: false,
-    objectPermissions: [],
-    rowLevelPermissionPredicates: [predicate],
-  };
-
-  it('treats a rule saved under a server id as clean', () => {
-    expect(
-      getRoleDirtyFields(
-        { ...filteredRole, rowLevelPermissionRules: [matchingRecordsRule] },
-        {
-          ...filteredRole,
-          rowLevelPermissionRules: [
-            {
-              ...matchingRecordsRule,
-              id: 'server-rule-id',
-              __typename: 'RowLevelPermissionRule' as const,
-            },
-          ],
-        },
-      ),
-    ).toEqual({});
-  });
-
-  it('treats a new filter without a draft rule as restricting every operation', () => {
-    expect(
-      getRoleDirtyFields(
-        { ...filteredRole, rowLevelPermissionRules: [] },
-        { ...filteredRole, rowLevelPermissionRules: [matchingRecordsRule] },
-      ),
-    ).toEqual({});
-  });
-
-  it('ignores a rule left on an object whose filter is gone', () => {
-    expect(
-      getRoleDirtyFields(
-        { ...role, rowLevelPermissionRules: [matchingRecordsRule] },
-        { ...role, rowLevelPermissionRules: [] },
-      ),
-    ).toEqual({});
-  });
-
-  it('ignores the choice of an operation the role cannot perform', () => {
-    expect(
-      getRoleDirtyFields(
-        {
-          ...filteredRole,
-          rowLevelPermissionRules: [
-            { ...matchingRecordsRule, canUpdateRecords: false },
-          ],
-        },
-        { ...filteredRole, rowLevelPermissionRules: [matchingRecordsRule] },
-      ),
-    ).toEqual({});
-  });
-
-  it('keeps a changed All records / Matching records choice dirty', () => {
-    const allRecordsReadRule = {
-      ...matchingRecordsRule,
-      canReadRecords: false,
+  it('ignores the order of rule conditions and their groups', () => {
+    const predicate = {
+      id: 'predicate-id',
+      fieldMetadataId: 'field-id',
+      relationFieldMetadataId: null,
+      objectMetadataId: 'pet',
+      operand: RowLevelPermissionPredicateOperand.IS,
+      roleId: role.id,
+      value: '3',
+    };
+    const otherPredicate = { ...predicate, id: 'other-predicate-id' };
+    const predicateGroup = {
+      id: 'group-id',
+      objectMetadataId: 'pet',
+      roleId: role.id,
+      logicalOperator: RowLevelPermissionPredicateGroupLogicalOperator.AND,
+      canReadRecords: true,
+      canUpdateRecords: false,
+      canSoftDeleteRecords: false,
+      canDestroyRecords: false,
+    };
+    const otherPredicateGroup = { ...predicateGroup, id: 'other-group-id' };
+    const persisted = {
+      ...role,
+      rowLevelPermissionPredicates: [otherPredicate, predicate],
+      rowLevelPermissionPredicateGroups: [otherPredicateGroup, predicateGroup],
     };
 
     expect(
       getRoleDirtyFields(
-        { ...filteredRole, rowLevelPermissionRules: [allRecordsReadRule] },
-        { ...filteredRole, rowLevelPermissionRules: [matchingRecordsRule] },
+        {
+          ...role,
+          rowLevelPermissionPredicates: [predicate, otherPredicate],
+          rowLevelPermissionPredicateGroups: [
+            predicateGroup,
+            otherPredicateGroup,
+          ],
+        },
+        persisted,
       ),
-    ).toEqual({ rowLevelPermissionRules: [allRecordsReadRule] });
+    ).toEqual({});
+    expect(
+      getRoleDirtyFields(
+        { ...persisted, rowLevelPermissionPredicates: [predicate] },
+        persisted,
+      ),
+    ).toEqual({ rowLevelPermissionPredicates: [predicate] });
   });
 });

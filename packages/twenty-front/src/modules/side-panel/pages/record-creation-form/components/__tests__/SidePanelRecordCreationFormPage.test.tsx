@@ -1,6 +1,5 @@
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { i18n } from '@lingui/core';
-import { isNonEmptyString } from '@sniptt/guards';
 import { I18nProvider } from '@lingui/react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -17,7 +16,6 @@ import {
   resetJotaiStore,
 } from '@/ui/utilities/state/jotai/jotaiStore';
 import { type ValidationRule } from '@/validation-rules/types/ValidationRule';
-import { type ValidationRuleViolation } from '@/validation-rules/types/ValidationRuleViolation';
 import {
   FieldMetadataType,
   PageLayoutTabLayoutMode,

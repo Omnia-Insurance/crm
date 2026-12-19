@@ -5,7 +5,6 @@ export type CreateObjectPermissionInput = {
   canUpdateObjectRecords?: boolean;
   canSoftDeleteObjectRecords?: boolean;
   canDestroyObjectRecords?: boolean;
-  // OMNIA-CUSTOM: per-object sidebar visibility and policy edit window (C3, C4)
-  showInSidebar?: boolean | null;
+  // OMNIA-CUSTOM: per-object policy edit window (C3)
   editWindowMinutes?: number | null;
 };

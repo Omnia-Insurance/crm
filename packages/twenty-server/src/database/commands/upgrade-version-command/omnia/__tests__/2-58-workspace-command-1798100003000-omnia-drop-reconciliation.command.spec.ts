@@ -172,9 +172,7 @@ describe('OmniaDropReconciliationCommand', () => {
         allFlatEntityOperationByMetadataName: {
           rolePermissionFlag: {
             flatEntityToCreate: [],
-            flatEntityToDelete: [
-              expect.objectContaining({ id: 'grant-id' }),
-            ],
+            flatEntityToDelete: [expect.objectContaining({ id: 'grant-id' })],
             flatEntityToUpdate: [],
           },
           permissionFlag: {

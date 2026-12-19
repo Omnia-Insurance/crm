@@ -1,8 +1,8 @@
 /* @license Enterprise */
 
 import {
-  canReachAllRecords,
-  canReachSomeRecords,
+  canAccessThroughAllRecordsOrRlsPermission,
+  canAccessThroughAllRecordsPermission,
   isDefined,
 } from 'twenty-shared/utils';
 
@@ -25,7 +25,7 @@ export const buildRecordReadRestrictions = ({
     }
 
     if (
-      !canReachSomeRecords({
+      !canAccessThroughAllRecordsOrRlsPermission({
         objectRecordsPermissions,
         operationType: 'read',
       })
@@ -46,7 +46,10 @@ export const buildRecordReadRestrictions = ({
       ([objectMetadataId, objectRecordsPermissions]) =>
         isDefined(objectRecordsPermissions) &&
         !unreadableObjectMetadataIds.has(objectMetadataId) &&
-        !canReachAllRecords({ objectRecordsPermissions, operationType: 'read' })
+        !canAccessThroughAllRecordsPermission({
+          objectRecordsPermissions,
+          operationType: 'read',
+        })
           ? [objectMetadataId]
           : [],
     ),

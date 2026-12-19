@@ -13,6 +13,7 @@ const FLAT_ROLE: UniversalFlatRole = {
   universalIdentifier: ROLE_UNIVERSAL_IDENTIFIER,
   applicationUniversalIdentifier: APPLICATION_UNIVERSAL_IDENTIFIER,
   isEditable: true,
+  isSystemSideEffect: false,
   label: 'Scheduling app',
   description: null,
   icon: null,
@@ -25,7 +26,6 @@ const FLAT_ROLE: UniversalFlatRole = {
   canSoftDeleteAllObjectRecords: false,
   canDestroyAllObjectRecords: false,
   // OMNIA-CUSTOM: FlatRole carries the Omnia sidebar and edit window columns
-  showAllObjectsInSidebar: true,
   editWindowMinutes: null,
   canBeAssignedToUsers: false,
   canBeAssignedToAgents: false,

@@ -2,8 +2,6 @@ export type ObjectOptionsContentId =
   | 'layout'
   | 'fields'
   | 'hiddenFields'
-  // OMNIA-CUSTOM: a relation's target fields, added as sub-field columns ("Lead / Date of Birth")
-  | 'relationSubFields'
   | 'recordGroups'
   | 'hiddenRecordGroups'
   | 'recordGroupFields'
@@ -13,4 +11,5 @@ export type ObjectOptionsContentId =
   | 'addRecordGroup'
   | 'calendarFields'
   | 'calendarView'
+  | 'listPinnedField'
   | 'visibility';

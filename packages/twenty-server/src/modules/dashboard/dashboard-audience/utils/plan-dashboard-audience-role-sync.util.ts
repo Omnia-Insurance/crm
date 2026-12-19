@@ -1,4 +1,3 @@
-import { resolveObjectPermissionValue } from 'twenty-shared/application';
 import { RowLevelPermissionPredicateOperand } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
@@ -81,22 +80,16 @@ const pickRuleGrants = (
 
 const resolveObjectGrants = ({
   flatRole,
-  dashboardFlatObjectMetadata,
   objectPermission,
 }: {
   flatRole: FlatRole;
-  dashboardFlatObjectMetadata: FlatObjectMetadata;
   objectPermission: FlatObjectPermission | undefined;
 }): DashboardAudienceGrants => {
+  // An object permission row wins; system objects follow the role-wide grants like any other object
   const resolve = (
     objectValue: boolean | null | undefined,
     hasAllObjectsPermission: boolean,
-  ) =>
-    resolveObjectPermissionValue({
-      objectValue,
-      hasAllObjectsPermission,
-      isSystemObject: dashboardFlatObjectMetadata.isSystem,
-    });
+  ) => objectValue ?? hasAllObjectsPermission;
 
   return {
     canCreateRecords: resolve(
@@ -232,7 +225,6 @@ export const planDashboardAudienceRoleSync = ({
 
   const objectGrants = resolveObjectGrants({
     flatRole,
-    dashboardFlatObjectMetadata,
     objectPermission: roleRows.objectPermission,
   });
   const grants = normalizeAudienceGrants({

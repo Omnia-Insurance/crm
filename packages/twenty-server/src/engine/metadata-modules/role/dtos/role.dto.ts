@@ -93,10 +93,7 @@ export class RoleDTO {
   @Field({ nullable: false })
   canDestroyAllObjectRecords: boolean;
 
-  // OMNIA-CUSTOM: role-wide sidebar default and policy edit window (C3, C4)
-  @Field({ nullable: false })
-  showAllObjectsInSidebar: boolean;
-
+  // OMNIA-CUSTOM: role-wide policy edit window (C3)
   @Field(() => Int, { nullable: true })
   editWindowMinutes?: number | null;
 

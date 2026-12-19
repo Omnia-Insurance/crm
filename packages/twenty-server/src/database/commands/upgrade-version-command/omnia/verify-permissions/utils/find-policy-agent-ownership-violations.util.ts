@@ -1,19 +1,16 @@
 import { MEMBER_ROLE_UNIVERSAL_IDENTIFIER } from 'twenty-shared/constants';
 import {
-  type FeatureFlagKey,
   type ObjectRecordsOperationType,
   type RowLevelPermissionPredicate,
 } from 'twenty-shared/types';
 import {
-  canReachAllRecords,
+  canAccessThroughAllRecordsPermission,
   isDefined,
-  isRowLevelRecordsPermissionsRuleGrantingOperation,
+  canRlsRuleAccessOperation,
 } from 'twenty-shared/utils';
 
-import { BROKERAGE_AGENT_ROLE_UNIVERSAL_IDENTIFIER } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/brokerage-agent-role-universal-identifier.constant';
 import { OMNIA_PERMISSIONS_CHECK } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/omnia-permissions-check.constant';
 import { type OmniaPermissionsViolation } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/types/omnia-permissions-violation.type';
-import { getEnforcedOperationTypes } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/get-enforced-operation-types.util';
 import { isPolicyAgentRelationHopPredicate } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/is-policy-agent-relation-hop-predicate.util';
 import { type FlatEntityMaps } from 'src/engine/metadata-modules/flat-entity/types/flat-entity-maps.type';
 import { type OrmFlatFieldMetadata } from 'src/engine/metadata-modules/flat-field-metadata/types/orm-flat-field-metadata.type';
@@ -25,10 +22,6 @@ import { type RoleRecordsPermissions } from 'src/engine/permissions/types/role-r
 
 const POLICY_OWNER_ROLES = [
   { roleName: 'Member', universalIdentifier: MEMBER_ROLE_UNIVERSAL_IDENTIFIER },
-  {
-    roleName: 'Brokerage Agent',
-    universalIdentifier: BROKERAGE_AGENT_ROLE_UNIVERSAL_IDENTIFIER,
-  },
 ];
 
 type PolicyRule = Pick<
@@ -53,7 +46,6 @@ export const findPolicyAgentOwnershipViolations = ({
   flatFieldMetadataMaps,
   flatObjectMetadataMaps,
   rolesPermissions,
-  featureFlagsMap,
 }: {
   roles: Pick<FlatRole, 'id' | 'universalIdentifier'>[];
   objectMetadatas: Pick<FlatObjectMetadata, 'id' | 'nameSingular'>[];
@@ -70,7 +62,6 @@ export const findPolicyAgentOwnershipViolations = ({
   flatFieldMetadataMaps: FlatEntityMaps<OrmFlatFieldMetadata>;
   flatObjectMetadataMaps: FlatEntityMaps<FlatObjectMetadata>;
   rolesPermissions: Record<string, RoleRecordsPermissions>;
-  featureFlagsMap: Partial<Record<FeatureFlagKey, boolean>>;
 }): OmniaPermissionsViolation[] => {
   const policyObjectMetadata = objectMetadatas.find(
     ({ nameSingular }) => nameSingular === 'policy',
@@ -81,10 +72,10 @@ export const findPolicyAgentOwnershipViolations = ({
   }
 
   // C1: create and update need the agent hop; softDelete and destroy keep their old rule grant but never reach every policy
-  const ownedWriteOperationTypes = getEnforcedOperationTypes({
-    operationTypes: ['create', 'update'],
-    featureFlagsMap,
-  });
+  const ownedWriteOperationTypes: ObjectRecordsOperationType[] = [
+    'create',
+    'update',
+  ];
   const writeOperationTypes: ObjectRecordsOperationType[] = [
     ...ownedWriteOperationTypes,
     'softDelete',
@@ -161,7 +152,7 @@ export const findPolicyAgentOwnershipViolations = ({
       ids: [role.id, policyObjectMetadata.id, ...ruleIds],
     });
 
-    const readViolations = canReachAllRecords({
+    const readViolations = canAccessThroughAllRecordsPermission({
       objectRecordsPermissions,
       operationType: 'read',
     })
@@ -170,7 +161,7 @@ export const findPolicyAgentOwnershipViolations = ({
 
     const writeViolations = writeOperationTypes.flatMap((operationType) => {
       const grantingRules = policyRules.filter((rule) =>
-        isRowLevelRecordsPermissionsRuleGrantingOperation({
+        canRlsRuleAccessOperation({
           rule,
           operationType,
         }),
@@ -180,7 +171,7 @@ export const findPolicyAgentOwnershipViolations = ({
         .map(({ id }) => id);
 
       return [
-        ...(canReachAllRecords({ objectRecordsPermissions, operationType })
+        ...(canAccessThroughAllRecordsPermission({ objectRecordsPermissions, operationType })
           ? [
               toViolation(
                 `${operationType} reaches every policy through the object grant instead of the agent rule`,

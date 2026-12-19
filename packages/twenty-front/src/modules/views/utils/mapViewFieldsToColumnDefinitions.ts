@@ -3,7 +3,6 @@ import { type ColumnDefinition } from '@/object-record/record-table/types/Column
 import { mapArrayToObject } from '~/utils/array/mapArrayToObject';
 import { moveArrayItem } from '~/utils/array/moveArrayItem';
 
-import { isNonEmptyString } from '@sniptt/guards';
 import { isDefined } from 'twenty-shared/utils';
 import { type ViewField } from '@/views/types/ViewField';
 
@@ -23,12 +22,6 @@ export const mapViewFieldsToColumnDefinitions = ({
 
   const columnDefinitionsFromViewFields = viewFields
     .map((viewField) => {
-      // OMNIA-CUSTOM: sub-field columns are table-only (they render from
-      // RecordField); these definitions only feed Kanban options (contract C6)
-      if (isNonEmptyString(viewField.subFieldName)) {
-        return null;
-      }
-
       const correspondingColumnDefinition =
         columnDefinitionsByFieldMetadataId[viewField.fieldMetadataId];
 

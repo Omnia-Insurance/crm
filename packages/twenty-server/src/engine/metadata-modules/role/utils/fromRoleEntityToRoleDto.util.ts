@@ -19,8 +19,7 @@ export const fromRoleEntityToRoleDto = (role: RoleEntity): RoleDTO => {
     canUpdateAllObjectRecords: role.canUpdateAllObjectRecords,
     canSoftDeleteAllObjectRecords: role.canSoftDeleteAllObjectRecords,
     canDestroyAllObjectRecords: role.canDestroyAllObjectRecords,
-    // OMNIA-CUSTOM: role-wide sidebar default and policy edit window (C3, C4)
-    showAllObjectsInSidebar: role.showAllObjectsInSidebar,
+    // OMNIA-CUSTOM: role-wide policy edit window (C3)
     editWindowMinutes: role.editWindowMinutes,
     canBeAssignedToUsers: role.canBeAssignedToUsers,
     canBeAssignedToAgents: role.canBeAssignedToAgents,

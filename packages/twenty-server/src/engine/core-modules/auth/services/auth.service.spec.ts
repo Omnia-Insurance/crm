@@ -4,7 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { isDefined } from 'twenty-shared/utils';
 
 import { AppTokenEntity } from 'src/engine/core-modules/app-token/app-token.entity';
-import { ApplicationRegistrationService } from 'src/engine/core-modules/application/application-registration/application-registration.service';
+import { OAuthClientRegistrationResolverService } from 'src/engine/core-modules/application/application-oauth/oauth-client-registration/oauth-client-registration-resolver.service';
 import { AuthSsoService } from 'src/engine/core-modules/auth/services/auth-sso.service';
 import { AuthService } from 'src/engine/core-modules/auth/services/auth.service';
 import { CreateSsoConnectedAccountService } from 'src/engine/core-modules/auth/services/create-sso-connected-account.service';
@@ -129,7 +129,7 @@ describe('AuthService', () => {
           EmailService,
           I18nService,
           EventLogEmitterService,
-          ApplicationRegistrationService,
+          OAuthClientRegistrationResolverService,
           FeatureFlagService,
           CreateSsoConnectedAccountService,
           UserSessionService,

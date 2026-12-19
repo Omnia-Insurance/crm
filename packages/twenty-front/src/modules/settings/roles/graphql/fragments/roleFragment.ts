@@ -10,6 +10,8 @@ export const ROLE_FRAGMENT = gql`
     canAccessAllTools
     canAccessAllAgentChatChannels
     isEditable
+    # TODO(@charlesBochet): temporary Admin record permissions exception, remove once the workspace owns Admin's record permissions
+    areRecordPermissionsEditable
     canReadAllObjectRecords
     canUpdateAllObjectRecords
     canSoftDeleteAllObjectRecords
@@ -21,7 +23,5 @@ export const ROLE_FRAGMENT = gql`
     canBeAssignedToApiKeys
     applicationId
     universalIdentifier
-    # OMNIA-CUSTOM: role-wide sidebar default (contract C4)
-    showAllObjectsInSidebar
   }
 `;

@@ -1,7 +1,6 @@
 import { Test } from '@nestjs/testing';
 
 import { MEMBER_ROLE_UNIVERSAL_IDENTIFIER } from 'twenty-shared/constants';
-import { FeatureFlagKey } from 'twenty-shared/types';
 
 import {
   buildObjectRecordsPermissionsMock,
@@ -13,16 +12,10 @@ import {
 } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/__mocks__/verify-permissions-workspace.mock';
 import { OmniaPermissionsVerificationService } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/services/omnia-permissions-verification.service';
 import { EngineComponentKey } from 'src/engine/metadata-modules/command-menu-item/enums/engine-component-key.enum';
-import { isRowLevelPermissionRelationHopEnabled } from 'src/engine/permissions/internal/rls/utils/is-row-level-permission-relation-hop-enabled.util';
 import { type RoleRecordsPermissions } from 'src/engine/permissions/types/role-records-permissions.type';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
-import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
+import { ADMIN_ROLE_UNIVERSAL_IDENTIFIER } from 'src/engine/metadata-modules/role/constants/admin-role-universal-identifier.constant';
 
-// The hop gate patch ships in another package; the verification only needs the gate's answer
-jest.mock(
-  'src/engine/permissions/internal/rls/utils/is-row-level-permission-relation-hop-enabled.util',
-  () => ({ isRowLevelPermissionRelationHopEnabled: jest.fn() }),
-);
 
 const toFlatEntityMaps = <
   TEntity extends { id: string; universalIdentifier: string },
@@ -41,7 +34,7 @@ const toFlatEntityMaps = <
 const ROLES = [
   {
     id: VERIFY_PERMISSIONS_IDS.adminRole,
-    universalIdentifier: STANDARD_ROLE.admin.universalIdentifier,
+    universalIdentifier: ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
     label: 'Admin',
   },
   {
@@ -116,8 +109,6 @@ const buildCleanWorkspaceCache = () => ({
   flatRoleMaps: toFlatEntityMaps(ROLES),
   flatObjectPermissionMaps: toFlatEntityMaps([
     buildObjectPermission(VERIFY_PERMISSIONS_IDS.policyObject, true),
-    buildObjectPermission(VERIFY_PERMISSIONS_IDS.reconciliationObject, false),
-    buildObjectPermission(VERIFY_PERMISSIONS_IDS.reviewItemObject, false),
   ]),
   flatRowLevelPermissionRuleMaps: toFlatEntityMaps([
     {
@@ -151,9 +142,7 @@ const buildCleanWorkspaceCache = () => ({
     }),
   ]),
   rolesPermissions: buildRolesPermissions({ canReadAllRecords: true }),
-  featureFlagsMap: {
-    [FeatureFlagKey.IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED]: true,
-  },
+  flatFieldMetadataOptionMaps: { byUniversalIdentifier: {} },
 });
 
 describe('OmniaPermissionsVerificationService', () => {
@@ -165,7 +154,6 @@ describe('OmniaPermissionsVerificationService', () => {
   };
 
   beforeEach(async () => {
-    jest.mocked(isRowLevelPermissionRelationHopEnabled).mockReturnValue(true);
 
     const module = await Test.createTestingModule({
       providers: [
@@ -197,7 +185,6 @@ describe('OmniaPermissionsVerificationService', () => {
         'flatSearchFieldMetadataMaps',
         'flatFieldPermissionMaps',
         'flatCommandMenuItemMaps',
-        'featureFlagsMap',
       ]),
     );
   });
@@ -256,10 +243,6 @@ describe('OmniaPermissionsVerificationService', () => {
         { canReadAllRecords: true, canUpdateAllRecords: true },
         { canReadAllRecords: true, canSoftDeleteAllRecords: true },
       ),
-      featureFlagsMap: {
-        ...cleanWorkspaceCache.featureFlagsMap,
-        [FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED]: true,
-      },
     });
 
     const violations = await service.verifyWorkspace({
@@ -271,9 +254,7 @@ describe('OmniaPermissionsVerificationService', () => {
       'phi-all-records-grant',
       'policy-agent-ownership',
       'relation-hop-target-write',
-      'reconciliation-lockdown',
       'phi-egress-command-gate',
-      'record-access-feature-flags',
       'read-restricted-searchable-field',
     ]);
   });

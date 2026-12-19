@@ -12,7 +12,6 @@ import {
   VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
   VERIFY_PERMISSIONS_IDS,
 } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/__mocks__/verify-permissions-workspace.mock';
-import { BROKERAGE_AGENT_ROLE_UNIVERSAL_IDENTIFIER } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/brokerage-agent-role-universal-identifier.constant';
 import { findPolicyAgentOwnershipViolations } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-policy-agent-ownership-violations.util';
 
 type FindArgs = Parameters<typeof findPolicyAgentOwnershipViolations>[0];
@@ -44,7 +43,6 @@ const buildArgs = (overrides: Partial<FindArgs> = {}): FindArgs => ({
       },
     },
   },
-  featureFlagsMap: {},
   ...overrides,
 });
 
@@ -53,7 +51,7 @@ describe('findPolicyAgentOwnershipViolations', () => {
     expect(findPolicyAgentOwnershipViolations(buildArgs())).toEqual([]);
   });
 
-  it('should skip a workspace without policy and a Brokerage Agent role that is not installed', () => {
+  it('should skip a workspace without policy', () => {
     expect(
       findPolicyAgentOwnershipViolations(
         buildArgs({
@@ -89,38 +87,6 @@ describe('findPolicyAgentOwnershipViolations', () => {
     expect(messages).toEqual([
       `Member role ${VERIFY_PERMISSIONS_IDS.memberRole} on policy: read must reach every policy through the object grant`,
       `Member role ${VERIFY_PERMISSIONS_IDS.memberRole} on policy: update reaches every policy through the object grant instead of the agent rule`,
-    ]);
-  });
-
-  it('should report a Brokerage Agent role without any rule granting update', () => {
-    const agentRole = {
-      id: VERIFY_PERMISSIONS_IDS.agentRole,
-      universalIdentifier: BROKERAGE_AGENT_ROLE_UNIVERSAL_IDENTIFIER,
-    };
-
-    expect(
-      findPolicyAgentOwnershipViolations(
-        buildArgs({
-          roles: [MEMBER_ROLE, agentRole],
-          rolesPermissions: {
-            ...buildArgs().rolesPermissions,
-            [agentRole.id]: {
-              canReadAllRecords: true,
-              canUpdateAllRecords: false,
-              canSoftDeleteAllRecords: false,
-              canDestroyAllRecords: false,
-              objects: {
-                [VERIFY_PERMISSIONS_IDS.policyObject]:
-                  buildObjectRecordsPermissionsMock({
-                    canReadAllRecords: true,
-                  }),
-              },
-            },
-          },
-        }),
-      ).map(({ message }) => message),
-    ).toEqual([
-      `Brokerage Agent role ${agentRole.id} on policy: no row level permission rule grants update, so agents cannot update their own policies`,
     ]);
   });
 
@@ -186,11 +152,14 @@ describe('findPolicyAgentOwnershipViolations', () => {
       }),
     );
 
-    expect(violations.map(({ message }) => message)).toEqual([
-      expect.stringContaining(
-        'rule(s) granting update must hold only the policy.agent -> agentProfile.workspaceMember relation hop predicate',
+    // Create is enforced on its own (v2.69), so the same rule is reported for both operations
+    expect(violations.map(({ message }) => message)).toEqual(
+      ['create', 'update'].map((operation) =>
+        expect.stringContaining(
+          `rule(s) granting ${operation} must hold only the policy.agent -> agentProfile.workspaceMember relation hop predicate`,
+        ),
       ),
-    ]);
+    );
   });
 
   it('should report soft delete and destroy reaching every policy through the object grant', () => {
@@ -245,6 +214,15 @@ describe('findPolicyAgentOwnershipViolations', () => {
     );
 
     expect(violations).toEqual([
+      {
+        check: 'policy-agent-ownership',
+        message: `Member role ${VERIFY_PERMISSIONS_IDS.memberRole} on policy: rule(s) granting create must hold only the policy.agent -> agentProfile.workspaceMember relation hop predicate`,
+        ids: [
+          VERIFY_PERMISSIONS_IDS.memberRole,
+          VERIFY_PERMISSIONS_IDS.policyObject,
+          MEMBER_POLICY_RULE_MOCK.id,
+        ],
+      },
       {
         check: 'policy-agent-ownership',
         message: `Member role ${VERIFY_PERMISSIONS_IDS.memberRole} on policy: rule(s) granting update must hold only the policy.agent -> agentProfile.workspaceMember relation hop predicate`,

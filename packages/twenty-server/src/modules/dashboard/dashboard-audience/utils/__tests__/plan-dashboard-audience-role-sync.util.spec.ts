@@ -136,7 +136,6 @@ describe('planDashboardAudienceRoleSync', () => {
           objectPermission: buildObjectPermissionMock({
             flatRole: memberRole,
             grants: { canReadObjectRecords: true },
-            showInSidebar: true,
           }),
         },
       }),

@@ -51,8 +51,6 @@ export const SettingsRoleCreateEffect = ({
       canUpdateAllSettings: true,
       canAccessAllTools: true,
       canAccessAllAgentChatChannels: true,
-      // OMNIA-CUSTOM: new roles show every object in the sidebar (contract C4)
-      showAllObjectsInSidebar: true,
       canReadAllObjectRecords: true,
       canUpdateAllObjectRecords: true,
       canSoftDeleteAllObjectRecords: true,
@@ -62,6 +60,7 @@ export const SettingsRoleCreateEffect = ({
       canBeAssignedToApiKeys: true,
       applicationId: '',
       isEditable: true,
+      areRecordPermissionsEditable: true,
       workspaceMembers: [],
       apiKeys: [],
       agents: [],

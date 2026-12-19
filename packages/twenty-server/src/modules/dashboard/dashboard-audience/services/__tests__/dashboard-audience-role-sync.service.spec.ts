@@ -95,7 +95,6 @@ const buildTranslatedWorkspaceState =
       buildObjectPermissionMock({
         flatRole: memberRole,
         grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
-        showInSidebar: true,
       }),
       buildObjectPermissionMock({
         flatRole: agentRole,
@@ -297,6 +296,20 @@ describe('DashboardAudienceRoleSyncService', () => {
     ).toMatchObject(DENY_ALL_OBJECT_PERMISSION_GRANTS);
   });
 
+  it('gives a role an application requested no audience rule, as the engine never applies one there', async () => {
+    const { service, workspace } = await setup({
+      roles: [adminRole, memberRole, agentRole],
+      applicationRequestedRoleIds: [agentRole.id],
+    });
+
+    await service.syncWorkspace(WORKSPACE_ID);
+
+    expect(findDashboardRows(workspace.state, agentRole).rules).toEqual([]);
+    expect(findDashboardRows(workspace.state, memberRole).rules).toHaveLength(
+      1,
+    );
+  });
+
   it('removes an audience rule that grants nothing', async () => {
     const translatedState = buildTranslatedWorkspaceState();
     const suspendedRule = buildRuleMock({
@@ -351,7 +364,6 @@ describe('DashboardAudienceRoleSyncService', () => {
         buildObjectPermissionMock({
           flatRole: memberRole,
           grants: { canReadObjectRecords: true },
-          showInSidebar: true,
         }),
       ],
     });
@@ -383,7 +395,6 @@ describe('DashboardAudienceRoleSyncService', () => {
       findDashboardRows(workspace.state, memberRole).objectPermission,
     ).toMatchObject({
       ...DENY_ALL_OBJECT_PERMISSION_GRANTS,
-      showInSidebar: true,
     });
   });
 
@@ -502,7 +513,6 @@ describe('DashboardAudienceRoleSyncService', () => {
         canUpdateObjectRecords: null,
         canSoftDeleteObjectRecords: null,
         canDestroyObjectRecords: null,
-        showInSidebar: true,
       }),
       rules: [],
       livePredicates: [],
@@ -526,7 +536,6 @@ describe('DashboardAudienceRoleSyncService', () => {
     const memberReadObjectPermission = buildObjectPermissionMock({
       flatRole: memberRole,
       grants: { canReadObjectRecords: true },
-      showInSidebar: true,
     });
 
     const setupMemberWorkspace = () =>
@@ -577,7 +586,6 @@ describe('DashboardAudienceRoleSyncService', () => {
 
       expect(objectPermission).toMatchObject({
         ...DENY_ALL_OBJECT_PERMISSION_GRANTS,
-        showInSidebar: true,
       });
       expect(rules).toEqual([
         expect.objectContaining({

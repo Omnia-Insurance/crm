@@ -111,6 +111,8 @@ const POLICY_NUMBER_READ_RESTRICTION: FlatFieldPermission = {
   rowLevelPermissionRuleId: null,
   rowLevelPermissionRuleUniversalIdentifier: null,
   canReadFieldValue: false,
+  sourceFieldMetadataId: null,
+  sourceFieldMetadataUniversalIdentifier: null,
   canUpdateFieldValue: false,
   applicationId: CUSTOM_APPLICATION_ID,
   applicationUniversalIdentifier: CUSTOM_APPLICATION_UNIVERSAL_IDENTIFIER,

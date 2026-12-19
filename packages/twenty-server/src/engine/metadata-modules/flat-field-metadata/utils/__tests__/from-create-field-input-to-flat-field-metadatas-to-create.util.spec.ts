@@ -47,8 +47,10 @@ const buildFlatApplication = (
   grantedCapabilities: [],
   grantedIframeMediaPermissions: [],
   logicFunctionLayerId: null,
-  defaultRoleId: null,
   defaultRole: null,
+  requestedRoleId: null,
+  allowedOutboundHosts: null,
+  acceptedBillingPrices: null,
   settingsCustomTabFrontComponentId: null,
   healthCheckLogicFunctionId: null,
   isUserHealthCheckEnabled: false,
@@ -186,6 +188,14 @@ describe('fromCreateFieldInputToFlatFieldMetadatasToCreate isSearchable default'
     {
       title: 'an object without a search vector',
       context: { args: buildArgs({ hasSearchVectorField: false }) },
+    },
+    {
+      title: 'a formula field, which is computed and cannot be searched',
+      context: {
+        args: buildArgs({
+          createFieldInput: { formula: { expression: 'name' } },
+        }),
+      },
     },
   ];
 

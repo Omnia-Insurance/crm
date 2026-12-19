@@ -1,11 +1,8 @@
-import { type RecordField } from '@/object-record/record-field/types/RecordField';
 import { type FieldMetadata } from '@/object-record/record-field/ui/types/FieldMetadata';
 import { type RecordFilter } from '@/object-record/record-filter/types/RecordFilter';
 import { type ColumnDefinition } from '@/object-record/record-table/types/ColumnDefinition';
 import { type ViewField } from '@/views/types/ViewField';
 import { type ViewFilter } from '@/views/types/ViewFilter';
-import { mapRecordFieldToViewField } from '@/views/utils/mapRecordFieldToViewField';
-import { mapViewFieldToRecordField } from '@/views/utils/mapViewFieldToRecordField';
 import { mapViewFieldsToColumnDefinitions } from '@/views/utils/mapViewFieldsToColumnDefinitions';
 import { mapViewFiltersToFilters } from '@/views/utils/mapViewFiltersToFilters';
 import { ViewFilterOperand } from 'twenty-shared/types';
@@ -169,105 +166,5 @@ describe('mapViewFieldsToColumnDefinitions', () => {
     });
 
     expect(actualColumnDefinitions).toEqual(expectedColumnDefinitions);
-  });
-});
-
-// OMNIA-CUSTOM: relation sub-field columns (contract C6)
-const leadFieldMetadataId = '6a4b3d3e-8f0c-4c1e-9d7a-2b5e1f0c9a11';
-
-const leadViewField: ViewField = {
-  id: 'lead-view-field-id',
-  fieldMetadataId: leadFieldMetadataId,
-  position: 1,
-  size: 150,
-  isVisible: true,
-  isActive: true,
-  subFieldName: null,
-};
-
-const leadDateOfBirthViewField: ViewField = {
-  id: 'lead-date-of-birth-view-field-id',
-  fieldMetadataId: leadFieldMetadataId,
-  position: 2,
-  size: 180,
-  isVisible: true,
-  isActive: true,
-  subFieldName: 'dateOfBirth',
-};
-
-describe('mapViewFieldsToColumnDefinitions with relation sub-field columns', () => {
-  it('should skip sub-field view fields and keep the plain relation column', () => {
-    const columnDefinitions: ColumnDefinition<FieldMetadata>[] = [
-      {
-        fieldMetadataId: leadFieldMetadataId,
-        label: 'Lead',
-        position: 1,
-        metadata: { fieldName: 'lead' },
-        iconName: 'IconUser',
-        type: FieldMetadataType.RELATION,
-        size: 150,
-      },
-    ];
-
-    const expectedColumnDefinitions: ColumnDefinition<FieldMetadata>[] = [
-      {
-        fieldMetadataId: leadFieldMetadataId,
-        label: 'Lead',
-        metadata: { fieldName: 'lead' },
-        iconName: 'IconUser',
-        type: FieldMetadataType.RELATION,
-        size: 150,
-        position: 1,
-        isVisible: true,
-        viewFieldId: 'lead-view-field-id',
-      },
-    ];
-
-    const actualColumnDefinitions = mapViewFieldsToColumnDefinitions({
-      columnDefinitions,
-      viewFields: [leadViewField, leadDateOfBirthViewField],
-    });
-
-    expect(actualColumnDefinitions).toEqual(expectedColumnDefinitions);
-  });
-});
-
-describe('mapViewFieldToRecordField', () => {
-  it('should keep the subFieldName of a sub-field column', () => {
-    const expectedRecordField: RecordField = {
-      id: 'lead-date-of-birth-view-field-id',
-      fieldMetadataItemId: leadFieldMetadataId,
-      position: 2,
-      size: 180,
-      isVisible: true,
-      subFieldName: 'dateOfBirth',
-    };
-
-    expect(mapViewFieldToRecordField(leadDateOfBirthViewField)).toEqual(
-      expectedRecordField,
-    );
-  });
-});
-
-describe('mapRecordFieldToViewField', () => {
-  it('should keep the subFieldName of a sub-field column', () => {
-    const recordField: RecordField = {
-      id: 'lead-date-of-birth-view-field-id',
-      fieldMetadataItemId: leadFieldMetadataId,
-      position: 2,
-      size: 180,
-      isVisible: true,
-      subFieldName: 'dateOfBirth',
-    };
-
-    expect(mapRecordFieldToViewField(recordField)).toEqual({
-      id: 'lead-date-of-birth-view-field-id',
-      fieldMetadataId: leadFieldMetadataId,
-      position: 2,
-      size: 180,
-      isVisible: true,
-      isActive: true,
-      subFieldName: 'dateOfBirth',
-    });
   });
 });

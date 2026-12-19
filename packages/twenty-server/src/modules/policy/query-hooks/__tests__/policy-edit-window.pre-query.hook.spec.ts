@@ -26,7 +26,7 @@ import {
 } from 'src/engine/twenty-orm/storage/orm-workspace-context.storage';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
-import { STANDARD_ROLE } from 'src/engine/workspace-manager/twenty-standard-application/constants/standard-role.constant';
+import { ADMIN_ROLE_UNIVERSAL_IDENTIFIER } from 'src/engine/metadata-modules/role/constants/admin-role-universal-identifier.constant';
 import { AgentProfileAssignmentService } from 'src/modules/agent-profile/services/agent-profile-assignment.service';
 import { PolicyCreateManyPreQueryHook } from 'src/modules/policy/query-hooks/policy-create-many.pre-query.hook';
 import { PolicyCreateOnePreQueryHook } from 'src/modules/policy/query-hooks/policy-create-one.pre-query.hook';
@@ -38,9 +38,9 @@ import { PolicyWriteAuthorizationService } from 'src/modules/policy/services/pol
 const mockApplyFilterToBuilder = jest.fn();
 
 jest.mock(
-  'src/engine/api/graphql/graphql-query-runner/graphql-query-parsers/graphql-query.parser',
+  'src/engine/api/common/common-query-parsers/common-query.parser',
   () => ({
-    GraphqlQueryParser: jest.fn().mockImplementation(() => ({
+    CommonQueryParser: jest.fn().mockImplementation(() => ({
       applyFilterToBuilder: mockApplyFilterToBuilder,
     })),
   }),
@@ -94,7 +94,7 @@ const PRINCIPALS = {
   mainPrincipal: {
     type: 'workspaceMember',
     workspaceMemberId: WORKSPACE_MEMBER_ID,
-    roleId: AGENT_ROLE_ID,
+    roleIds: [AGENT_ROLE_ID],
   },
   applicationPrincipal: { type: 'customApplication' },
 } as PermissionsPrincipalsWithRolesContext;
@@ -150,7 +150,7 @@ const buildCacheMaps = ({
   flatObjectMetadataMaps: FLAT_OBJECT_METADATA_MAPS,
   flatFieldMetadataMapsOrm: FLAT_FIELD_METADATA_MAPS_ORM,
   flatIndexMaps: createEmptyFlatEntityMaps(),
-  userWorkspaceRoleMap: { [USER_WORKSPACE_ID]: roleId },
+  userWorkspaceRoleMap: { [USER_WORKSPACE_ID]: [roleId] },
   flatRoleMaps: buildFlatEntityMaps([
     {
       id: AGENT_ROLE_ID,
@@ -159,7 +159,7 @@ const buildCacheMaps = ({
     } as FlatRole,
     {
       id: ADMIN_ROLE_ID,
-      universalIdentifier: STANDARD_ROLE.admin.universalIdentifier,
+      universalIdentifier: ADMIN_ROLE_UNIVERSAL_IDENTIFIER,
       editWindowMinutes: null,
     } as FlatRole,
   ]),
@@ -424,11 +424,11 @@ describe('policy edit window pre-query hooks', () => {
         expect.any(Function),
         USER_AUTH_CONTEXT,
       );
-      expect(mockApplyFilterToBuilder).toHaveBeenCalledWith(
+      expect(mockApplyFilterToBuilder).toHaveBeenCalledWith({
         queryBuilder,
-        'policy',
-        filter,
-      );
+        objectNameSingular: 'policy',
+        recordFilter: filter,
+      });
       expect(queryBuilder.withDeleted).toHaveBeenCalled();
       expect(queryBuilder.select).toHaveBeenCalledWith(['id']);
     });
@@ -451,11 +451,11 @@ describe('policy edit window pre-query hooks', () => {
       const { payload, result } = updatePolicies(filter);
 
       await expect(result).resolves.toBe(payload);
-      expect(mockApplyFilterToBuilder).toHaveBeenCalledWith(
+      expect(mockApplyFilterToBuilder).toHaveBeenCalledWith({
         queryBuilder,
-        'policy',
-        filter,
-      );
+        objectNameSingular: 'policy',
+        recordFilter: filter,
+      });
     });
 
     it('checks nothing when the ids are unknown or the filter matches no policy', async () => {

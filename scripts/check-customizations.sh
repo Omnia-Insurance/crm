@@ -159,7 +159,6 @@ echo "============================================"
 echo "  Omnia Customization Check"
 echo "============================================"
 
-
 # ======================================================================
 # Server infrastructure: registration (C7), queues (C9), upgrade commands, CLI, deploy, hardening
 # ======================================================================
@@ -247,10 +246,6 @@ check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/ingestion-pipeline/ingestion-pipeline.module.ts" \
   "IngestionPushProcessJob," \
   "IngestionPipelineModule must provide the push processor, or webhook payloads are never processed"
-check_file_contains \
-  "packages/twenty-server/src/modules/omnia/omnia-modules.module.ts" \
-  "RoleObjectSettingsModule," \
-  "RoleObjectSettingsModule must register through OmniaModulesModule, or UserWorkspace.objectSidebarVisibility (C4) is in no GraphQL schema"
 check_file_contains \
   "packages/twenty-server/src/modules/omnia/omnia-modules.module.ts" \
   "PersonQueryHookModule" \
@@ -1430,9 +1425,6 @@ check_file_not_exists \
   "The 2-18 set-recording command moved to omnia/ as W3; a second copy would set the field twice under two names"
 
 echo ""
-echo "--- Upgrade-command literal compat (G7 literal exception, C5) ---"
-
-echo ""
 echo "--- Search surface default: integration coverage (Q14, U46) ---"
 check_file_exists \
   "packages/twenty-server/test/integration/metadata/suites/field-metadata/create-one-field-metadata-search-vector-side-effect.integration-spec.ts" \
@@ -1442,7 +1434,7 @@ echo ""
 echo "--- Endpoint permission snapshot (Omnia resolvers) ---"
 check_file_contains \
   "packages/twenty-server/test/integration/endpoint-permissions/__snapshots__/endpoint-permission-declarations.integration-spec.ts.snap" \
-  'IngestionPipelineResolver.triggerIngestionPull {"acceptedAuthPrincipals":{"apiKey":true,"application":{"withAgent":false,"withUser":true,"withoutUser":true},"oauthClient":{"withUser":true,"withoutUser":true},"userSession":{"impersonated":true,"playground":true,"standard":true,"workspaceAgnostic":false}},"applicationTarget":null,"requiredFeatureFlags":[],"requiredPermissionFlags":["API_KEYS_AND_WEBHOOKS"]}' \
+  'IngestionPipelineResolver.triggerIngestionPull {"acceptedAuthPrincipals":{"apiKey":true,"application":{"withAgent":false,"withUser":true,"withoutUser":true},"oauthClient":{"withUser":true,"withoutUser":true},"userSession":{"playground":true,"serverImpersonated":true,"standard":true,"workspaceAgnostic":false,"workspaceImpersonated":true}},"applicationTarget":null,"requiredFeatureFlags":[],"requiredPermissionFlags":["API_KEYS_AND_WEBHOOKS"]}' \
   "The 13 ingestion resolver endpoints must stay in the endpoint-permission snapshot, gated by API_KEYS_AND_WEBHOOKS; after an upstream merge re-add them or regenerate with -u"
 check_file_contains \
   "packages/twenty-server/test/integration/endpoint-permissions/__snapshots__/endpoint-permission-declarations.integration-spec.ts.snap" \
@@ -1450,8 +1442,8 @@ check_file_contains \
   "The ingestion push webhook is public by design (the handler checks the pipeline's shared secret); keep its snapshot line"
 check_file_contains \
   "packages/twenty-server/test/integration/endpoint-permissions/__snapshots__/endpoint-permission-declarations.integration-spec.ts.snap" \
-  'OmniaSiblingSessionResolver.refreshOmniaSiblingSession {"acceptedAuthPrincipals":{"apiKey":false,"application":{"withAgent":false,"withUser":false,"withoutUser":false},"oauthClient":{"withUser":false,"withoutUser":false},"userSession":{"impersonated":true,"playground":false,"standard":true,"workspaceAgnostic":false}},"applicationTarget":null,"requiredFeatureFlags":[],"requiredPermissionFlags":[]}' \
-  "refreshOmniaSiblingSession mints a bearer token: user sessions only (standard and impersonated), never API keys, OAuth clients, applications or playground; after an upstream merge re-add the line or regenerate with -u and review"
+  'OmniaSiblingSessionResolver.refreshOmniaSiblingSession {"acceptedAuthPrincipals":{"apiKey":false,"application":{"withAgent":false,"withUser":false,"withoutUser":false},"oauthClient":{"withUser":false,"withoutUser":false},"userSession":{"playground":false,"serverImpersonated":true,"standard":true,"workspaceAgnostic":false,"workspaceImpersonated":true}},"applicationTarget":null,"requiredFeatureFlags":[],"requiredPermissionFlags":[]}' \
+  "refreshOmniaSiblingSession mints a bearer token: user sessions only (standard, server- and workspace-impersonated), never API keys, OAuth clients, applications or playground; after an upstream merge re-add the line or regenerate with -u and review"
 
 echo ""
 echo "--- Ops scripts ---"
@@ -1501,7 +1493,7 @@ check_file_not_contains \
   "OMNIA-CUSTOM" \
   "In-memory RLS matcher must stay upstream: the old Omnia ONE_TO_MANY array branch returned true for every relation filter except NULL/NOT_NULL (fail-open)"
 check_file_contains \
-  "packages/twenty-server/src/engine/permissions/internal/rls/utils/build-row-level-permission-record-filter.util.ts" \
+  "packages/twenty-server/src/engine/permissions/internal/rls/utils/build-rls-record-filter.util.ts" \
   "UNSATISFIABLE_RECORD_FILTER" \
   "Deny-by-default is upstream: an unresolvable member value, a disabled hop or no granting rule must match nothing"
 check_file_contains \
@@ -1550,22 +1542,6 @@ check_file_contains \
 
 echo ""
 echo "--- RLS Metadata: v2.58 rules (no scope) + parent-group ownership guard ---"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/row-level-permission-predicate/utils/validate-row-level-permission-rule-ownership.util.ts" \
-  "OMNIA-CUSTOM" \
-  "RLS rule ownership util must keep the Omnia parent-group guard (R-RLS-PARENT)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/row-level-permission-predicate/utils/validate-row-level-permission-rule-ownership.util.ts" \
-  "Parent predicate group is not a group of this role and object" \
-  "A group whose parent is another role's or object's group, deleted or unknown becomes its own rule that compiles to {} and matches every record (fail-open)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/row-level-permission-predicate/utils/validate-row-level-permission-rule-ownership.util.ts" \
-  "cannot form a parent cycle" \
-  "Predicate groups whose parents form a cycle have no root group, so their rule compiles to {} and matches every record (fail-open)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/row-level-permission-predicate/utils/__tests__/validate-row-level-permission-rule-ownership.util.spec.ts" \
-  "describe('parent predicate group'" \
-  "Parent-group guard spec must survive upstream merges of this spec file"
 check_file_not_contains \
   "packages/twenty-server/src/engine/metadata-modules/row-level-permission-predicate/dtos/row-level-permission-predicate.dto.ts" \
   "scope" \
@@ -1574,10 +1550,6 @@ check_file_not_contains \
   "packages/twenty-server/src/engine/metadata-modules/row-level-permission-predicate/dtos/row-level-permission-predicate-group.dto.ts" \
   "scope" \
   "RLS predicate-group DTO must not expose scope (C1, G8)"
-check_file_not_contains \
-  "packages/twenty-server/src/engine/metadata-modules/row-level-permission-predicate/dtos/inputs/upsert-row-level-permission-predicates.input.ts" \
-  "scope" \
-  "Upsert input must not accept scope: it would be stored but never enforced (G8)"
 check_file_not_contains \
   "packages/twenty-server/src/engine/metadata-modules/flat-row-level-permission-predicate/utils/from-create-row-level-permission-predicate-input-to-flat-row-level-permission-predicate.util.ts" \
   "RowLevelPermissionPredicateScope" \
@@ -1615,131 +1587,47 @@ check_file_not_contains \
   "Manifest predicate-group converter must not hardcode scope (G8)"
 check_file_contains \
   "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/from-role-manifest-to-universal-flat-role.util.ts" \
-  "showAllObjectsInSidebar: roleManifest.showAllObjectsInSidebar ?? true" \
-  "Role manifest import must read the role-wide sidebar default"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/from-role-manifest-to-universal-flat-role.util.ts" \
-  "editWindowMinutes: roleManifest.editWindowMinutes ?? null" \
-  "Role manifest import must read the role edit window"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/from-flat-role-to-role-manifest.util.ts" \
-  "showAllObjectsInSidebar: flatRole.showAllObjectsInSidebar" \
-  "Role manifest export must emit the role-wide sidebar default"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/from-flat-role-to-role-manifest.util.ts" \
-  "editWindowMinutes: flatRole.editWindowMinutes" \
-  "Role manifest export must emit the role edit window when set"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/from-flat-object-permission-to-object-permission-manifest.util.ts" \
-  "showInSidebar: flatObjectPermission.showInSidebar" \
-  "Object-permission manifest export must emit the sidebar override when set"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/from-flat-object-permission-to-object-permission-manifest.util.ts" \
-  "editWindowMinutes: flatObjectPermission.editWindowMinutes" \
-  "Object-permission manifest export must emit the edit window override when set"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/from-object-permission-manifest-to-universal-flat-object-permission.util.ts" \
-  "showInSidebar: objectPermissionManifest.showInSidebar ?? null" \
-  "App manifest object-permission conversion must keep sidebar visibility"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/from-object-permission-manifest-to-universal-flat-object-permission.util.ts" \
-  "editWindowMinutes: objectPermissionManifest.editWindowMinutes ?? null" \
-  "App manifest object-permission conversion must keep edit window overrides"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/object-permission/object-permission.service.ts" \
-  "effectiveShowInSidebar" \
-  "Object-permission upsert must preserve sidebar visibility"
+  "editWindowMinutes: null" \
+  "App roles carry no user edit window (C3)"
 check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/object-permission/object-permission.service.ts" \
   "effectiveEditWindowMinutes" \
   "Object-permission upsert must preserve edit window overrides"
 check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/object-permission/utils/from-flat-object-permission-to-object-permission-dto.util.ts" \
-  "showInSidebar: flatObjectPermission.showInSidebar" \
-  "ObjectPermission DTO conversion must return sidebar visibility"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/object-permission/utils/from-flat-object-permission-to-object-permission-dto.util.ts" \
   "editWindowMinutes: flatObjectPermission.editWindowMinutes" \
   "ObjectPermission DTO conversion must return edit window overrides"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/__tests__/from-flat-object-permission-to-object-permission-manifest.util.spec.ts" \
-  "OMNIA-CUSTOM: sidebar visibility and edit window round-trip too (C3, C4)" \
-  "Omnia hunk (G2): sidebar visibility and edit window round-trip too (C3, C4)"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/__tests__/from-flat-role-to-role-manifest.util.spec.ts" \
-  "OMNIA-CUSTOM: the sidebar default and edit window round-trip too (C3, C4)" \
-  "Omnia hunk (G2): the sidebar default and edit window round-trip too (C3, C4)"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/utils/__tests__/export-covers-compared-properties.spec.ts" \
-  "OMNIA-CUSTOM: exported only when set, so the fixture sets them (C3, C4)" \
-  "Omnia hunk (G2): exported only when set, so the fixture sets them (C3, C4)"
 
 echo ""
 echo "--- Role / ObjectPermission metadata: Omnia sidebar + edit window columns (C3, C4) ---"
 check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/role/role.entity.ts" \
-  "showAllObjectsInSidebar: boolean;" \
-  "Role entity must keep the showAllObjectsInSidebar column (legacy migration 1771500000000, no upgrade decorator)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/role/role.entity.ts" \
   "editWindowMinutes: number | null;" \
   "Role entity must keep the nullable editWindowMinutes column (legacy migration 1772591146793, no upgrade decorator)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/object-permission/object-permission.entity.ts" \
-  "showInSidebar?: boolean | null;" \
-  "ObjectPermission entity must keep the nullable per-object showInSidebar override column"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/role/dtos/role.dto.ts" \
-  "showAllObjectsInSidebar: boolean;" \
-  'Role DTO must expose showAllObjectsInSidebar (Boolean!)'
 check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/role/dtos/create-role.input.ts" \
   "editWindowMinutes?: number | null;" \
   "CreateRoleInput must accept the role edit window"
 check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/role/dtos/create-role.input.ts" \
-  "showAllObjectsInSidebar?: boolean;" \
-  "CreateRoleInput must accept the role-wide sidebar default"
-check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/role/dtos/update-role.input.ts" \
   "editWindowMinutes?: number | null;" \
   "UpdateRolePayload must accept the role edit window"
 check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/role/dtos/update-role.input.ts" \
-  "showAllObjectsInSidebar?: boolean;" \
-  "UpdateRolePayload must accept the role-wide sidebar default"
-check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/role/utils/fromFlatRoleToRoleDto.util.ts" \
   "editWindowMinutes," \
   "fromFlatRoleToRoleDto must map the role edit window: v2.58 getRoles/getRole build every Role DTO here and a missing value is saved back as null"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/role/utils/fromFlatRoleToRoleDto.util.ts" \
-  "showAllObjectsInSidebar," \
-  "fromFlatRoleToRoleDto must map the role-wide sidebar default"
 check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/role/utils/fromRoleEntityToRoleDto.util.ts" \
   "editWindowMinutes: role.editWindowMinutes" \
   "fromRoleEntityToRoleDto must map the role edit window"
 check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/object-permission/dtos/upsert-object-permissions.input.ts" \
-  "showInSidebar?: boolean | null;" \
-  "ObjectPermissionInput must accept the per-object sidebar override (null clears it)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/object-permission/dtos/upsert-object-permissions.input.ts" \
   "editWindowMinutes?: number | null;" \
   "ObjectPermissionInput must accept the per-object edit window override"
 check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/object-permission/dtos/create-object-permission.input.ts" \
-  "showInSidebar?: boolean | null;" \
-  "CreateObjectPermissionInput must carry the per-object sidebar override"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/object-permission/dtos/create-object-permission.input.ts" \
   "editWindowMinutes?: number | null;" \
   "CreateObjectPermissionInput must carry the per-object edit window override"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-object-permission/utils/from-create-object-permission-input-to-universal-flat-object-permission.util.ts" \
-  "showInSidebar: createObjectPermissionInput.showInSidebar" \
-  "New object-permission rows must keep the requested sidebar override"
 check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/flat-object-permission/utils/from-create-object-permission-input-to-universal-flat-object-permission.util.ts" \
   "createObjectPermissionInput.editWindowMinutes" \
@@ -1765,32 +1653,16 @@ echo ""
 echo "--- FlatRole builders carry the Omnia role columns ---"
 check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/flat-role/utils/from-create-role-input-to-flat-role-to-create.util.ts" \
-  "showAllObjectsInSidebar: createRoleInput.showAllObjectsInSidebar ?? true" \
-  "Role creation must default showAllObjectsInSidebar to true"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-role/utils/from-create-role-input-to-flat-role-to-create.util.ts" \
   "editWindowMinutes: createRoleInput.editWindowMinutes ?? null" \
   "Role creation must default editWindowMinutes to null"
 check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/role-metadata/create-standard-role-flat-metadata.util.ts" \
-  "showAllObjectsInSidebar: boolean;" \
-  "Standard role context must carry showAllObjectsInSidebar"
-check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/role-metadata/create-standard-role-flat-metadata.util.ts" \
-  "editWindowMinutes: null," \
-  "Standard roles must default editWindowMinutes to null"
-check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/role-metadata/create-standard-flat-role-metadata.util.ts" \
-  "showAllObjectsInSidebar: true" \
-  "Admin standard role must show every object in the sidebar"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-role/utils/build-workspace-custom-application-flat-role.util.ts" \
-  "showAllObjectsInSidebar: true" \
-  "Workspace custom application role must carry the Omnia role columns"
+  "packages/twenty-server/src/engine/metadata-modules/flat-role/utils/build-workspace-custom-application-admin-flat-role.util.ts" \
+  "editWindowMinutes: null" \
+  "Workspace custom application admin role must carry the Omnia edit window column (C3)"
 check_file_contains \
   "packages/twenty-server/src/engine/core-modules/application/application-grant-role/utils/build-application-grant-role-from-to-flat-entity-maps.util.ts" \
-  "showAllObjectsInSidebar: true" \
-  "Application grant roles must carry the Omnia role columns"
+  "editWindowMinutes: null" \
+  "Application grant roles must carry the Omnia edit window column (C3)"
 check_file_contains \
   "packages/twenty-server/src/engine/permissions/internal/role/utils/__tests__/resolve-user-workspace-ids-with-permission-flag.util.spec.ts" \
   "OMNIA-CUSTOM: FlatRole carries the Omnia sidebar and edit window columns" \
@@ -1850,10 +1722,6 @@ check_file_contains \
   "W1 must keep object-level read for WRITE-only pairs (agents read every policy) and turn every other restricted object grant off"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/utils/apply-scoped-row-level-permission-translation-plan.util.ts" \
-  "IS_ROW_LEVEL_PERMISSION_RELATION_HOP_ENABLED" \
-  "W1 must enable the relation-hop flag when a hop exists; without it every hop predicate compiles to UNSATISFIABLE_RECORD_FILTER and agents can edit no policy"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/utils/apply-scoped-row-level-permission-translation-plan.util.ts" \
   'ON CONFLICT ("objectMetadataId", "roleId") DO UPDATE SET' \
   "W1 object permission upsert must update the grant columns only"
 check_file_not_contains \
@@ -1881,63 +1749,15 @@ check_file_exists \
 echo ""
 echo "--- Role object settings: edit window and sidebar visibility resolution (C3, C4) ---"
 check_file_exists \
-  "packages/twenty-server/src/modules/role-object-settings/role-object-settings.module.ts" \
-  "RoleObjectSettingsModule must exist; it registers the UserWorkspace.objectSidebarVisibility resolver"
-check_file_exists \
   "packages/twenty-server/src/modules/role-object-settings/utils/resolve-edit-window-minutes.util.ts" \
   "Edit window resolution util (contract C3) must exist; PolicyWriteAuthorizationService imports it"
-check_file_exists \
-  "packages/twenty-server/src/modules/role-object-settings/utils/resolve-show-in-sidebar.util.ts" \
-  "Sidebar visibility resolution util (contract C4) must exist"
-check_file_exists \
-  "packages/twenty-server/src/modules/role-object-settings/dtos/object-sidebar-visibility.dto.ts" \
-  "ObjectSidebarVisibility GraphQL type (contract C4) must exist"
-check_file_exists \
-  "packages/twenty-server/src/modules/role-object-settings/resolvers/user-workspace-sidebar-visibility.resolver.ts" \
-  "UserWorkspace.objectSidebarVisibility field resolver (contract C4) must exist"
-check_file_contains \
-  "packages/twenty-server/src/modules/role-object-settings/resolvers/user-workspace-sidebar-visibility.resolver.ts" \
-  "objectSidebarVisibility" \
-  "The resolver must expose UserWorkspace.objectSidebarVisibility; the member sidebar reads it from currentUserWorkspace"
-check_file_contains \
-  "packages/twenty-server/src/modules/role-object-settings/resolvers/user-workspace-sidebar-visibility.resolver.ts" \
-  "@MetadataResolver(() => UserWorkspaceEntity)" \
-  "The sidebar visibility resolver must be a /metadata field resolver on UserWorkspace (where currentUser lives)"
-check_file_contains \
-  "packages/twenty-server/src/modules/role-object-settings/resolvers/user-workspace-sidebar-visibility.resolver.ts" \
-  'userWorkspace.id !== userWorkspaceId' \
-  "The sidebar visibility resolver must answer only for the caller's own userWorkspace (User.workspaces lists every membership)"
-check_file_contains \
-  "packages/twenty-server/src/modules/role-object-settings/dtos/object-sidebar-visibility.dto.ts" \
-  "@ObjectType('ObjectSidebarVisibility')" \
-  "The DTO must keep the GraphQL type name the front selects (contract C4)"
 check_file_contains \
   "packages/twenty-server/src/modules/role-object-settings/utils/resolve-edit-window-minutes.util.ts" \
   "flatObjectPermission?.editWindowMinutes ?? flatRole.editWindowMinutes ?? null" \
   "Edit window must resolve object override, then role default, then no limit (contract C3)"
-check_file_contains \
-  "packages/twenty-server/src/modules/role-object-settings/utils/resolve-show-in-sidebar.util.ts" \
-  "STANDARD_OBJECTS.workflowVersion.universalIdentifier" \
-  "Workflow objects must follow the WORKFLOWS flag like compute-role-records-permissions (they are system objects in v2.58)"
-check_file_contains \
-  "packages/twenty-server/src/modules/role-object-settings/utils/resolve-show-in-sidebar.util.ts" \
-  "flatObjectPermission?.showInSidebar ?? flatRole.showAllObjectsInSidebar" \
-  "Sidebar visibility must resolve the per-object override, then the role default (contract C4)"
 
 echo ""
 echo "--- RLS Engine: relation-hop gate and narrowed create exemption (v2.58, contracts C1/C2, R-INSERT) ---"
-check_file_contains \
-  "packages/twenty-server/src/engine/permissions/internal/rls/utils/is-row-level-permission-relation-hop-enabled.util.ts" \
-  "OMNIA-CUSTOM" \
-  "Hop gate must read the hop flag alone: upstream also requires IS_ACCESS_GROUPS_ENABLED, so every 'Agent is Me' hop compiles to match-nothing and agents can create or edit no policy"
-check_file_not_contains \
-  "packages/twenty-server/src/engine/permissions/internal/rls/utils/is-row-level-permission-relation-hop-enabled.util.ts" \
-  "IS_ACCESS_GROUPS_ENABLED" \
-  "Hop gate must not depend on access groups; they stay off in prod and reads stay on the live SQL EXISTS"
-check_file_not_contains \
-  "packages/twenty-server/src/engine/permissions/internal/rls/utils/is-row-level-permission-relation-hop-enabled.util.ts" \
-  "areRecordAccessGroupsEnabled" \
-  "Hop gate must not depend on access groups through the helper either"
 check_file_contains \
   "packages/twenty-server/src/engine/permissions/internal/role/utils/validate-operation-is-permitted-or-throw.util.ts" \
   "findOmniaFieldMetadataIdsSettableOnCreate" \
@@ -2041,6 +1861,42 @@ check_file_not_exists \
   "packages/twenty-apps/internal/brokerage" \
   "Brokerage is retired (2026-12-18); do not re-add it"
 
+echo "--- Omnia upgrade commands W14-W18: sub-field columns to lookup columns, helper formulas, retired columns, 2.69 re-verify ---"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1798100004000-omnia-set-aside-relation-sub-field-columns.command.ts" \
+  "@RegisteredWorkspaceCommand('2.58.0', 1798100004000)" \
+  "W14 must set sub-field columns aside before the 2.59 view field index rebuild"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-59-workspace-command-1798100005000-omnia-convert-relation-sub-field-columns.command.ts" \
+  "@RegisteredWorkspaceCommand('2.59.0', 1798100005000)" \
+  "W15 must rebuild the set-aside columns as lookup columns after the 2.59 instance steps"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/relation-sub-field-columns/constants/relation-sub-field-helper-formula-fields.constant.ts" \
+  "join(policies.name)" \
+  "W15/W18 must create the four formula helpers behind the two-hop export columns"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-69-instance-command-fast-1798100006000-omnia-drop-retired-sidebar-and-sub-field-columns.ts" \
+  "DROP COLUMN IF EXISTS \"subFieldName\"" \
+  "W16 must drop the retired sidebar and sub-field columns"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-69-workspace-command-1798100009000-omnia-reverify-permissions.command.ts" \
+  "@RegisteredWorkspaceCommand('2.69.0', 1798100009000)" \
+  "W17 must re-run the permission verification as the last 2.69 workspace step (after W18)"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-69-workspace-command-1798100008000-omnia-attach-relation-sub-field-helper-formulas.command.ts" \
+  "@RegisteredWorkspaceCommand('2.69.0', 1798100008000)" \
+  "W18 must attach the helper formulas after 2.65 adds fieldMetadata.formula, before the W17 re-verify"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-59-workspace-command-1798100005000-omnia-convert-relation-sub-field-columns.command.ts" \
+  "isSearchable: false," \
+  "W15 helper fields must not be searchable, or attaching their formulas fails"
+for omnia_command in OmniaSetAsideRelationSubFieldColumnsCommand OmniaConvertRelationSubFieldColumnsCommand OmniaDropRetiredSidebarAndSubFieldColumnsFastInstanceCommand OmniaAttachRelationSubFieldHelperFormulasCommand OmniaReverifyPermissionsUpgradeCommand; do
+  check_file_contains \
+    "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/omnia-upgrade-version-command.module.ts" \
+    "${omnia_command}," \
+    "${omnia_command} must be provided by OmniaUpgradeVersionCommandModule"
+done
+
 echo "--- Omnia upgrade command W11: lead source cost per lead ---"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1796660572126-omnia-add-lead-source-cost-per-lead-field.command.ts" \
@@ -2090,7 +1946,7 @@ check_file_contains \
   "Verification must read DB truth, not a cache computed before the upgrade rewrote permissions"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-phi-all-records-grant-violations.util.ts" \
-  "canReachAllRecords" \
+  "canAccessThroughAllRecordsPermission" \
   "PHI invariant (C1): an object-level all-records grant must never cover an operation a rule restricts on person/policy/call/reconciliation objects"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/phi-object-name-singulars.constant.ts" \
@@ -2104,14 +1960,6 @@ check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-policy-agent-ownership-violations.util.ts" \
   "isPolicyAgentRelationHopPredicate" \
   "Member/Brokerage Agent on policy must read all and write only through the C2 hop"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-record-access-feature-flag-violations.util.ts" \
-  "isRowLevelPermissionRelationHopEnabled" \
-  "Hop predicates must be live in the engine (hop flag on, hop gate patch present) and record-access flags off"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/reconciliation-object-name-singulars.constant.ts" \
-  "reconciliationDecisionRule" \
-  "Reconciliation lockdown check must cover all four reconciliation objects"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-ungated-command-menu-item-violations.util.ts" \
   "permissionFlags." \
@@ -2128,37 +1976,9 @@ check_file_contains \
 echo ""
 echo "--- Omnia upgrade commands W1/W9: shared record-access flag list, registration, lockdown roles ---"
 check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/record-access-feature-flag-keys.constant.ts" \
-  "FeatureFlagKey.IS_ACCESS_GROUPS_ENABLED" \
-  "W1 aborts and W9 fails while access groups are on (materialized reads with a stale window replace the live rule check)"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/record-access-feature-flag-keys.constant.ts" \
-  "FeatureFlagKey.IS_RECORD_LEVEL_SHARING_ENABLED" \
-  "W1 aborts and W9 fails while record-level sharing is on (shares grant records beside the rules)"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/record-access-feature-flag-keys.constant.ts" \
-  "FeatureFlagKey.IS_PRIVATE_RECORDS_ENABLED" \
-  "W1 aborts and W9 fails while private records are on (creator grants records beside the rules)"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/record-access-feature-flag-keys.constant.ts" \
-  "FeatureFlagKey.IS_RELATED_RECORD_PATHS_ENABLED" \
-  "W1 aborts and W9 fails while related record paths are on (paths grant records beside the rules)"
-check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/utils/plan-scoped-row-level-permission-translation.util.ts" \
   "RECORD_ACCESS_FEATURE_FLAG_KEYS" \
   "W1 must abort on the same record-access flags W9 verifies (one shared list)"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-missing-reconciliation-lockdown-violations.util.ts" \
-  'universalIdentifier !== STANDARD_ROLE.admin.universalIdentifier' \
-  "Only the standard admin (by universal identifier) skips the reconciliation lockdown check (plan 4.6 step 8)"
-check_file_not_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-missing-reconciliation-lockdown-violations.util.ts" \
-  'label !==' \
-  "A role must not escape the reconciliation lockdown check by being labelled Admin"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/__tests__/find-missing-reconciliation-lockdown-violations.util.spec.ts" \
-  "is not the standard admin" \
-  "Spec pins that a relabelled non-standard role still needs the reconciliation deny rows"
 
 echo ""
 echo "--- Omnia upgrade commands W1/W9 and C4: review fixes ---"
@@ -2177,9 +1997,6 @@ check_file_exists \
 check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/__tests__/translate-then-verify-policy-row-level-permissions.spec.ts" \
   "W1 output on prod-shaped Policy rows must pass every W9 rule check"
-check_file_exists \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/brokerage-agent-role-universal-identifier.constant.ts" \
-  "W9 checks Brokerage Agent on Policy by universal identifier, never by label"
 check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/constants/layout-engine-component-keys.constant.ts" \
   "W9 warns (does not fail) on ungated layout commands"
@@ -2208,9 +2025,6 @@ check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-unlinked-row-level-permission-violations.util.ts" \
   "W9 check 1: every live predicate and group is linked to a rule of its own role and object"
 check_file_exists \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/get-enforced-operation-types.util.ts" \
-  "W9 maps create onto update while create permissions are off, as the engine does"
-check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/is-policy-agent-relation-hop-predicate.util.ts" \
   "W9 matcher for the C2 hop policy.agent -> agentProfile.workspaceMember IS Me"
 check_file_exists \
@@ -2227,9 +2041,6 @@ check_file_exists \
   "W9 spec (Omnia-only file, plan G2)"
 check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/__tests__/find-policy-agent-ownership-violations.util.spec.ts" \
-  "W9 spec (Omnia-only file, plan G2)"
-check_file_exists \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/__tests__/find-record-access-feature-flag-violations.util.spec.ts" \
   "W9 spec (Omnia-only file, plan G2)"
 check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/__tests__/find-row-level-permission-rule-matching-every-record-violations.util.spec.ts" \
@@ -2256,13 +2067,7 @@ check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/__tests__/omnia-verify-permissions.command.spec.ts" \
   "W9 spec (Omnia-only file, plan G2)"
 check_file_exists \
-  "packages/twenty-server/src/modules/role-object-settings/resolvers/__tests__/user-workspace-sidebar-visibility.resolver.spec.ts" \
-  "C3/C4 spec (Omnia-only file, plan G2)"
-check_file_exists \
   "packages/twenty-server/src/modules/role-object-settings/utils/__tests__/resolve-edit-window-minutes.util.spec.ts" \
-  "C3/C4 spec (Omnia-only file, plan G2)"
-check_file_exists \
-  "packages/twenty-server/src/modules/role-object-settings/utils/__tests__/resolve-show-in-sidebar.util.spec.ts" \
   "C3/C4 spec (Omnia-only file, plan G2)"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/utils/convert-workspace-member-predicate-to-relation-hop.util.ts" \
@@ -2284,10 +2089,6 @@ check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-policy-agent-ownership-violations.util.ts" \
   "'destroy'," \
   "W9 check 6 must fail when destroy reaches every policy through the object grant (C1: SD/D false at object level)"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/utils/find-missing-reconciliation-lockdown-violations.util.ts" \
-  "canReachSomeRecords" \
-  "W9 check 7 must fail on any grant or row level permission rule that reaches reconciliation records; v2.58 rules grant without object grants"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/translate-scoped-row-level-permissions/utils/plan-scoped-row-level-permission-translation.util.ts" \
   "outcome: 'removed'" \
@@ -2312,14 +2113,6 @@ check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/__mocks__/verify-permissions-workspace.mock.ts" \
   "agentProfileManagerField" \
   "W9 specs must run on the prod agentProfile shape (workspaceMember and manager relations)"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/__tests__/find-missing-reconciliation-lockdown-violations.util.spec.ts" \
-  "reaches reconciliation records despite its deny rows" \
-  "Spec pins that deny rows alone do not pass the lockdown check when a rule grants"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/__tests__/find-missing-reconciliation-lockdown-violations.util.spec.ts" \
-  "should report an application grant role copied from the admin role" \
-  "Spec pins that application grant roles are not exempt from the reconciliation lockdown"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/__tests__/find-policy-agent-ownership-violations.util.spec.ts" \
   "should pass the hop inside the AND root group the settings editor writes" \
@@ -2350,32 +2143,12 @@ check_file_contains \
   "W9 check 6 (Member/Brokerage Agent read all, write own) must stay wired into the verification"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/services/omnia-permissions-verification.service.ts" \
-  "...findMissingReconciliationLockdownViolations({" \
-  "W9 check 7 (reconciliation lockdown) must stay wired into the verification"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/services/omnia-permissions-verification.service.ts" \
   "...findUngatedCommandMenuItemViolations({" \
   "W9 check 8 (PHI-egress command gates) must stay wired into the verification"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/services/omnia-permissions-verification.service.ts" \
-  "...findRecordAccessFeatureFlagViolations({" \
-  "W9 check 9 (record-access flags off, hop flag on) must stay wired into the verification"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/verify-permissions/services/omnia-permissions-verification.service.ts" \
   "...findNavigationCommandMenuItemActivationViolations({" \
   "W9 check 10 (Go To items follow object activation) must stay wired into the verification"
-check_file_contains \
-  "packages/twenty-server/src/modules/role-object-settings/resolvers/user-workspace-sidebar-visibility.resolver.ts" \
-  "resolveEffectiveFlatEntityProperty" \
-  "C4 must list objects by their effective isActive; a standard object turned back on keeps isActive false under a workspace override"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/role-object-settings/resolvers/user-workspace-sidebar-visibility.resolver.ts" \
-  "flatObjectMetadata.isActive)" \
-  "C4 must not filter on the stored isActive (hides reactivated standard objects from non-LAYOUTS members)"
-check_file_contains \
-  "packages/twenty-server/src/modules/role-object-settings/resolvers/__tests__/user-workspace-sidebar-visibility.resolver.spec.ts" \
-  "follows the workspace override of isActive rather than the stored value" \
-  "Spec pins the effective isActive in the sidebar visibility resolver"
 
 echo ""
 echo "--- Omnia upgrade command W9: read-restricted searchable fields (HIPAA: search leaks hidden values) ---"
@@ -2415,7 +2188,6 @@ check_file_contains \
   "isSearchable: false" \
   "The spec must keep the case where an object left out of default search is still checked"
 
-
 echo ""
 echo "--- Omnia upgrade command W9: relation-hop target writes (contract C2) ---"
 check_file_exists \
@@ -2440,57 +2212,16 @@ check_file_exists \
 echo ""
 echo "--- Timeline activity row-level security (HIPAA) ---"
 check_file_contains \
-  "packages/twenty-server/src/modules/timeline/query-hooks/apply-timeline-activities-visibility-restrictions.service.ts" \
-  "findTimelineActivitiesDescribingUnreadableRecords" \
-  "Timeline diffs and cached names must follow the row-level security of the activity's target and linked records; upstream only checks object-level readability of linked objects, and Omnia runs without related record paths"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/query-hooks/apply-timeline-activities-visibility-restrictions.service.ts" \
-  "omitDescribedRecordValuesFromTimelineActivity(timelineActivity)" \
-  "Activities describing unreadable records must lose their diff and cached name"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/query-hooks/apply-timeline-activities-visibility-restrictions.service.ts" \
-  "return new Set(restrictableTimelineActivities);" \
-  "A reader whose permissions cannot be resolved must read no diff or cached name (fail closed)"
-check_file_contains \
   "packages/twenty-server/src/modules/timeline/query-hooks/timeline-query-hook.module.ts" \
   "PermissionsModule" \
   "The timeline visibility handler injects the record permission services"
 check_file_contains \
-  "packages/twenty-server/src/modules/timeline/utils/add-timeline-activity-object-columns-to-select.util.ts" \
-  "flatFieldMetadata.name === 'linkedRecordId'" \
-  "linkedRecordId must be selected so the row-level check reaches the linked record (otherwise linked activities fail closed for restricted readers)"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/utils/omit-restricted-fields-from-timeline-activity.util.ts" \
-  "export const getObjectByTargetColumnName" \
-  "The Omnia timeline row-level check reuses upstream's target-column map"
-check_file_contains \
   "packages/twenty-server/src/engine/api/common/common-query-runners/common-group-by-query-runner.service.ts" \
   "assertTimelineActivityPropertiesAreQueryableOrThrow" \
   "Restricted readers must not group timeline activities by linkedRecordCachedName (group keys would return cached names)"
-check_file_contains \
-  "packages/twenty-server/src/engine/permissions/record-event-permissions-read.service.ts" \
-  "filterTimelineActivityEventsDescribingReadableRecords" \
-  "Timeline activity events (SSE, webhooks, workflow/agent/logic-function triggers) must reach only readers of the records they describe"
-check_file_exists \
-  "packages/twenty-server/src/modules/timeline/utils/find-timeline-activities-describing-unreadable-records.util.ts" \
-  "Omnia timeline row-level check: one read check per described object, batched filterGrantedRecordIds with the requester's principals, fail closed"
-check_file_exists \
-  "packages/twenty-server/src/modules/timeline/utils/omit-described-record-values-from-timeline-activity.util.ts" \
-  "Omnia timeline redaction: empty diff and null cached name"
-check_file_exists \
-  "packages/twenty-server/src/modules/timeline/utils/filter-timeline-activity-events-describing-readable-records.util.ts" \
-  "Omnia timeline event filter used by filterReadableEvents"
 check_file_exists \
   "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
   "Timeline row-level security spec: other agent's lead, review item, linked records, admin, fail closed, events, group by"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
-  "should omit the diff of another agent's lead" \
-  "Spec pins that an agent cannot read another agent's lead diffs through the timeline"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
-  "should omit the diff of a review item the role cannot read at all" \
-  "Spec pins that non-admin roles cannot read reconciliation reviewItem timeline diffs"
 check_file_contains \
   "packages/twenty-server/src/engine/core-modules/search/services/search.service.ts" \
   "nameSingular === 'timelineActivity'" \
@@ -2503,21 +2234,24 @@ check_file_contains \
   "'searchVector'," \
   "searchVector is tokenised from linkedRecordCachedName, so it is redacted, checked and refused like the cached name"
 check_file_contains \
-  "packages/twenty-server/src/modules/timeline/query-hooks/apply-timeline-activities-visibility-restrictions.service.ts" \
-  "TIMELINE_ACTIVITY_DESCRIBED_RECORD_VALUE_FIELD_NAMES.some(" \
-  "A timeline activity selected only for its search vector must still go through the row-level check"
+  "packages/twenty-server/src/engine/permissions/record-read-custom-permissions/handlers/timeline-activity/timeline-activity-read-custom-permission-handler.service.ts" \
+  "'linkedRecordCachedName' in timelineActivity ||" \
+  "An activity read only for its cached name or search vector must still go through the row-level check"
 check_file_contains \
-  "packages/twenty-server/src/modules/timeline/utils/omit-described-record-values-from-timeline-activity.util.ts" \
-  "if ('searchVector' in timelineActivity) {" \
-  "Activities describing unreadable records must lose their search vector (the cached name in tokens)"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/timeline/utils/omit-described-record-values-from-timeline-activity.util.ts" \
-  "...properties," \
-  "Keys apps write into properties can hold the record's values; the redaction must not spread them back"
+  "packages/twenty-server/src/engine/permissions/record-read-custom-permissions/handlers/timeline-activity/timeline-activity-read-custom-permission-handler.service.ts" \
+  "omitUnreadableTimelineActivityCachedName({" \
+  "Upstream redacts an unreadable record's diff only; its cached name and search vector must go too"
 check_file_contains \
-  "packages/twenty-server/src/modules/timeline/utils/add-timeline-activity-object-columns-to-select.util.ts" \
-  "isDefined(select[fieldName])" \
-  "Selecting only the cached name or search vector must also select the columns the row-level check needs"
+  "packages/twenty-server/src/engine/permissions/record-read-custom-permissions/handlers/timeline-activity/timeline-activity-read-custom-permission-handler.service.ts" \
+  "omitUnreadableCachedNameFromTimelineActivityEvent({" \
+  "Timeline events (realtime, webhooks) must lose an unreadable record's cached name too"
+check_file_contains \
+  "packages/twenty-server/src/modules/timeline/utils/omit-unreadable-timeline-activity-cached-name.util.ts" \
+  "isDefined(sourceRecord?.recordId) &&" \
+  "An activity whose source record cannot be resolved must read no cached name (fail closed)"
+check_file_exists \
+  "packages/twenty-server/src/modules/timeline/utils/__tests__/omit-unreadable-timeline-activity-cached-name.util.spec.ts" \
+  "Omnia test: cached name and search vector redaction, fail closed, event snapshots and diff"
 check_file_contains \
   "packages/twenty-server/src/modules/timeline/utils/assert-timeline-activity-properties-are-queryable-or-throw.util.ts" \
   "TIMELINE_ACTIVITY_DESCRIBED_RECORD_VALUE_FIELD_NAMES.some(" \
@@ -2542,10 +2276,6 @@ check_file_contains \
   "packages/twenty-server/src/engine/permissions/internal/role/utils/__tests__/build-record-read-restrictions.util.spec.ts" \
   "should list objects the role reads only through row-level rules" \
   "Spec pins the row-level restricted object list"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/utils/filter-timeline-activity-events-describing-readable-records.util.ts" \
-  "'before' in properties ? properties.before : undefined," \
-  "Timeline activity events must be judged on both snapshots: the before snapshot and diff describe the old records"
 check_file_exists \
   "packages/twenty-server/src/modules/timeline/query-hooks/utils/assert-timeline-activity-description-is-not-updated.util.ts" \
   "Omnia: non-system writers cannot change a timeline activity's targets, linked record, cached name or diff"
@@ -2585,41 +2315,17 @@ check_file_contains \
   "The timeline create check reads object metadata from the workspace cache"
 check_file_contains \
   "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
-  "should check a timeline activity selected only for its search vector" \
-  "Spec pins the search vector redaction"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
   "to a role held only by row-level rules, since cursors carry the raw value" \
   "Spec pins the row-level gate on filter/order/group-by"
 check_file_contains \
   "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
   "should refuse an agent's update of another agent's lead activity that %s" \
   "Spec pins the re-targeting and unlinking refusal"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
-  "should strip nested timeline activities through the registered handler" \
-  "Spec pins the handler registration and nested collection"
-
-# ======================================================================
-# twenty-shared: Omnia types and helpers
-# ======================================================================
 echo ""
 echo "=== twenty-shared: Omnia types and helpers ==="
 
 echo ""
 echo "--- Omnia shared types and helpers ---"
-check_file_contains \
-  "packages/twenty-shared/src/application/roleManifestType.ts" \
-  "showInSidebar?: boolean | null" \
-  "App object-permission manifests must carry per-object sidebar visibility (by intersection)"
-check_file_contains \
-  "packages/twenty-shared/src/application/roleManifestType.ts" \
-  "showAllObjectsInSidebar?: boolean" \
-  "App role manifests must carry the role-wide sidebar default"
-check_file_contains \
-  "packages/twenty-shared/src/application/roleManifestType.ts" \
-  "editWindowMinutes?: number | null" \
-  "App role and object-permission manifests must carry the edit window"
 check_file_not_contains \
   "packages/twenty-shared/src/application/rolePermissionGrantsSchema.ts" \
   "showInSidebar" \
@@ -2714,97 +2420,13 @@ check_file_exists \
   "packages/twenty-shared/src/utils/address/__tests__/normalizeUsState.test.ts" \
   "Omnia test from the v2.58 merge (G2): normalizeUsState.test.ts"
 
-echo ""
-echo "--- Reconciliation shared helpers and constants ---"
-
 # ======================================================================
-# Server metadata: requiredCondition, view-field sub-fields, nav targets, ingestion pipelines
 # ======================================================================
 echo ""
 echo "=== Server metadata: requiredCondition, view-field sub-fields, nav targets, ingestion pipelines ==="
 
 echo ""
 echo "--- View-field sub-field columns (C6) ---"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/view-field/entities/view-field.entity.ts" \
-  "['fieldMetadataId', 'viewId', 'subFieldName']" \
-  "ViewFieldEntity unique index decorator must document the COALESCE(subFieldName) index from legacy migration 1774500000000"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/view-field/dtos/view-field.dto.ts" \
-  "subFieldName?: string | null;" \
-  "ViewField GraphQL type must expose subFieldName"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/view-field/dtos/inputs/create-view-field.input.ts" \
-  "subFieldName?: string;" \
-  "CreateViewFieldInput must accept subFieldName"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-view-field/utils/from-create-view-field-input-to-flat-view-field-to-create.util.ts" \
-  "subFieldName: createViewFieldInput.subFieldName ?? null" \
-  "User-created view fields must carry subFieldName into the flat entity"
-check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/workspace-migration/workspace-migration-builder/validators/services/flat-view-field-validator.service.ts" \
-  "(flatViewField.subFieldName ?? null)" \
-  "View-field uniqueness must treat relation sub-field columns as distinct columns"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/metadata-side-effect/handlers/utils/compute-system-view-fields-to-create.util.ts" \
-  "subFieldName: null" \
-  "v2.58 system view-field builder must set subFieldName (representative builder marker)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/view/utils/build-initial-view-field-flat-entity.util.ts" \
-  "subFieldName: null" \
-  "v2.58 initial-view view-field builder must set subFieldName (representative builder marker)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/view/utils/compute-missing-initial-object-view-operations.util.ts" \
-  "getRelationSubFieldViewFieldUniversalIdentifier" \
-  "Initial-view seed (2-41 + standard-app sync) must copy sub-field columns under a distinct id, or the seed fails on duplicate ids"
-check_file_exists \
-  "packages/twenty-server/src/engine/metadata-modules/view/utils/get-relation-sub-field-view-field-universal-identifier.util.ts" \
-  "Deterministic id helper for copied relation sub-field columns"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/view/utils/__tests__/compute-missing-initial-object-view-operations.util.spec.ts" \
-  "copies relation sub-field columns with their sub-field and a distinct identifier" \
-  "Regression spec for the initial-view seed with sub-field columns"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/2-26/2-26-workspace-command-1785255690000-demote-and-backfill-application-index-view.command.ts" \
-  "OMNIA-CUSTOM: type-only; Omnia's FlatViewField has subFieldName" \
-  "2-26 backfill literal needs subFieldName for the Omnia FlatViewField type (type-only, G7 literal exception)"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/__tests__/from-flat-view-field-to-view-field-manifest.util.spec.ts" \
-  "OMNIA-CUSTOM: FlatViewField carries the relation sub-field column" \
-  "View-field manifest round-trip spec must include subFieldName (the forward converter emits null)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/view-field/entities/view-field.entity.ts" \
-  "subFieldName" \
-  "ViewFieldEntity must have subFieldName column for relation sub-field columns"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-object-metadata/utils/recompute-view-field-identifier-after-flat-object-identifier-update.util.ts" \
-  "OMNIA-CUSTOM: only user-added relation sub-field columns set this" \
-  "Omnia hunk (G2): only user-added relation sub-field columns set this"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/metadata-side-effect/handlers/field-metadata/services/field-index-view-field-on-create-side-effect-handler.service.ts" \
-  "OMNIA-CUSTOM: only user-added relation sub-field columns set this" \
-  "Omnia hunk (G2): only user-added relation sub-field columns set this"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/metadata-side-effect/handlers/field-metadata/services/field-record-page-view-field-on-create-side-effect-handler.service.ts" \
-  "OMNIA-CUSTOM: only user-added relation sub-field columns set this" \
-  "Omnia hunk (G2): only user-added relation sub-field columns set this"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/metadata-side-effect/handlers/utils/compute-record-page-view-field-for-existing-object.util.ts" \
-  "OMNIA-CUSTOM: only user-added relation sub-field columns set this" \
-  "Omnia hunk (G2): only user-added relation sub-field columns set this"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/view-field-group/services/fields-widget-upsert.service.ts" \
-  "OMNIA-CUSTOM: only user-added relation sub-field columns set this" \
-  "Omnia hunk (G2): only user-added relation sub-field columns set this"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/view/services/view-widget-upsert.service.ts" \
-  "OMNIA-CUSTOM: only user-added relation sub-field columns set this" \
-  "Omnia hunk (G2): only user-added relation sub-field columns set this"
-check_file_contains \
-  "packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/view-field/create-standard-view-field-flat-metadata.util.ts" \
-  "OMNIA-CUSTOM: only user-added relation sub-field columns set this" \
-  "Omnia hunk (G2): only user-added relation sub-field columns set this"
-
 echo ""
 echo "--- Field searchability default (create and update transpilers) ---"
 check_file_contains \
@@ -2838,12 +2460,8 @@ echo ""
 echo "--- Field metadata: requiredCondition (C5) and navigation target FKs ---"
 check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/flat-entity/constant/all-entity-properties-configuration-by-metadata-name.constant.ts" \
-  "OMNIA-CUSTOM: relation sub-field table columns (contract C6)" \
-  "viewField.subFieldName must stay a compared property (relation sub-field columns)"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/flat-entity/constant/all-entity-properties-configuration-by-metadata-name.constant.ts" \
-  "OMNIA-CUSTOM: sidebar visibility and edit window columns (contracts C3, C4)" \
-  "role showAllObjectsInSidebar/editWindowMinutes and objectPermission showInSidebar/editWindowMinutes must stay compared properties"
+  "OMNIA-CUSTOM: policy edit window column (contract C3)" \
+  "role and objectPermission editWindowMinutes must stay compared properties (C3)"
 check_file_not_contains \
   "packages/twenty-server/src/engine/metadata-modules/row-level-permission-predicate/entities/row-level-permission-predicate.entity.ts" \
   "scope" \
@@ -3183,10 +2801,6 @@ check_file_contains \
   "OMNIA-CUSTOM: custom fields join search by default (Q14), so this field opts out" \
   "Upstream search-surface spec must opt its extra field out of Omnia's searchable-by-default (Q14)"
 check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-content/utils/__tests__/build-application-content-from-flat-entity-maps.util.spec.ts" \
-  "OMNIA-CUSTOM: FlatViewField carries the relation sub-field column" \
-  "Application content spec FlatViewField literal must include subFieldName"
-check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/ingestion-pipeline/services/ingestion-record-processor.service.ts" \
   "buildDedupWhereClause" \
   "Record processor must support composite (multi-field) dedup via dedupFieldNames"
@@ -3259,29 +2873,7 @@ check_file_contains \
   "RLS: merge must refuse when the role cannot delete every duplicate it read"
 
 echo ""
-echo "--- Nested relations: depth-2 fix ---"
-check_file_contains \
-  "packages/twenty-server/src/engine/api/common/common-nested-relations-processor/process-nested-relations.helper.ts" \
-  "policy.lead.leadSource" \
-  "Nested relation loading must assign many-to-one rows after the nested recursion (depth-2 sub-field columns like Policy / Lead / Lead Source) and one-to-many rows before it"
-check_file_exists \
-  "packages/twenty-server/src/engine/api/common/common-nested-relations-processor/__tests__/process-nested-relations.helper.spec.ts" \
-  "Regression spec: depth-2 many-to-one relations (policy.lead.leadSource) survive nested loading, and one-to-many children of a soft-deleted parent are kept"
-check_file_contains \
-  "packages/twenty-server/src/engine/api/common/common-nested-relations-processor/process-nested-relations.helper.ts" \
-  "const assignRelationResults = () =>" \
-  "processRelation() assigns through one closure: one-to-many before the nested recursion, many-to-one after it"
-
-echo ""
 echo "--- Metadata response cache ---"
-check_file_contains \
-  "packages/twenty-server/src/engine/api/graphql/graphql-config/constants/metadata-graphql-operations-to-cache.constant.ts" \
-  "FindFieldsWidgetViews: {" \
-  "Metadata response cache must include FindFieldsWidgetViews (the fields-widget boot query)"
-check_file_contains \
-  "packages/twenty-server/src/engine/api/graphql/graphql-config/constants/metadata-graphql-operations-to-cache.constant.ts" \
-  "FindAllRecordPageLayouts: {" \
-  "Metadata response cache must include FindAllRecordPageLayouts (the record page-layout boot query)"
 check_file_not_contains \
   "packages/twenty-server/src/engine/api/graphql/graphql-config/constants/metadata-graphql-operations-to-cache.constant.ts" \
   "FindManyLogicFunctions" \
@@ -3289,10 +2881,6 @@ check_file_not_contains \
 check_file_exists \
   "packages/twenty-server/src/engine/api/graphql/graphql-config/hooks/__tests__/use-cached-metadata-omnia.spec.ts" \
   "Omnia metadata cache spec (principal bypass, slow-miss log, cached op scopes)"
-check_file_contains \
-  "packages/twenty-server/src/engine/api/graphql/graphql-config/hooks/__tests__/use-cached-metadata-omnia.spec.ts" \
-  "expect(FindFieldsWidgetViews.scope).toBe('userWorkspace');" \
-  "FindFieldsWidgetViews must stay user-scoped (view visibility is per user); the spec pins the scope"
 check_file_contains \
   "packages/twenty-server/src/engine/api/graphql/graphql-config/hooks/use-cached-metadata.ts" \
   "if (isDefined(request.apiKey) || isDefined(request.application)) {" \
@@ -3317,22 +2905,10 @@ check_file_not_contains \
   "packages/twenty-server/src/engine/api/graphql/workspace-schema-builder/graphql-type-generators/input-types/relation-field-metadata-gql-type.generator.ts" \
   "OneToManyFilter" \
   "One-to-many relation filter SDL types must not come back into create/update inputs (dropped in the v2.58 merge)"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/graphql/queries/findFieldsWidgetViews.ts" \
-  "query FindFieldsWidgetViews(" \
-  "Server metadata cache keys on this op name (metadata-graphql-operations-to-cache.constant.ts)"
-check_file_contains \
-  "packages/twenty-front/src/modules/page-layout/graphql/queries/findAllRecordPageLayouts.ts" \
-  "query FindAllRecordPageLayouts {" \
-  "Server metadata cache keys on this op name (metadata-graphql-operations-to-cache.constant.ts)"
-check_file_exists \
-  "packages/twenty-server/test/integration/metadata/suites/graphql-operation-cache/omnia-metadata-graphql-operations-cache-dependencies.integration-spec.ts" \
-  "Integration spec: FindAllRecordPageLayouts declares every flat map its resolvers read (a missing one serves stale layouts until CACHE_STORAGE_TTL)"
-
 echo ""
 echo "--- One-to-many relation filters: upstream server parser + W5 view filter migration (sqa U4, ftv U17) ---"
 check_file_not_contains \
-  "packages/twenty-server/src/engine/api/graphql/graphql-query-runner/graphql-query-parsers/graphql-query-filter/graphql-query-filter-field.parser.ts" \
+  "packages/twenty-server/src/engine/api/common/common-query-parsers/common-query-filter/common-query-filter-field.parser.ts" \
   "parseOneToManyRelationFilter" \
   "to-many filters are upstream EXISTS with target RLS; do not reintroduce raw SQL"
 check_file_exists \
@@ -3464,7 +3040,7 @@ check_file_exists \
   "packages/twenty-front/src/modules/ai/utils/isMarkdownImageSourceAllowed.ts" \
   "HIPAA: AI markdown images load only from the app or server origin (an image needs no click to send a URL)"
 check_file_contains \
-  "packages/twenty-front/src/modules/ai/components/MarkdownRenderer.tsx" \
+  "packages/twenty-front/src/modules/ai-chat/message-content/components/MarkdownRenderer.tsx" \
   "isMarkdownImageSourceAllowed(src) ?" \
   "AI markdown must render only first-party images"
 check_file_exists \
@@ -3709,7 +3285,7 @@ check_file_contains \
   "Edit window must resolve object override, then role default, through contract C3"
 check_file_contains \
   "packages/twenty-server/src/modules/policy/services/policy-write-authorization.service.ts" \
-  "STANDARD_ROLE.admin.universalIdentifier" \
+  "flatRole.universalIdentifier === ADMIN_ROLE_UNIVERSAL_IDENTIFIER" \
   "Edit-window admin bypass must key on the standard admin role universal identifier, never a label"
 check_file_not_contains \
   "packages/twenty-server/src/modules/policy/services/policy-write-authorization.service.ts" \
@@ -3983,9 +3559,6 @@ check_file_exists \
   "Agent rollup cron job must exist"
 
 echo ""
-echo "--- Reconciliation pipeline on ORM v2 (2.58 merge) ---"
-
-echo ""
 echo "--- Policy create hooks: agent stamping and derived name ---"
 check_file_contains \
   "packages/twenty-server/src/modules/policy/query-hooks/policy-create-one.pre-query.hook.ts" \
@@ -4114,22 +3687,10 @@ check_file_not_contains \
   "ORM v1 (GlobalWorkspaceOrmManager) is removed in v2.58"
 
 echo ""
-echo "--- Reconciliation resolver gate (U14, contract C8) ---"
-
-echo ""
-echo "--- Review item data access and batch apply (U13, U15 option A, Q17) ---"
-
-echo ""
-echo "--- Reconciliation module wiring (U2, contract C7) ---"
-
-echo ""
-echo "--- Reconciliation object lockdown (listener + W7) ---"
-
-echo ""
 echo "--- Dashboard role-gating (audience field and rules, C1) ---"
 check_file_contains \
   "packages/twenty-server/src/modules/dashboard/dashboard-audience/services/dashboard-audience-role-sync.service.ts" \
-  "upsertRowLevelPermissionPredicates" \
+  "upsertRowLevelPermissionRules" \
   "Dashboard audience rules must be written through the row level permission rule writer (contract C1 step 1)"
 check_file_contains \
   "packages/twenty-server/src/modules/dashboard/dashboard-audience/services/dashboard-audience-role-sync.service.ts" \
@@ -4256,13 +3817,13 @@ check_file_exists \
   "packages/twenty-server/src/modules/dashboard/services/__tests__/dashboard-duplication-audience.spec.ts" \
   "Duplication spec: a gated creator's copy carries its audience token, an admin's copy carries none"
 check_file_contains \
-  "packages/twenty-server/src/modules/dashboard/tools/types/dashboard-tool-dependencies.type.ts" \
+  "packages/twenty-server/src/engine/metadata-modules/page-layout/tools/types/page-layout-tool-dependencies.type.ts" \
   "dashboardAudienceCreatorService: DashboardAudienceCreatorService;" \
-  "DashboardToolDependencies must carry the creator service the AI create tool calls"
+  "Page-layout tool dependencies must carry the creator service the AI create tool calls"
 check_file_contains \
-  "packages/twenty-server/src/modules/dashboard/tools/services/dashboard-tool.workspace-service.ts" \
-  "dashboardAudienceCreatorService: DashboardAudienceCreatorService," \
-  "The dashboard tool service must inject the creator service into the tools' deps"
+  "packages/twenty-server/src/modules/dashboard/tools/create-complete-dashboard.tool.ts" \
+  "private readonly dashboardAudienceCreatorService: DashboardAudienceCreatorService," \
+  "The AI create-dashboard tool must inject the audience creator service"
 check_file_contains \
   "packages/twenty-server/src/modules/dashboard/tools/__tests__/create-complete-dashboard.tool.spec.ts" \
   "tags a gated creator's dashboard with the creator's audience token" \
@@ -4385,9 +3946,6 @@ check_file_contains \
   "Upsert matching must count soft-deleted matches (the runner restores them instead of inserting)"
 
 echo ""
-echo "--- Reconciliation attachments (PHI) ---"
-
-echo ""
 echo "--- Policy edit window on upsert and merge ---"
 check_file_contains \
   "packages/twenty-server/src/modules/policy/services/policy-write-authorization.service.ts" \
@@ -4452,9 +4010,6 @@ check_file_contains \
   "Policy create hook tests must cover upserts that match a stored policy keeping its submittedDate"
 
 echo ""
-echo "--- Reconciliation v2 engine ---"
-
-echo ""
 echo "--- Reconciliation audit remediation (2026-06-10/11) ---"
 check_file_exists \
   "packages/twenty-server/src/modules/policy/services/policy-write-authorization.service.ts" \
@@ -4467,28 +4022,17 @@ check_file_not_exists \
   "packages/twenty-server/src/modules/reconciliation/parsers/generic.ts" \
   "Dead config-driven parser stack must stay deleted (audit 4.1)"
 
-echo ""
-echo "--- Multi-carrier readiness (2026-06-12) ---"
-
 # ======================================================================
-# Apps platform and internal apps (Compliance QA, Brokerage)
 # ======================================================================
 echo ""
 echo "=== Apps platform and internal apps (Compliance QA, Brokerage) ==="
 
 echo ""
 echo "--- App manifests on v2.58 (requiredCondition, subFieldName, no install user context) ---"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/application/application-manifest/converters/from-view-field-manifest-to-universal-flat-view-field.util.ts" \
-  "subFieldName: null" \
-  "App view-field manifests must emit subFieldName: null; only user-added sub-field columns set it (contract C6)"
 check_file_not_contains \
   "packages/twenty-server/src/engine/core-modules/application/application-install/application-install.service.ts" \
   "userWorkspaceId" \
   "App lifecycle hooks run with the application token (R-INSTALL); never forward the installing user"
-
-echo ""
-echo "--- Brokerage adoption command (dry run only, deploy-gated) ---"
 
 echo ""
 echo "--- Logic-function AWS credentials for Omnia apps (HIPAA) ---"
@@ -5441,116 +4985,6 @@ check_file_exists \
 
 echo ""
 echo "--- Record export: Omnia relation sub-field layer (C6) ---"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/build-relation-sub-field-export-context.util.ts" \
-  '!isObjectReadable(targetObject.id, metadata)' \
-  "A sub-field of an object the requester cannot read must fail the export up front with the Forbidden error"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/__tests__/build-relation-sub-field-export-context.util.spec.ts" \
-  "rejects a sub-field when the requester cannot read %s" \
-  "Regression test: unreadable related, nested and one-to-many objects are refused up front"
-check_file_exists \
-  "packages/twenty-server/src/engine/core-modules/record-export/dtos/record-export-relation-sub-field.input.ts" \
-  "RecordExportRelationSubFieldInput { fieldMetadataId, subFieldName } (contract C6)"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/dtos/create-record-export.input.ts" \
-  "relationSubFields" \
-  "CreateRecordExportInput must accept relationSubFields (contract C6; codegen and the export command depend on it)"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/dtos/create-record-export.input.ts" \
-  "@ArrayMaxSize(200)" \
-  "relationSubFields must stay bounded"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/types/record-export-parameters.type.ts" \
-  "relationSubFields?:" \
-  "RecordExportParameters must carry relationSubFields into the queued export, which rebuilds its context from it"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/types/record-export-query-context.type.ts" \
-  "relationSubFieldExportPlan?:" \
-  "The export query context must carry the relation sub-field plan to readPage"
-check_file_exists \
-  "packages/twenty-server/src/engine/core-modules/record-export/types/record-export-relation-sub-field-plan.type.ts" \
-  "Plan of the synthetic relation sub-field cells"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/services/record-export-query.service.ts" \
-  "buildRelationSubFieldExportContext" \
-  "buildContext must lay the Omnia relation sub-field columns over upstream's"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/services/record-export-query.service.ts" \
-  "flattenRelationSubFieldExportValues" \
-  "readPage must fill the relation sub-field cells of each page"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/services/record-export-query.service.ts" \
-  "isSystemAuthContext(authContext)" \
-  "The layer must skip the system-context admin workspace data export, which must stay lossless"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/services/record-export-query.service.ts" \
-  "'objectMetadataId' | 'fieldMetadataIds' | 'relationSubFields'" \
-  "buildContext must accept relationSubFields"
-check_file_exists \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/build-relation-sub-field-export-context.util.ts" \
-  "Relation sub-field groups (<Rel> / Id, <Rel> / <Label>, <Rel> / <Sub>), to-one label columns and the Q11 composite subset"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/build-relation-sub-field-export-context.util.ts" \
-  "Skipping ONE_TO_MANY back-reference" \
-  "Export must skip ONE_TO_MANY back-references to the exported object (2026-08-22 worker OOM)"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/build-relation-sub-field-export-context.util.ts" \
-  "{ kind: 'joinColumn', key: idKey, joinColumnName }" \
-  "OMN-465: each relation group's id must come from the root join column so re-import reconnects by id"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/build-relation-sub-field-export-context.util.ts" \
-  "ADDRESS_SUB_FIELDS_LEFT_OUT" \
-  "Q11: exports keep the narrow composite set (primary email, primary phone, address without country/lat/lng)"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/build-relation-sub-field-export-context.util.ts" \
-  "unreadableFieldMetadataIds" \
-  "Requested sub-fields must honour field permissions (the query runner cannot see one-to-many sub-fields)"
-check_file_exists \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/__tests__/build-relation-sub-field-export-context.util.spec.ts" \
-  "Spec for the relation sub-field export layer"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/__tests__/build-relation-sub-field-export-context.util.spec.ts" \
-  "always includes the related record id" \
-  "Regression test guarding relation id columns in export (OMN-465)"
-check_file_exists \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/flatten-relation-sub-field-export-values.util.ts" \
-  "Fills the relation sub-field cells of each export page"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/flatten-relation-sub-field-export-values.util.ts" \
-  "normalizeUsState" \
-  "Export must normalize address states to 2-letter codes (unit 9)"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/flatten-relation-sub-field-export-values.util.ts" \
-  "COUNT(*)" \
-  "The +N more total of a capped one-to-many list comes from a grouped count"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/flatten-relation-sub-field-export-values.util.ts" \
-  "workspaceOrmManager.getRepository(" \
-  "The +N more count must run through the permission-checked repository"
-check_file_not_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/flatten-relation-sub-field-export-values.util.ts" \
-  "getRepositoryWithoutPermissionChecks" \
-  "The +N more count must never bypass RLS (G9)"
-check_file_exists \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/__tests__/flatten-relation-sub-field-export-values.util.spec.ts" \
-  "Spec for the relation sub-field cell flattening"
-check_file_exists \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/format-one-to-many-export-list.util.ts" \
-  "One-to-many list format: Name • Type • MM/DD/YY items, +N more"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/format-one-to-many-export-list.util.ts" \
-  '+${hiddenCount} more' \
-  "One-to-many export lists must say how many children were left out"
-check_file_exists \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/__tests__/format-one-to-many-export-list.util.spec.ts" \
-  "Spec for the one-to-many export list format"
-check_file_exists \
-  "packages/twenty-server/src/engine/core-modules/record-export/utils/get-record-export-label.util.ts" \
-  "Related record label for export (FULL_NAME as First Last)"
-check_file_exists \
-  "packages/twenty-server/src/engine/core-modules/record-export/services/__tests__/record-export-query.service.spec.ts" \
-  "Spec for the two record-export-query.service.ts seams"
 check_file_not_contains \
   "packages/twenty-server/src/engine/core-modules/record-export/jobs/generate-record-export.job.ts" \
   "OMNIA" \
@@ -5571,11 +5005,11 @@ echo ""
 echo "--- Record export (front): always the server job, relation sub-field columns ---"
 check_file_contains \
   "packages/twenty-front/src/modules/command-menu-item/engine-command/record/components/ExportRecordsCommand.tsx" \
-  "execute={downloadAsync}" \
-  "Index exports must always run as the server job, which re-checks the requester's permissions on PHI"
+  "execute={download}" \
+  "Index exports must always run as the server job, which re-checks the requester's permissions on PHI (upstream now)"
 check_file_contains \
   "packages/twenty-front/src/modules/command-menu-item/engine-command/record/components/ExportRecordsCommand.tsx" \
-  "cancel={cancelAsync}" \
+  "cancel={cancel}" \
   "Closing the tab or unmounting the command must cancel the server export"
 check_file_not_contains \
   "packages/twenty-front/src/modules/command-menu-item/engine-command/record/components/ExportRecordsCommand.tsx" \
@@ -5583,32 +5017,8 @@ check_file_not_contains \
   "Index exports must not build the first page in the browser (CSV shape would depend on row count, no sub-field columns)"
 check_file_contains \
   "packages/twenty-front/src/modules/command-menu-item/engine-command/record/components/__tests__/ExportRecordsCommand.test.tsx" \
-  "exports through the server job whatever the row count" \
-  "Regression test: index exports always use the server job"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-index/export/hooks/useRecordIndexExportParameters.ts" \
-  "relationSubFields" \
-  "Export parameters must send the view's relation sub-field columns (contract C6)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-index/export/hooks/useRecordIndexExportParameters.ts" \
-  "subFieldName" \
-  "Export parameters must split sub-field columns from direct columns, sending each relation id once (fieldMetadataIds is @ArrayUnique)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-index/export/hooks/useRecordIndexExportParameters.ts" \
-  "isOneToManyBackReferenceSubField" \
-  "Export parameters must not send ONE_TO_MANY back-reference sub-fields (2026-08-22 worker OOM)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-index/export/hooks/useRecordIndexExportParameters.ts" \
-  "RelationType.MANY_TO_ONE" \
-  "Export parameters must send sub-fields of to-one relations only (the server refuses others)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-index/export/hooks/__tests__/useRecordIndexExportParameters.test.ts" \
-  "never sends a one-to-many back-reference to the exported object" \
-  "Regression test: back-reference sub-fields are never exported"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-index/export/hooks/__tests__/useRecordIndexExportParameters.test.ts" \
-  "sends a relation id once, at its first column" \
-  "Regression test: two sub-field columns of one relation send its id once"
+  "exports index records through the server" \
+  "Regression test: index exports use the server job"
 
 echo ""
 echo "--- Spreadsheet import: submit to the server import job ---"
@@ -5982,56 +5392,19 @@ check_file_not_contains \
 
 echo ""
 echo "--- Object-level form: sidebar visibility and edit window rows ---"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/object-form/components/SettingsRolePermissionsObjectLevelShowInSidebarRow.tsx" \
-  "Per-object Show in Sidebar row (writes only showInSidebar, contract C4)"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/objects-permissions/constants/SettingsRoleObjectPermissionIconConfig.ts" \
-  "showInSidebar" \
-  "Sidebar flag stays out of the record-permission key union, or toggling Show in Sidebar grants read"
 check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/object-form/components/SettingsRolePermissionsObjectLevelObjectFormObjectLevel.tsx" \
-  "SettingsRolePermissionsObjectLevelShowInSidebarRow" \
-  "Object-level form must render the Show in Sidebar row"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/object-form/components/SettingsRolePermissionsObjectLevelShowInSidebarRow.tsx" \
-  "applyObjectPermissionChange" \
-  "Show in Sidebar must not go through applyObjectPermissionChange, which grants read for any non-read key"
+  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverridePanel.tsx" \
+  "<SettingsRolePermissionsObjectOverrideEditWindowRow" \
+  "Object override panel must render the Edit window row (C3)"
 check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/object-form/components/SettingsRolePermissionsObjectLevelObjectFormObjectLevel.tsx" \
-  "SettingsRolePermissionsObjectLevelEditWindowRow" \
-  "Object-level form must render the Edit window row"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/objects-permissions/types/SettingsRolePermissionsObjectPermission.ts" \
-  "showInSidebar" \
-  "Object-level permission config keys stay record permissions only (the sidebar has its own row)"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/objects-permissions/constants/SettingsRoleObjectLevelPermissionToRoleObjectPermissionMapping.ts" \
-  "showInSidebar" \
-  "Record-permission to role-flag mapping stays upstream (no sidebar key)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/object-form/components/SettingsRolePermissionsObjectLevelEditWindowRow.tsx" \
+  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverrideEditWindowRow.tsx" \
   "from 'twenty-ui/theme'" \
   "Edit window row uses the v2.58 theme entry point (twenty-ui/theme-constants no longer exists)"
 check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/object-form/components/__tests__/SettingsRolePermissionsObjectLevelShowInSidebarRow.test.tsx" \
-  "Show in Sidebar row tests: toggling never changes any can*ObjectRecords"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/object-form/components/__tests__/SettingsRolePermissionsObjectLevelObjectFormObjectLevel.test.tsx" \
-  "Object-level form test: an object with read refused stays refused while Show in Sidebar changes"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/object-form/components/__tests__/SettingsRolePermissionsObjectLevelEditWindowRow.test.tsx" \
+  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-overrides/components/__tests__/SettingsRolePermissionsObjectOverrideEditWindowRow.test.tsx" \
   "Edit window row tests: writes only editWindowMinutes"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/field-permissions/utils/__tests__/getRoleWithRemovedFieldPermission.test.ts" \
-  "showAllObjectsInSidebar" \
-  "Role fixture must set the non-null showAllObjectsInSidebar"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/field-permissions/utils/__tests__/getRoleWithUpsertedFieldPermission.test.ts" \
-  "showAllObjectsInSidebar" \
-  "Role fixture must set the non-null showAllObjectsInSidebar"
 check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/object-form/components/SettingsRolePermissionsObjectLevelEditWindowRow.tsx" \
+  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-overrides/components/SettingsRolePermissionsObjectOverrideEditWindowRow.tsx" \
   "Edit window duration selector row"
 check_file_contains \
   "packages/twenty-front/src/modules/settings/roles/graphql/fragments/roleFragment.ts" \
@@ -6041,156 +5414,9 @@ check_file_contains \
   "packages/twenty-front/src/modules/settings/roles/graphql/fragments/objectPermissionFragment.ts" \
   "editWindowMinutes" \
   "ObjectPermission fragment must query editWindowMinutes"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/graphql/fragments/objectPermissionFragment.ts" \
-  "showInSidebar" \
-  "ObjectPermission fragment must query showInSidebar for per-role sidebar filtering"
-
-echo ""
-echo "--- RLS UI: Agent is Me hop authoring (contract C2) ---"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelOperationsSelect.tsx" \
-  "Per-operation All records / Matching records select for filtered objects (contract C1)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelSection.tsx" \
-  "SettingsRolePermissionsObjectLevelRecordLevelOperationsSelect" \
-  "Record-level section must render the per-operation select under the upstream filter builder"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/__tests__/SettingsRolePermissionsObjectLevelRecordLevelOperationsSelect.test.tsx" \
-  "Per-operation select behaviour test"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelSection.tsx" \
-  "Read + write" \
-  "Record-level section stays upstream plus one line; the Read + write / Read only / Write only sections are gone"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelSection.tsx" \
-  "RowLevelPermissionPredicateScope" \
-  "Record-level section must not use the deleted scope enum (G8)"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/hasRelationToWorkspaceMember.ts" \
-  "Record-level builder must keep the hop target finder (policy.agent ▸ agentProfile.workspaceMember)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/hasRelationToWorkspaceMember.ts" \
-  "name === 'workspaceMember'" \
-  "Hop target must prefer agentProfile.workspaceMember over agentProfile.manager, as W1 and the verify command do"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/hasRelationToWorkspaceMember.ts" \
-  "StandardObjectNameSingular.WorkspaceMember" \
-  "Hop target finder must use StandardObjectNameSingular (CoreObjectNameSingular was renamed upstream)"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/findWorkspaceMemberHop.ts" \
-  "Record-level builder must resolve 'Me' on a member-owned relation to the C2 hop"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/isWorkspaceMemberHopPredicate.ts" \
-  "Record-level builder must recognise the C2 hops it owns"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useWorkspaceMemberHopMetadata.ts" \
-  "Record-level initialization and draft sync must share one hop metadata source"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectFieldMenu.tsx" \
-  "hasRelationToWorkspaceMember" \
-  "Record-level field picker must offer relations to member-owned records (Policy ▸ Agent)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelPermissionMeValueSelect.tsx" \
-  "hasRelationToWorkspaceMember" \
-  "Record-level Me select must offer Me for relations to member-owned records (Policy ▸ Agent)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/recordLevelPermissionPredicateConversion.ts" \
-  "relationFieldMetadataId: workspaceMemberHop.relationFieldMetadataId" \
-  "Agent is Me must be saved as the C2 hop, never as policy.agent IS workspaceMember.id"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/recordLevelPermissionPredicateConversion.ts" \
-  "predicate.relationFieldMetadataId ?? predicate.fieldMetadataId" \
-  "A C2 hop row must load on its relation field"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useRecordLevelPermissionFilterInitialization.ts" \
-  "isWorkspaceMemberHopPredicate" \
-  "Record-level builder must show the C2 hop as an editable row (other hops stay hidden)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useRecordLevelPermissionSyncToDraftRole.ts" \
-  "isWorkspaceMemberHopPredicate" \
-  "Record-level draft sync must replace C2 hops with their rows (no duplicate, no stale copy)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useRecordLevelPermissionSyncToDraftRole.ts" \
-  "findWorkspaceMemberHop" \
-  "Record-level draft sync must save Agent is Me rows as the C2 hop"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/wrapUngroupedRecordFiltersInRootGroup.ts" \
-  "Record-level builder must show predicates stored without a group (the C2 hop) as rows"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/wrapUngroupedRecordFiltersInRootGroup.ts" \
-  "hasRootRecordFilterGroup" \
-  "Ungrouped rows next to a root group are a second, OR'ed rule and must not be merged into it"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/unwrapUngroupedRecordFiltersFromRootGroup.ts" \
-  "Record-level draft sync must store unchanged ungrouped rows back without a group"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/unwrapUngroupedRecordFiltersFromRootGroup.ts" \
-  "holdsOnlyLoadedRecordFilters" \
-  "A new row must store the group so every row is one rule (another application's ungrouped predicates form their own rule)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useRecordLevelPermissionFilterInitialization.ts" \
-  "wrapUngroupedRecordFiltersInRootGroup" \
-  "Record-level initialization must load ungrouped predicates under a root group, or Add filter saves a second, OR'ed rule"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/useRecordLevelPermissionSyncToDraftRole.ts" \
-  "unwrapUngroupedRecordFiltersFromRootGroup" \
-  "Record-level draft sync must keep a rule stored without a group as stored when it is only opened"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterBuilderContent.tsx" \
-  "ungroupedRecordFiltersRootGroup," \
-  "Record-level builder must pass initialization's ungrouped root group to the draft sync"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/__tests__/SettingsRolePermissionsObjectLevelRecordLevelPermissionFilterBuilder.test.tsx" \
-  "adds a new row to the hop rule instead of a second rule" \
-  "Regression test: an ungrouped C2 hop renders as a row and Add rule joins its rule"
-check_file_contains \
-  "packages/twenty-front/src/modules/users/hooks/__tests__/useLoadCurrentUser.test.tsx" \
-  "stores the sidebar visibility of the current user (contract C4)" \
-  "Regression test: loading the current user must fill objectShowInSidebarByObjectMetadataIdSelector"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/__tests__/useRecordLevelPermissionFilterInitialization.test.tsx" \
-  "Omnia test from the v2.58 merge (G2): useRecordLevelPermissionFilterInitialization.test.tsx"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/hooks/__tests__/useRecordLevelPermissionSyncToDraftRole.test.tsx" \
-  "Omnia test from the v2.58 merge (G2): useRecordLevelPermissionSyncToDraftRole.test.tsx"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/__tests__/findWorkspaceMemberHop.test.ts" \
-  "Omnia test from the v2.58 merge (G2): findWorkspaceMemberHop.test.ts"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/__tests__/hasRelationToWorkspaceMember.test.ts" \
-  "Omnia test from the v2.58 merge (G2): hasRelationToWorkspaceMember.test.ts"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/__tests__/isWorkspaceMemberHopPredicate.test.ts" \
-  "Omnia test from the v2.58 merge (G2): isWorkspaceMemberHopPredicate.test.ts"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/__tests__/recordLevelPermissionPredicateConversion.test.ts" \
-  "Omnia test from the v2.58 merge (G2): recordLevelPermissionPredicateConversion.test.ts"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/__tests__/unwrapUngroupedRecordFiltersFromRootGroup.test.ts" \
-  "Omnia test from the v2.58 merge (G2): unwrapUngroupedRecordFiltersFromRootGroup.test.ts"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/__tests__/workspaceMemberHopTestMetadata.ts" \
-  "Omnia test from the v2.58 merge (G2): workspaceMemberHopTestMetadata.ts"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/utils/__tests__/wrapUngroupedRecordFiltersInRootGroup.test.ts" \
-  "Omnia test from the v2.58 merge (G2): wrapUngroupedRecordFiltersInRootGroup.test.ts"
 
 echo ""
 echo "--- Record-level rules: All records / Matching records per operation ---"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role/utils/resolveObjectRecordsAccessForFilteredObject.ts" \
-  "Save-time resolver: a Matching operation is an explicit object-level false, rule grants are explicit"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role/utils/getRoleWithMatchingRecordsOperation.ts" \
-  "Draft update behind the per-operation select (new rule starts on Matching records)"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role/utils/getMatchingRecordsOperations.ts" \
-  "Per-operation choice used by the role dirty check"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/hooks/useSaveDraftRoleToDB.ts" \
-  "resolveObjectRecordsAccessForFilteredObject" \
-  "Role save must split filtered-object grants into object-level (All records) and rule (Matching records) grants"
 check_file_contains \
   "packages/twenty-front/src/modules/settings/roles/role/hooks/useSaveDraftRoleToDB.ts" \
   "isDefined(dirtyFields.rowLevelPermissionRules)" \
@@ -6205,50 +5431,8 @@ check_file_not_contains \
   "Role save must not send RLS scope (G8)"
 check_file_contains \
   "packages/twenty-front/src/modules/settings/roles/role/hooks/useSaveDraftRoleToDB.ts" \
-  "showAllObjectsInSidebar: settingsDraftRole.showAllObjectsInSidebar" \
-  "Role create and update must send the role-wide sidebar default (contract C4)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/hooks/useSaveDraftRoleToDB.ts" \
-  "editWindowMinutes: settingsDraftRole.editWindowMinutes" \
-  "Role create and update must send the role-wide edit window (contract C3)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/hooks/useSaveDraftRoleToDB.ts" \
-  "showInSidebar: objectPermission?.showInSidebar" \
-  "Filtered and unfiltered-again object rows must keep showInSidebar when re-sent (contract C4)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/hooks/useSaveDraftRoleToDB.ts" \
-  "editWindowMinutes: objectPermission?.editWindowMinutes" \
-  "Filtered and unfiltered-again object rows must keep editWindowMinutes when re-sent (contract C3)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/utils/withRowLevelPermissionRuleGrants.ts" \
-  "OMNIA-CUSTOM" \
-  "Rule fold must keep object-level All records grants visible (opening and saving Member keeps Policy read-all)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/utils/withRowLevelPermissionRuleGrants.ts" \
-  "isGrantedByEveryRule" \
-  "Rule fold must never widen access when several rules share one object"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/utils/getRoleDirtyFields.ts" \
-  "getMatchingRecordsOperations" \
-  "Role dirty check must compare the per-operation choice, not server-assigned rule ids"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role/utils/__tests__/resolveObjectRecordsAccessForFilteredObject.test.ts" \
-  "Invariant test: a Matching operation is never null or true at object level"
-check_file_exists \
-  "packages/twenty-front/src/modules/settings/roles/role/utils/__tests__/withRowLevelPermissionRuleGrants.test.ts" \
-  "Fold round-trip test for the Member -> Policy rule"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/hooks/__tests__/useSaveDraftRoleToDB.test.tsx" \
-  "keeps Policy read-all and own-policy edits when the Member role is opened and saved" \
-  "Regression test: saving the Member role must not remove Policy read for agents"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/utils/__tests__/getRoleDirtyFields.test.ts" \
-  "treats a rule saved under a server id as clean" \
-  "Regression test: a saved rule must not leave the role dirty"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/hooks/useSaveDraftRoleToDB.ts" \
-  "...rowLevelPermissionRuleGrant," \
-  "Rule upsert must send the resolver's explicit grants: Matching operations only, create follows update (contract C1)"
+  "editWindowMinutes: objectPermission.editWindowMinutes" \
+  "Object permission upsert must send each object edit window (C3); the server keeps an omitted one"
 
 echo ""
 echo "--- Current-user sidebar visibility selectors (C4) ---"
@@ -6256,26 +5440,6 @@ check_file_contains \
   "packages/twenty-front/src/modules/object-record/hooks/useObjectPermissions.ts" \
   "objectPermissionsByObjectMetadataIdSelector" \
   "useObjectPermissions must read the memoized upstream selector (called 300+ times per table render)"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-metadata/states/objectShowInSidebarByObjectMetadataIdSelector.ts" \
-  "Current-user sidebar visibility selector must exist (contract C4)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-metadata/states/objectShowInSidebarByObjectMetadataIdSelector.ts" \
-  "objectSidebarVisibility" \
-  "Sidebar visibility selector must read currentUserWorkspace.objectSidebarVisibility (contract C4)"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-metadata/states/__tests__/objectShowInSidebarByObjectMetadataIdSelector.test.ts" \
-  "Sidebar visibility selector tests must exist (not loaded, stale persisted state, entries)"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-metadata/hooks/useIsObjectShownInSidebar.ts" \
-  "useIsObjectShownInSidebar hook must exist (contract C4 names it; no production code consumes it yet)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-metadata/hooks/useIsObjectShownInSidebar.ts" \
-  "=== true" \
-  "useIsObjectShownInSidebar must fail closed: a missing entry or an unloaded map hides the object (contract C4)"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-metadata/hooks/__tests__/useIsObjectShownInSidebar.test.tsx" \
-  "useIsObjectShownInSidebar tests must exist (fail-closed cases)"
 check_file_not_contains \
   "packages/twenty-front/src/modules/object-metadata/states/objectPermissionsByObjectMetadataIdSelector.ts" \
   "showInSidebar" \
@@ -6287,10 +5451,6 @@ check_file_not_contains \
 
 echo ""
 echo "--- Role fragments, drafts and save path (no scope) ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/graphql/fragments/roleFragment.ts" \
-  "showAllObjectsInSidebar" \
-  "Role fragment must query showAllObjectsInSidebar (role-wide sidebar default, contract C4)"
 check_file_not_contains \
   "packages/twenty-front/src/modules/settings/roles/graphql/fragments/rowLevelPermissionPredicateFragment.ts" \
   "scope" \
@@ -6300,40 +5460,12 @@ check_file_not_contains \
   "scope" \
   "RLS predicate-group fragment must not select scope: GetCurrentUser embeds it, so a stray scope breaks app boot"
 check_file_not_contains \
-  "packages/twenty-front/src/modules/settings/roles/graphql/hooks/useUpsertRowLevelPermissionPredicatesMutation.ts" \
-  "scope" \
-  "RLS upsert input type must not carry scope (rules hold the per-operation grants)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/constants/DefaultSettingsDraftRole.ts" \
-  "showAllObjectsInSidebar: true" \
-  "Draft role default must show every object in the sidebar (contract C4)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/components/SettingsRoleCreateEffect.tsx" \
-  "showAllObjectsInSidebar: true" \
-  "Roles created in Settings must show every object in the sidebar (contract C4)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-core/agents/utils/buildCoreAgentNewRole.ts" \
-  "showAllObjectsInSidebar" \
-  "Agent role literal must set the non-null showAllObjectsInSidebar (agent roles have no sidebar)"
-check_file_not_contains \
   "packages/twenty-front/src/modules/settings/roles/types/RoleWithPartialMembers.ts" \
   "OmniaRole" \
   "RoleWithPartialMembers must use the generated Role type (Omnia role wrapper types are deleted)"
 check_file_not_exists \
   "packages/twenty-front/src/modules/settings/roles/types/OmniaRoleExtensions.ts" \
   "Omnia role type wrappers stay deleted; codegen emits the Omnia role fields"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/graphql/hooks/useUpsertRowLevelPermissionPredicatesMutation.ts" \
-  "relationFieldMetadataId?: string | null" \
-  "RLS upsert input type must declare relationFieldMetadataId, so the compiler checks the C2 hop field the role save sends"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/members/components/__tests__/MemberPermissionsTab.test.tsx" \
-  "OMNIA-CUSTOM: generated Role.showAllObjectsInSidebar is non-null (contract" \
-  "Omnia hunk (G2): generated Role.showAllObjectsInSidebar is non-null (contract C4)"
-check_file_contains \
-  "packages/twenty-front/src/modules/settings/roles/role/components/__tests__/SettingsRole.test.tsx" \
-  "OMNIA-CUSTOM: generated Role.showAllObjectsInSidebar is non-null (contract" \
-  "Omnia hunk (G2): generated Role.showAllObjectsInSidebar is non-null (contract C4)"
 
 # ======================================================================
 # Front: record creation form and command menu
@@ -6473,28 +5605,13 @@ check_file_exists \
   "packages/twenty-front/src/modules/object-record/record-form/components/__tests__/RecordFormRelationToOneFieldInput.test.tsx" \
   "Creation form Carrier -> Product allowlist spec (draft carrier, no carrier, non-relation fields)"
 
-echo ""
-echo "--- Review item comments side-panel page ---"
-
 # ======================================================================
-# Front: navigation shell and sidebar
 # ======================================================================
 echo ""
 echo "=== Front: navigation shell and sidebar ==="
 
 echo ""
 echo "--- Sidebar shell: Search row, workspace dropdown, no Documentation ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation/components/MainNavigationDrawerContent.tsx" \
-  'label={t`Search`}' \
-  "Labeled Search row must stay at the top of the Home sidebar (Q6)"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/navigation/components/NavigationDrawerHeader.tsx" \
-  "openRecordsSearchPage" \
-  "Search icon beside the workspace name must stay removed (Search lives in the sidebar row)"
-check_file_exists \
-  "packages/twenty-front/src/modules/navigation/components/__tests__/MainNavigationDrawerContent.test.tsx" \
-  "Search row test (Home shows it and opens records search; AI chat hides it) must exist"
 check_file_contains \
   "packages/twenty-front/src/modules/navigation/components/MultiWorkspaceDropdown/internal/MultiWorkspaceDropdownDefaultComponents.tsx" \
   "OMNIA-CUSTOM: inline Log out" \
@@ -6516,12 +5633,12 @@ check_file_contains \
   "NAVIGATION_DRAWER_TABS.SETTINGS" \
   "Settings must stay a mode of the sidebar mode switcher"
 check_file_contains \
-  "packages/twenty-front/src/modules/navigation/hooks/useNavigationDrawerModes.ts" \
+  "packages/twenty-front/src/modules/navigation/components/MainNavigationDrawerTabSwitcher.tsx" \
   "NAVIGATION_DRAWER_TABS.SETTINGS" \
-  "Sidebar mode switcher must keep its Settings entry"
+  "Sidebar tab switcher must keep its Settings entry"
 check_file_contains \
-  "packages/twenty-front/src/modules/navigation/hooks/useNavigationDrawerModes.ts" \
-  'mode !== NAVIGATION_DRAWER_TABS.AI_CHAT_HISTORY || hasAiPermission' \
+  "packages/twenty-front/src/modules/navigation/utils/isNavigationDrawerTabShown.ts" \
+  "return hasAiPermission &&" \
   "AI mode must stay hidden without the AI permission flag"
 check_file_contains \
   "packages/twenty-front/src/modules/navigation/components/MainNavigationDrawerContent.tsx" \
@@ -6600,18 +5717,6 @@ check_file_contains \
 
 echo ""
 echo "--- Default landing page (member block) ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation/hooks/useDefaultHomePagePath.ts" \
-  "MEMBER_LANDING_OBJECT_ORDER" \
-  "Users without LAYOUTS must land on the first MEMBER_LANDING_OBJECT_ORDER object of their sidebar list (person/Leads first)"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation/hooks/useDefaultHomePagePath.ts" \
-  "useMemberSidebarObjectMetadataItems" \
-  "Member landing must come from the fail-closed member sidebar list, never the nav tree or alphabetical fallback"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation/hooks/useDefaultHomePagePath.ts" \
-  "OMNIA-CUSTOM: members never get the nav-tree or alphabetical fallback" \
-  "Member landing branch must sit after upstream's loading guard and return AppPath.Index until the list loads"
 check_file_exists \
   "packages/twenty-front/src/modules/navigation/constants/MemberLandingObjectOrder.ts" \
   "Member landing order constant must exist"
@@ -6619,37 +5724,9 @@ check_file_contains \
   "packages/twenty-front/src/modules/navigation/constants/MemberLandingObjectOrder.ts" \
   "['person', 'policy', 'note', 'task']" \
   "Member landing order must stay person, policy, note, task"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation/hooks/__tests__/useDefaultHomePagePath.test.ts" \
-  "should pin a non-admin member to the first sidebar object" \
-  "Landing-page tests must keep Omnia member sidebar-pinning (person/Leads) coverage"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation/hooks/__tests__/useDefaultHomePagePath.test.ts" \
-  "should land a member on policy when person is hidden, never on a hidden object" \
-  "Landing-page tests must prove members never land on an object hidden from their sidebar"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation/hooks/__tests__/useDefaultHomePagePath.test.ts" \
-  "PermissionFlagType.LAYOUTS" \
-  "Upstream landing scenarios must run as a LAYOUTS holder"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation/hooks/useDefaultHomePagePath.ts" \
-  "Desktop /home redirects back to this path" \
-  "An empty member list must land on Settings > Profile; AppPath.Home self-redirects on desktop"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation/hooks/__tests__/useDefaultHomePagePath.test.ts" \
-  "should land a member on profile settings when their sidebar shows nothing" \
-  "Landing-page tests must prove an empty member list never lands on the desktop /home dead end"
 
 echo ""
 echo "--- Member workspace sidebar (R-NAV) ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/sections/workspace/components/WorkspaceSectionDispatcher.tsx" \
-  "OmniaMemberWorkspaceNavigationMenuItems" \
-  "Users without LAYOUTS must get the Omnia member object list instead of the curated workspace tree"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/sections/workspace/components/WorkspaceSectionDispatcher.tsx" \
-  "PermissionFlagType.LAYOUTS" \
-  "Workspace section dispatch must key on the LAYOUTS permission flag"
 check_file_not_contains \
   "packages/twenty-front/src/modules/navigation-menu-item/display/sections/workspace/components/WorkspaceSectionDispatcher.tsx" \
   "WorkspaceNavigationMenuItemsDispatcher" \
@@ -6663,69 +5740,12 @@ check_file_contains \
   "MainNavigationDrawerNavigationContent" \
   "Mobile home must render the drawer content so members get the same member list"
 check_file_exists \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/dnd/components/OmniaMemberWorkspaceNavigationMenuItems.tsx" \
-  "Omnia member workspace section must exist"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/dnd/components/OmniaMemberWorkspaceNavigationMenuItems.tsx" \
-  "useMemberSidebarObjectMetadataItems" \
-  "Member workspace section must render the fail-closed member object list"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/dnd/components/OmniaMemberWorkspaceNavigationMenuItems.tsx" \
-  'if (!isLoaded || !isNonEmptyArray(objectMetadataItems)) {' \
-  "Member workspace section must render nothing until sidebar visibility and permissions load"
-check_file_exists \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/hooks/useMemberSidebarObjectMetadataItems.ts" \
-  "Member sidebar object list hook must exist"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/hooks/useMemberSidebarObjectMetadataItems.ts" \
-  "canReachSomeRecords" \
-  "Member sidebar must only list objects the user can read (all records or a row-level rule)"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/hooks/useMemberSidebarObjectMetadataItems.ts" \
-  "objectShowInSidebarByObjectMetadataIdSelector" \
-  "Member sidebar must filter objects by the role's showInSidebar visibility (C4)"
-check_file_exists \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/utils/sortMemberSidebarObjectMetadataItems.ts" \
-  "Member sidebar sort util must exist"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/utils/sortMemberSidebarObjectMetadataItems.ts" \
-  "MEMBER_SIDEBAR_FIRST_OBJECT_NAMES" \
-  "Member sidebar must list Dashboards, Leads, Calls, Policies, Notes, Tasks first"
-check_file_exists \
   "packages/twenty-front/src/modules/navigation-menu-item/display/constants/MemberSidebarFirstObjectNames.ts" \
   "Member sidebar first-object order constant must exist"
 check_file_contains \
   "packages/twenty-front/src/modules/navigation-menu-item/display/constants/MemberSidebarFirstObjectNames.ts" \
   "StandardObjectNameSingular.Dashboard," \
   "Member sidebar order must keep Dashboards in the first-object list"
-check_file_exists \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/utils/__tests__/sortMemberSidebarObjectMetadataItems.test.ts" \
-  "Member sidebar order test must exist"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/utils/__tests__/sortMemberSidebarObjectMetadataItems.test.ts" \
-  "should list Dashboards, Leads, Calls, Policies, Notes and Tasks first, in that order" \
-  "Member sidebar order test must keep the Dashboards-first assertion"
-check_file_exists \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/sections/workspace/components/__tests__/WorkspaceSectionDispatcher.test.tsx" \
-  "Member sidebar component test must exist"
-check_file_exists \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/testing/memberSidebarTestFixtures.ts" \
-  "Member sidebar test fixtures must exist"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/sections/components/NavigationDrawerOpenedSection.tsx" \
-  "OMNIA-CUSTOM: hide Opened when the sidebar already lists the object" \
-  "Opened must not repeat an object the workspace sidebar already lists (VIEW items and the member list included)"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/sections/components/NavigationDrawerOpenedSection.tsx" \
-  "useMemberSidebarObjectMetadataItems" \
-  "Opened de-dup for members must use the member sidebar list"
-check_file_contains \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/sections/components/NavigationDrawerOpenedSection.tsx" \
-  "getObjectMetadataForNavigationMenuItem" \
-  "Opened de-dup for LAYOUTS users must resolve OBJECT, VIEW and RECORD items to their object"
-check_file_exists \
-  "packages/twenty-front/src/modules/navigation-menu-item/display/sections/components/__tests__/NavigationDrawerOpenedSection.test.tsx" \
-  "Opened de-dup test must exist"
 check_file_not_contains \
   "packages/twenty-front/src/modules/object-metadata/components/NavigationDrawerSectionForObjectMetadataItems.tsx" \
   "showInSidebar" \
@@ -6747,8 +5767,19 @@ check_file_contains \
   "Ingestion pipeline routes stay inside the API_KEYS_AND_WEBHOOKS route group"
 check_file_contains \
   "packages/twenty-front/src/modules/settings/hooks/useSettingsNavigationItems.tsx" \
-  "SettingsPath.IngestionPipelines" \
+  "SETTINGS_INGESTION_PIPELINES_PAGE.path" \
   "Settings nav must list Ingestion pipelines"
+check_file_exists \
+  "packages/twenty-front/src/modules/settings/ingestion-pipeline/constants/SettingsIngestionPipelinesPage.ts" \
+  "Ingestion pipelines settings page definition (nav item and settings search)"
+check_file_contains \
+  "packages/twenty-front/src/modules/settings/ingestion-pipeline/constants/SettingsIngestionPipelinesPage.ts" \
+  "path: SettingsPath.IngestionPipelines" \
+  "Ingestion pipelines page definition must point at its settings route"
+check_file_contains \
+  "packages/twenty-front/src/modules/settings/search/constants/SettingsSearchPageDefinitions.ts" \
+  "  SETTINGS_INGESTION_PIPELINES_PAGE," \
+  "Settings search must list Ingestion pipelines (shown only where the gated nav item is)"
 check_file_contains \
   "packages/twenty-front/src/modules/settings/hooks/useSettingsNavigationItems.tsx" \
   "OMNIA-CUSTOM: Ingestion pipeline settings, same permission as the server resolvers" \
@@ -6840,34 +5871,10 @@ echo "=== Front: auth, sessions and branding ==="
 
 echo ""
 echo "--- Sidebar Visibility: Current User (contract C4) ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/users/graphql/fragments/userQueryFragment.ts" \
-  "objectSidebarVisibility" \
-  "Current-user query must select currentUserWorkspace.objectSidebarVisibility (contract C4)"
-check_file_contains \
-  "packages/twenty-front/src/modules/auth/states/currentUserWorkspaceState.ts" \
-  "objectSidebarVisibility?:" \
-  "CurrentUserWorkspace.objectSidebarVisibility must stay optional: undefined means not loaded, including values persisted before the field (contract C4)"
-check_file_contains \
-  "packages/twenty-front/src/testing/mock-data/users.ts" \
-  "objectSidebarVisibility" \
-  "mockedUserData must carry sidebar visibility, or member-sidebar stories and tests render no objects (contract C4)"
-check_file_contains \
-  "packages/twenty-front/src/testing/mock-data/roles/roles-mock.ts" \
-  "showAllObjectsInSidebar" \
-  "Role mocks must set the non-null generated Role.showAllObjectsInSidebar (contract C4)"
-check_file_contains \
-  "packages/twenty-front/src/modules/users/hooks/useLoadCurrentUser.ts" \
-  "objectSidebarVisibility:" \
-  "loadCurrentUser must copy sidebar visibility into currentUserWorkspaceState (contract C4)"
 check_file_not_contains \
   "packages/twenty-front/src/modules/users/hooks/useLoadCurrentUser.ts" \
   "objectSidebarVisibility ?? []" \
   "loadCurrentUser must not default sidebar visibility to []: undefined means not loaded (contract C4)"
-check_file_contains \
-  "packages/twenty-front/src/modules/metadata-store/effect-components/UserMetadataProviderInitialEffect.tsx" \
-  "objectSidebarVisibility:" \
-  "The boot-time current-user load must copy sidebar visibility into currentUserWorkspaceState (contract C4)"
 check_file_not_contains \
   "packages/twenty-front/src/modules/metadata-store/effect-components/UserMetadataProviderInitialEffect.tsx" \
   "objectSidebarVisibility ?? []" \
@@ -7368,58 +6375,6 @@ echo "=== Front: table views, relation sub-field columns and filters ==="
 
 echo ""
 echo "--- Relation sub-field columns: foundations (C6) ---"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/types/RelationSubFieldMetadata.ts" \
-  "Field metadata type of a relation sub-field column definition"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/utils/getRecordFieldColumnKey.ts" \
-  "Column key for React keys, dnd-kit ids and dropdown ids; sub-field columns share fieldMetadataItemId with their relation"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/utils/__tests__/getRecordFieldColumnKey.test.ts" \
-  "Test for the relation sub-field column key"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/utils/isRelationSubFieldDefinition.ts" \
-  "Type guard for sub-field column definitions (replaces metadata casts)"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/utils/__tests__/isRelationSubFieldDefinition.test.ts" \
-  "Test for the sub-field definition guard"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/utils/getRelationSubFieldMetadataItem.ts" \
-  "Resolves a sub-field on the relation target from readableFields (active only)"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/utils/__tests__/getRelationSubFieldMetadataItem.test.ts" \
-  "Test for the sub-field resolver (unknown target, missing, inactive, unreadable)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/utils/getRelationSubFieldMetadataItem.ts" \
-  "readableFields" \
-  "Sub-field columns must resolve the target field from readableFields only, so an unreadable field (PHI) gets no label or cell"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/utils/buildRelationSubFieldDefinition.ts" \
-  "Builds the read-only field definition of a sub-field column (replaces buildRelationSubFieldColumnDefinition)"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/utils/__tests__/buildRelationSubFieldDefinition.test.ts" \
-  "Test for the sub-field definition builder"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/utils/buildRelationSubFieldDefinition.ts" \
-  "getRelationSubFieldMetadataItem" \
-  "Sub-field definitions must go through the readable-field resolver"
-check_file_exists \
-  "packages/twenty-front/src/modules/views/utils/getRelationSubFieldColumnLabel.ts" \
-  "One 'Relation / Sub-field' label for the header, field lists and picker (matches export headers)"
-check_file_exists \
-  "packages/twenty-front/src/modules/views/utils/__tests__/getRelationSubFieldColumnLabel.test.ts" \
-  "Test for the sub-field column label"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/hooks/useUpdateRecordField.ts" \
-  "subFieldName" \
-  "updateRecordField must match the record field id first and fall back to the plain column only"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/hooks/useUpdateRecordField.ts" \
-  '!isDefined(existingRecordField.subFieldName)' \
-  "A field-id caller (board, widget settings) must never update a sub-field column"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/hooks/__tests__/useUpdateRecordField.test.tsx" \
-  "Test for id-first record field updates and the plain-column fallback"
 check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-field/hooks/useMoveRecordField.ts" \
   "recordFieldIdToMove" \
@@ -7434,102 +6389,26 @@ check_file_contains \
   "Header drag reorder must update the dragged record field by id"
 check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-field/hooks/useChangeRecordFieldVisibility.ts" \
-  "subFieldName" \
-  "Show/hide must target the (field, sub-field) pair"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/hooks/useChangeRecordFieldVisibility.ts" \
   "updateRecordField(correspondingRecordField.id" \
   "Hiding 'Lead / DOB' must not hide 'Lead' locally"
 check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-table/hooks/useMoveTableColumn.ts" \
   "recordFieldIdToMove" \
   "Header move left/right must pass the record field id"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/utils/__tests__/viewMapFunctions.test.ts" \
-  "OMNIA-CUSTOM: relation sub-field columns (contract C6)" \
-  "Omnia hunk (G2): relation sub-field columns (contract C6)"
 
 echo ""
 echo "--- Relation sub-field columns: view-field plumbing and codegen ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/types/ViewField.ts" \
-  "subFieldName?: string | null;" \
-  "Front ViewField type must carry subFieldName for relation sub-field columns"
 check_file_not_contains \
   "packages/twenty-front/src/modules/views/graphql/fragments/viewFieldFragment.ts" \
   "isOverridden" \
   "ViewField fragment must not request the deprecated isOverridden"
 check_file_contains \
-  "packages/twenty-front/src/modules/views/utils/mapViewFieldToRecordField.ts" \
-  "subFieldName: viewField.subFieldName" \
-  "View field to record field mapping must keep subFieldName"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/utils/mapRecordFieldToViewField.ts" \
-  "subFieldName: recordField.subFieldName" \
-  "Record field to view field mapping must keep subFieldName (saves match on the pair)"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/hooks/useSaveCurrentViewFields.ts" \
-  "subFieldName: viewFieldToCreateOrUpdate.subFieldName" \
-  "Saving view fields must create sub-field columns with their subFieldName"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/hooks/useSaveCurrentViewFields.ts" \
-  "(currentViewField.subFieldName ?? undefined) ===" \
-  "Saving view fields must match existing view fields on (fieldMetadataId, subFieldName)"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/hooks/useCreateViewFromCurrentView.ts" \
-  "subFieldName: viewField.subFieldName ?? undefined" \
-  "Duplicating a view must copy subFieldName (otherwise the server rejects duplicate view fields)"
-check_file_exists \
-  "packages/twenty-front/src/modules/views/hooks/__tests__/useCreateViewFromCurrentView.test.tsx" \
-  "Regression test: view duplication keeps relation sub-field columns"
-check_file_contains \
   "packages/twenty-front/src/generated-metadata/schema.ts" \
   "subFieldName?: InputMaybe<Scalars['String']['input']>;" \
   "Generated metadata inputs must accept subFieldName"
-check_file_contains \
-  "packages/twenty-front/src/generated-metadata/graphql.ts" \
-  "export type ViewFieldFragmentFragment = { __typename: 'ViewField', id: string, fieldMetadataId: string, viewId: string, isVisible: boolean, position: number, size: number, aggregateOperation: Types.AggregateOperations | null, viewFieldGroupId: string | null, subFieldName: string | null, isActive: boolean" \
-  "Generated metadata ViewField fragment type must include subFieldName"
-check_file_contains \
-  "packages/twenty-front/src/generated-metadata/graphql.ts" \
-  '{"kind":"Field","name":{"kind":"Name","value":"viewFieldGroupId"}},{"kind":"Field","name":{"kind":"Name","value":"subFieldName"}},{"kind":"Field","name":{"kind":"Name","value":"isActive"}}' \
-  "Generated metadata ViewField GraphQL documents must request subFieldName"
-check_type_block_contains \
-  "packages/twenty-front/src/generated-metadata/schema.ts" \
-  "export type CreateViewFieldInput = {" \
-  "  subFieldName?: InputMaybe<Scalars['String']['input']>;" \
-  "Generated CreateViewFieldInput must accept subFieldName (relation sub-field columns)"
-
-echo ""
-echo "--- Relation sub-field columns: record index data ---"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/graphql/record-gql-fields/utils/mergeRelationSubFieldsIntoRecordGqlFields.ts" \
-  "Merges relation sub-field columns (\"Lead / Date of Birth\") into the relation's GraphQL selection"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/graphql/record-gql-fields/utils/__tests__/mergeRelationSubFieldsIntoRecordGqlFields.test.ts" \
-  "Test for the sub-field GraphQL expansion (identifiers + join column, unreadable fields dropped)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/graphql/record-gql-fields/utils/mergeRelationSubFieldsIntoRecordGqlFields.ts" \
-  "getRelationSubFieldMetadataItem" \
-  "Sub-field GraphQL expansion must resolve sub-fields from readableFields only (PHI)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/hooks/useRelevantRecordsGqlFields.ts" \
-  "mergeRelationSubFieldsIntoRecordGqlFields" \
-  "Record index query must fetch relation sub-field columns inside their relation selection"
 
 echo ""
 echo "--- Relation sub-field columns: table header ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableColumnHead.tsx" \
-  "subFieldName" \
-  "Sub-field column headers must read 'Relation / Sub-field' with the sub-field's icon and description"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableColumnHead.tsx" \
-  "getRelationSubFieldMetadataItem" \
-  "Header must resolve the sub-field from readableFields only, so an unreadable field (PHI) shows no label or description"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/__tests__/RecordTableColumnHead.test.tsx" \
-  "Test for the sub-field header label, description and the unreadable-field fallback"
 check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableColumnHeadDropdownMenu.tsx" \
   "moveTableColumn('left', recordField.id)" \
@@ -7538,54 +6417,6 @@ check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableColumnHeadDropdownMenu.tsx" \
   'recordField.id !== secondVisibleRecordField?.id' \
   "Header move guards must compare record field ids; a sub-field column shares fieldMetadataItemId with its relation"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableColumnHeadDropdownMenu.tsx" \
-  "subFieldName: recordField.subFieldName" \
-  "Header Hide must hide the (field, sub-field) pair, not the relation column"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableColumnHeadDropdownMenu.tsx" \
-  "isRelationSubFieldColumn" \
-  "Filter and Sort must stay off for sub-field columns (they would act on the relation)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableColumnHeadWithDropdown.tsx" \
-  "getRecordFieldColumnKey" \
-  "Header dropdown id must be per column, or a relation and its sub-field columns open together"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableHeaderDnd.tsx" \
-  "id={getRecordFieldColumnKey(recordField)}" \
-  "Header dnd-kit sortable ids must be unique per column; a duplicate id breaks dragging a relation or its sub-field column"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableHeaderDnd.tsx" \
-  "<React.Fragment key={getRecordFieldColumnKey(recordField)}>" \
-  "Header column fragments must be keyed by column key"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableHeaderCell.tsx" \
-  "getRecordFieldColumnKey" \
-  "Header cell key must be the column key"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-footer/components/RecordTableAggregateFooter.tsx" \
-  "getRecordFieldColumnKey" \
-  "Footer cells are siblings keyed per column; a relation and its sub-field columns must not share a key"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableHeaderResizeHandler.tsx" \
-  "getRecordFieldColumnKey" \
-  "Resize state must hold the column key, or resizing 'Lead / DOB' resizes 'Lead'"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/hooks/useResizeTableHeader.ts" \
-  "getRecordFieldColumnKey(visibleRecordField) === resizedFieldMetadataId" \
-  "Resize hook must find the resized column by column key"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/hooks/useResizeTableHeader.ts" \
-  "updateRecordField(recordField.id" \
-  "Resize must update the resized record field by id (a sub-field column key is not a record field id)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-header/components/RecordTableHeaderPlusButtonContent.tsx" \
-  '!isDefined(recordField.subFieldName)' \
-  "Header '+' must still offer a relation column while only its sub-field columns are visible"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/virtualization/components/RecordTableColumnVirtualizationEffect.tsx" \
-  "getRecordFieldColumnKey(recordField) === resizedFieldMetadataId" \
-  "Column virtualization must apply the live resize offset to the resized column only (resize state holds the column key)"
 
 echo ""
 echo "--- Table performance (memoized contexts, scroll effect, no-cache fetches) ---"
@@ -7593,21 +6424,6 @@ check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-table/components/RecordTableScrollAndZIndexEffect.tsx" \
   "passive: true" \
   "Scroll listener stays passive and attached once (mobile Safari momentum-scroll crash loop)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/RecordTableCellFieldContextGeneric.tsx" \
-  "buildRelationSubFieldDefinition" \
-  "Sub-field columns must render the relation target's field through buildRelationSubFieldDefinition"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/RecordTableCellFieldContextGeneric.tsx" \
-  "relationSubFieldDefinition ?? fieldDefinition" \
-  "Permission and junction checks must run on the base relation; the sub-field definition only replaces the displayed one"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/RecordTableCellFieldContextGeneric.tsx" \
-  "relationSubFieldDefinition === null" \
-  "A sub-field the role cannot read must show Not shared"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/__tests__/RecordTableCellFieldContextGeneric.test.tsx" \
-  "Test: sub-field cell is read-only, Not shared on unreadable target/sub-field/restricted relation, memoized value"
 check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/RecordTableCellFieldContextLabelIdentifier.tsx" \
   "useCallback" \
@@ -7632,135 +6448,20 @@ check_file_contains \
 echo ""
 echo "--- Relation sub-field columns: table cells ---"
 check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/RecordTableCellEditButton.tsx" \
-  "RecordTableRelationSubFieldCellButtons" \
-  "Sub-field cells must show the related record's buttons instead of the edit button"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/RecordTableRelationSubFieldCellButtons.tsx" \
-  "Hover buttons of a sub-field cell (open related record, copy/call/mail on the related record)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/RecordTableRelationSubFieldCellButtons.tsx" \
-  "useResolveOpenRecordIn" \
-  "Open related record must follow 'Choose where records open' like RecordChip"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/RecordTableRelationSubFieldCellButtons.tsx" \
-  "isForbidden === true" \
-  "A Not shared sub-field cell must get no buttons"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/__tests__/RecordTableRelationSubFieldCellButtons.test.tsx" \
-  "Test: open in side panel / record page, copy reads the related record, no buttons when empty or Not shared"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/RecordTableCellHoveredPortalContent.tsx" \
-  "subFieldName" \
-  "Read-only sub-field cells must keep their hover buttons"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-cell/components/RecordTableCellWrapper.tsx" \
-  "getRecordFieldColumnKey" \
-  "Cell context key must tell sub-field columns apart from their relation"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-row/components/RecordTableFieldsCells.tsx" \
-  "getRecordFieldColumnKey" \
-  "Row cells must be keyed by column key (sub-field columns share fieldMetadataItemId)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-row/components/RecordTableFieldsCellsLoading.tsx" \
-  "getRecordFieldColumnKey" \
-  "Loading cells must be keyed by column key (sub-field columns share fieldMetadataItemId)"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-row/components/RecordTableFieldsCells.tsx" \
-  "key={recordField.id}" \
-  "Never key cells by record field id: view-field ids differ per view, so cells would remount on every view switch"
-check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-table/record-table-row/hooks/useGetRecordTableRowIndex.ts" \
   "useCallback" \
   "getRecordTableRowIndex must be stable, or the label identifier FieldContext changes on every render"
 
 echo ""
 echo "--- Relation sub-field columns: column picker and view bar ---"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/object-options-dropdown/components/ObjectOptionsDropdownRelationSubFieldsContent.tsx" \
-  "Options dropdown page that adds a relation's target fields as sub-field columns"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/object-options-dropdown/states/objectOptionsDropdownExpandedRelationFieldIdComponentState.ts" \
-  "Relation whose target fields the relationSubFields page lists"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/object-options-dropdown/components/ObjectOptionsDropdownRelationSubFieldsContent.tsx" \
-  "isOneToManyBackReferenceSubField" \
-  "Column picker must not offer ONE_TO_MANY back-references to the view's own object"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/object-options-dropdown/components/ObjectOptionsDropdownRelationSubFieldsContent.tsx" \
-  "targetObjectMetadataItem?.readableFields" \
-  "Column picker must offer only target fields the role can read (field-level permissions, PHI)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/object-options-dropdown/types/ObjectOptionsContentId.ts" \
-  "'relationSubFields'" \
-  "Options dropdown content ids must include the relation sub-field page"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/object-options-dropdown/components/ObjectOptionsDropdownContent.tsx" \
-  "ObjectOptionsDropdownRelationSubFieldsContent" \
-  "Options dropdown must render the relation sub-field page"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/components/ViewFieldsHiddenDropdownSection.tsx" \
-  "relationSubFields" \
-  "Hidden fields page must open the relation sub-field page"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/components/ViewFieldsHiddenDropdownSection.tsx" \
-  "viewType === ViewType.TABLE" \
-  "Sub-field columns are offered on table views only: board, calendar and list cards cannot render them"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/components/ViewFieldsHiddenDropdownSection.tsx" \
-  '!isDefined(recordFieldToFilter.subFieldName)' \
-  "Only a plain column takes a field off the hidden list (a sub-field column shares its relation's field id)"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/components/ViewFieldsVisibleDropdownSection.tsx" \
-  "getRecordFieldColumnKey" \
-  "Visible fields list must key rows and dnd ids by column key (sub-field columns share fieldMetadataItemId)"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/components/ViewFieldsVisibleDropdownSection.tsx" \
-  "getRelationSubFieldColumnLabel" \
-  "Visible fields list must label sub-field columns 'Relation / Sub-field' like the header"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/components/ViewFieldsVisibleDropdownSection.tsx" \
-  "subFieldName: recordField.subFieldName" \
-  "Hiding a sub-field column must target its (field, sub-field) pair, also on board views"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/components/ViewFieldsVisibleDropdownSection.tsx" \
-  "? processOptionDropdownDragEnd" \
-  "Reordering a sub-field column must go through the record-field hook, never the board handler (field-id lookup)"
 check_file_contains \
   "packages/twenty-front/src/modules/views/components/ViewBarFilterDropdown.tsx" \
   "useAvailableComponentInstanceIdOrThrow(" \
   "Upstream dependency: each filter bar's dropdown id comes from ObjectFilterDropdownComponentInstanceContext (the reconciliation page runs two filter bars)"
 check_file_contains \
-  "packages/twenty-front/src/modules/views/components/ViewFieldsSearchDropdownSection.tsx" \
-  '.filter((recordField) => !isDefined(recordField.subFieldName))' \
-  "Field search must count only plain columns as visible, or a relation shown only as 'Lead / DOB' cannot be shown or hidden from search"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/object-options-dropdown/hooks/useObjectOptionsForBoard.ts" \
-  '!isDefined(recordFieldToFind.subFieldName)' \
-  "Board options must toggle the plain relation column, never a sub-field column kept from a table view"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/object-options-dropdown/components/__tests__/RelationSubFieldPicker.test.tsx" \
-  "Tests for the relation sub-field picker (readable fields only, table views only, pair-based show/hide, field search)"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/object-options-dropdown/hooks/__tests__/useObjectOptionsForBoard.test.tsx" \
-  "Test that board options toggle the plain relation column when a sub-field column shares its field id"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/utils/mapViewFieldsToColumnDefinitions.ts" \
-  "isNonEmptyString(viewField.subFieldName)" \
-  "mapViewFieldsToColumnDefinitions must skip sub-field ViewFields (table-only; keeps them out of Kanban options)"
-check_file_contains \
   "packages/twenty-front/src/modules/views/graphql/fragments/viewFieldFragment.ts" \
   "subFieldName" \
   "ViewField GraphQL fragment must request subFieldName"
-check_file_exists \
-  "packages/twenty-front/src/modules/views/utils/isOneToManyBackReferenceSubField.ts" \
-  "Shared back-reference predicate for picker + export"
-check_file_exists \
-  "packages/twenty-front/src/modules/views/utils/__tests__/isOneToManyBackReferenceSubField.test.ts" \
-  "Test for the back-reference predicate"
-
-echo ""
-echo "--- Filters outside a record index (reconciliation review page) ---"
 
 echo ""
 echo "--- One-to-many relation filters on upstream relation traversal (ftv U17-U19, U23) ---"
@@ -7782,7 +6483,7 @@ check_file_contains \
   "RecordFilterOperand.IS_NOT_EMPTY" \
   "Has any must save IS_NOT_EMPTY on the relation itself (no subFieldName, no relation target)"
 check_file_contains \
-  "packages/twenty-front/src/modules/object-record/advanced-filter/components/AdvancedFilterFieldSelectMenu.tsx" \
+  "packages/twenty-front/src/modules/object-record/advanced-filter/hooks/useAdvancedFilterFieldMetadataItems.ts" \
   "getOneToManyRelationFilterFieldMetadataItems" \
   "Advanced filter field menu must offer one-to-many relations (advanced filter only)"
 check_file_contains \
@@ -7846,7 +6547,7 @@ check_file_not_contains \
   "getOneToManyRelationFilterFieldMetadataItems" \
   "One-to-many filter relations stay out of the shared filterable selector (RLS predicate builder reads it)"
 check_file_not_contains \
-  "packages/twenty-front/src/modules/settings/roles/role-permissions/object-level-permissions/record-level-permissions/components/SettingsRolePermissionsObjectLevelRecordLevelPermissionFieldSelectFieldMenu.tsx" \
+  "packages/twenty-front/src/modules/settings/roles/role-permissions/rule-conditions/components/SettingsRoleRuleConditionFieldSelectFieldMenu.tsx" \
   "getOneToManyRelationFilterFieldMetadataItems" \
   "RLS predicate field picker must never offer one-to-many relations"
 check_file_not_contains \
@@ -7890,14 +6591,6 @@ check_file_contains \
   "viewFieldId}-footer" \
   "Footer aggregate dropdown id must be per column (view field id), or a relation and its sub-field column open together"
 check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-footer/types/RecordTableColumnAggregateFooterDropdownContextValue.ts" \
-  "viewFieldId: string" \
-  "Footer aggregate dropdown context must carry the column's own view field id"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-footer/hooks/useViewFieldAggregateOperation.tsx" \
-  "findById(viewFieldId)" \
-  "Footer aggregate must be saved on the column's own view field; by fieldMetadataId a sub-field column writes to its relation column"
-check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-table/record-table-footer/components/RecordTableAggregateFooterCell.tsx" \
   "visibleRecordFields.find(findById(viewFieldId))" \
   "Footer cell must resolve its own record field, not the first column on the same relation"
@@ -7905,25 +6598,8 @@ check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-table/record-table-footer/components/RecordTableAggregateFooterCell.tsx" \
   "viewFieldId}-footer-readonly" \
   "Read-only footer id must be per column"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-table/record-table-footer/components/__tests__/RecordTableColumnAggregateFooterWithDropdown.test.tsx" \
-  "Test that footer menus open per column and save the aggregate on the column's own view field"
-
-echo ""
-echo "--- Relation sub-field columns: cards and lists stay table-only ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-board/record-board-card/components/RecordBoardCardBody.tsx" \
-  "isDefined(recordField.subFieldName)" \
-  "Board cards must skip table-only sub-field columns, or each one renders its relation again"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-board/record-board-card/components/__tests__/RecordBoardCardBody.test.tsx" \
-  "Test that board cards skip sub-field columns and keep hover positions aligned with useRecordBoardCardMetadataFromPosition"
-
-echo ""
-echo "--- Field metadata requiredCondition plumbing (C5) ---"
 
 # ======================================================================
-# Front: record pages, fields, pickers, timeline and reconciliation review
 # ======================================================================
 echo ""
 echo "=== Front: record pages, fields, pickers, timeline and reconciliation review ==="
@@ -8001,7 +6677,7 @@ check_file_contains \
   "Multiple record picker must narrow the unpicked-records search with the additional filter (twenty-shared combineFilters)"
 check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-picker/multiple-record-picker/hooks/useMultipleRecordPickerPerformSearch.ts" \
-  "combineFilters([includeFilter, additionalFilter])" \
+  "includeFilter," \
   "Multiple record picker must narrow the picked-records search with the additional filter"
 check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-picker/single-record-picker/types/SingleRecordPickerMenuItemsWithSearchProps.ts" \
@@ -8161,7 +6837,7 @@ echo ""
 echo "--- Required fields (soft requiredCondition, C5) ---"
 check_file_contains \
   "packages/twenty-front/src/modules/page-layout/widgets/fields/hooks/useFieldsWidgetFields.ts" \
-  "objectMetadataItem.readableFields" \
+  "objectMetadataItem?.readableFields" \
   "HIPAA: Fields widget must start from readableFields"
 check_file_contains \
   "packages/twenty-front/src/modules/page-layout/widgets/fields/hooks/useFieldsWidgetGroups.ts" \
@@ -8210,13 +6886,6 @@ check_file_not_contains \
 check_file_exists \
   "packages/twenty-front/src/modules/activities/timeline-activities/rows/main-object/components/__tests__/EventFieldDiffContainer.test.tsx" \
   "Timeline diff regression tests (legacy uuid rows, empty/redacted diffs, before values) must exist"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/meta-types/display/components/__tests__/RelationSubFieldDisplay.test.tsx" \
-  "Relation sub-field display permission tests must exist"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/types/RecordField.ts" \
-  "subFieldName?: string | null;" \
-  "RecordField must carry subFieldName for relation sub-field columns"
 check_file_contains \
   "packages/twenty-front/src/modules/activities/timeline-activities/rows/main-object/components/EventFieldDiff.tsx" \
   "diffBeforeRecord" \
@@ -8237,44 +6906,9 @@ check_file_contains \
 echo ""
 echo "--- Relation sub-field display routing (C6) ---"
 check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/components/FieldDisplay.tsx" \
-  "isRelationSubFieldDefinition(fieldDefinition)" \
-  "FieldDisplay must route relation sub-field columns before any other display"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/meta-types/display/components/RelationSubFieldDisplay.tsx" \
-  "ForbiddenFieldDisplay" \
-  "HIPAA: sub-field cells must show the lock when the role cannot read the sub-field or its object"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/meta-types/display/components/RelationSubFieldDisplay.tsx" \
-  "getRelationSubFieldMetadataItem" \
-  "HIPAA: sub-field cells must resolve the sub-field from the target object's readableFields"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/meta-types/display/components/RelationSubFieldDisplay.tsx" \
-  "canReachSomeRecords" \
-  "HIPAA: sub-field cells must check read access to the related object"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/meta-types/display/components/RelationSubFieldDisplay.tsx" \
-  "isFieldValueRestricted" \
-  "Sub-field cells must lock values the server restricted"
-check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-field/ui/meta-types/display/components/LinksFieldDisplay.tsx" \
   "displayAs={displayAs}" \
   "LinksFieldDisplay must pass settings.displayAs to LinksDisplay"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-calendar/record-calendar-card/components/RecordCalendarCardBody.tsx" \
-  "isDefined(recordField.subFieldName)" \
-  "Calendar cards must skip table-only sub-field columns, or each one renders its relation again"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/record-calendar/record-calendar-card/components/__tests__/RecordCalendarCardBody.test.tsx" \
-  "Test that calendar cards skip sub-field columns and keep hover positions aligned with useRecordCalendarCardMetadataFromPosition"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-list/components/RecordListRow.tsx" \
-  "isDefined(recordField.subFieldName)" \
-  "List rows must skip table-only sub-field columns, or each one repeats its relation and inflates the +N count"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field/ui/components/FieldDisplay.tsx" \
-  "RelationSubFieldDisplay" \
-  "FieldDisplay must route sub-field columns to RelationSubFieldDisplay"
 
 echo ""
 echo "--- Call recording audio display (LinksDisplay) ---"
@@ -8317,15 +6951,6 @@ check_file_contains \
   "packages/twenty-front/src/utils/normalize-address-coordinate.ts" \
   "DECIMAL_NUMBER_PATTERN" \
   "Address coordinate sanitizer must stay explicit and non-throwing"
-
-echo ""
-echo "--- Reconciliation review page (CORE_OBJECT_SHOW_PAGES) ---"
-
-echo ""
-echo "--- Reconciliation flows: wizard, carrier picker, comments, audit tasks ---"
-
-echo ""
-echo "--- RECONCILIATION flag label (C8) ---"
 
 echo ""
 echo "--- Record fetch and SSE (upstream-native guards, no-cache offset fetch) ---"

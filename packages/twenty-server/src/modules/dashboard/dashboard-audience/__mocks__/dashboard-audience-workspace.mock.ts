@@ -106,6 +106,7 @@ export const buildFlatRoleMock = (
   description: null,
   icon: null,
   isEditable: true,
+  isSystemSideEffect: false,
   canUpdateAllSettings: false,
   canAccessAllTools: false,
   canAccessAllAgentChatChannels: false,
@@ -114,7 +115,6 @@ export const buildFlatRoleMock = (
   canUpdateAllObjectRecords: false,
   canSoftDeleteAllObjectRecords: false,
   canDestroyAllObjectRecords: false,
-  showAllObjectsInSidebar: true,
   editWindowMinutes: null,
   canBeAssignedToUsers: true,
   canBeAssignedToAgents: false,
@@ -166,12 +166,10 @@ export const buildObjectPermissionMock = ({
   flatRole,
   flatObjectMetadata = DASHBOARD_FLAT_OBJECT_METADATA_MOCK,
   grants,
-  showInSidebar = null,
 }: {
   flatRole: FlatRole;
   flatObjectMetadata?: FlatObjectMetadata;
   grants: Partial<ObjectPermissionGrantsMock>;
-  showInSidebar?: boolean | null;
 }): FlatObjectPermission => ({
   id: `${flatRole.id}-${flatObjectMetadata.id}-permission-id`,
   universalIdentifier: `${flatRole.id}-${flatObjectMetadata.id}-permission-universal-identifier`,
@@ -188,7 +186,6 @@ export const buildObjectPermissionMock = ({
   canSoftDeleteObjectRecords: null,
   canDestroyObjectRecords: null,
   ...grants,
-  showInSidebar,
   editWindowMinutes: null,
   createdAt: NOW,
   updatedAt: NOW,
@@ -273,6 +270,11 @@ export const buildAudiencePredicateMock = ({
     workspaceMemberFieldMetadataId: null,
     workspaceMemberFieldMetadataUniversalIdentifier: null,
     workspaceMemberSubFieldName: null,
+    workspaceMemberRelationFieldMetadataId: null,
+    workspaceMemberRelationFieldMetadataUniversalIdentifier: null,
+    workspaceMemberRelationFilterFieldMetadataId: null,
+    workspaceMemberRelationFilterFieldMetadataUniversalIdentifier: null,
+    workspaceMemberRelationFilterValues: null,
     rowLevelPermissionPredicateGroupId: null,
     rowLevelPermissionPredicateGroupUniversalIdentifier: null,
     rowLevelPermissionRuleId: rule?.id ?? null,
@@ -295,6 +297,8 @@ export type DashboardAudienceWorkspaceState = {
   predicateGroups: FlatRowLevelPermissionPredicateGroup[];
   userWorkspaceRoleMap: Record<string, string>;
   featureFlagsMap: Record<string, boolean>;
+  // Roles an installed application requested (application.requestedRoleId)
+  applicationRequestedRoleIds: string[];
 };
 
 export type MigrationCallMock = {
@@ -347,6 +351,7 @@ export const computeRolesPermissionsMock = (
       computeRoleRecordsPermissions({
         roleDefinition: {
           ...flatRole,
+          isWorkspaceMemberIndividualRole: false,
           isPermissionFlagGranted: () => false,
           objectPermissions: state.objectPermissions.filter(
             ({ roleId }) => roleId === flatRole.id,
@@ -384,10 +389,19 @@ export const createDashboardAudienceWorkspaceFake = (
     predicateGroups: [],
     userWorkspaceRoleMap: {},
     featureFlagsMap: {},
+    applicationRequestedRoleIds: [],
     ...initialState,
   };
 
   const buildCacheEntries = () => ({
+    flatApplicationMaps: {
+      byId: Object.fromEntries(
+        state.applicationRequestedRoleIds.map((requestedRoleId, index) => [
+          `requesting-application-${index}`,
+          { requestedRoleId, deletedAt: null },
+        ]),
+      ),
+    },
     flatRoleMaps: buildFlatEntityMaps(state.roles),
     roleIdsWithAllRecordsAccess: state.roles
       .filter(({ canUpdateAllSettings }) => canUpdateAllSettings)
@@ -403,7 +417,11 @@ export const createDashboardAudienceWorkspaceFake = (
     flatRowLevelPermissionPredicateGroupMaps: buildFlatEntityMaps(
       state.predicateGroups,
     ),
-    userWorkspaceRoleMap: state.userWorkspaceRoleMap,
+    userWorkspaceRoleMap: Object.fromEntries(
+      Object.entries(state.userWorkspaceRoleMap).map(
+        ([userWorkspaceId, roleId]) => [userWorkspaceId, [roleId]],
+      ),
+    ),
     rolesPermissions: computeRolesPermissionsMock(state),
     featureFlagsMap: state.featureFlagsMap,
   });

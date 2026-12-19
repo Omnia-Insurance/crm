@@ -1,10 +1,8 @@
 import { ToolCategory } from 'twenty-shared/ai';
 import { assertUnreachable } from 'twenty-shared/utils';
 
-import {
-  EXECUTE_TOOL_TOOL_NAME,
-  LEARN_TOOLS_TOOL_NAME,
-} from 'src/engine/core-modules/tool-provider/tools';
+import { EXECUTE_TOOL_TOOL_NAME } from 'src/engine/core-modules/tool-provider/tools/execute-tool.tool';
+import { LEARN_TOOLS_TOOL_NAME } from 'src/engine/core-modules/tool-provider/tools/learn-tools.tool';
 import { type ToolIndexEntry } from 'src/engine/core-modules/tool-provider/types/tool-index-entry.type';
 
 const getCategoryLabel = (category: ToolCategory): string => {
@@ -21,12 +19,14 @@ const getCategoryLabel = (category: ToolCategory): string => {
       return 'View Tools (manage views, fields, filters, and sorts)';
     case ToolCategory.FRONT_COMPONENT:
       return 'Frontend Components (preview and save Workspace components)';
-    case ToolCategory.DASHBOARD:
-      return 'Dashboard Tools (create/manage dashboards)';
+    case ToolCategory.PAGE_LAYOUT:
+      return 'Page Layout Tools (manage dashboards, tabs and widgets, and place components on dashboard or record pages)';
     case ToolCategory.LOGIC_FUNCTION:
       return 'Logic Functions (custom tools)';
     case ToolCategory.NAVIGATION_MENU_ITEM:
       return 'Navigation Menu Item Tools (sidebar entries, folders, and user favorites)';
+    case ToolCategory.INBOX_CHANNEL:
+      return 'Inbox Channel Tools (channels of the AI chat inbox and the roles they are open to)';
     case ToolCategory.WEBHOOK:
       return 'Webhook Tools (outgoing webhooks)';
     case ToolCategory.ROLE:

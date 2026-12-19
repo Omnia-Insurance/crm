@@ -1,28 +1,27 @@
 import { DraggableListRow } from '@/ui/layout/draggable-list/components/DraggableListRow';
 import { ApplicationStackIcon } from '@/applications/components/ApplicationStackIcon';
 import { useGetFieldMetadataItemByIdOrThrow } from '@/object-metadata/hooks/useGetFieldMetadataItemById';
-import { useObjectMetadataItems } from '@/object-metadata/hooks/useObjectMetadataItems';
 import { getLabelIdentifierFieldMetadataItem } from '@/object-metadata/utils/getLabelIdentifierFieldMetadataItem';
 import { useObjectOptionsForBoard } from '@/object-record/object-options-dropdown/hooks/useObjectOptionsForBoard';
 import { useProcessOptionDropdownDragEnd } from '@/object-record/object-options-dropdown/hooks/useProcessOptionDropdownDragEnd';
 import { ObjectOptionsDropdownContext } from '@/object-record/object-options-dropdown/states/contexts/ObjectOptionsDropdownContext';
+import { getRecordFieldColumnHeader } from '@/object-record/record-column-lookup/utils/getRecordFieldColumnHeader';
+import { ScopedRelationColumnIcon } from '@/object-record/record-column-scope/components/ScopedRelationColumnIcon';
+import { useGetRecordFieldColumnKind } from '@/object-record/record-column-scope/hooks/useGetRecordFieldColumnKind';
 import { useChangeRecordFieldVisibility } from '@/object-record/record-field/hooks/useChangeRecordFieldVisibility';
 import { visibleRecordFieldsComponentSelector } from '@/object-record/record-field/states/visibleRecordFieldsComponentSelector';
-import { type RecordField } from '@/object-record/record-field/types/RecordField';
-import { getRecordFieldColumnKey } from '@/object-record/record-field/utils/getRecordFieldColumnKey';
-import { getRelationSubFieldMetadataItem } from '@/object-record/record-field/utils/getRelationSubFieldMetadataItem';
+import { isCanonicalRecordField } from '@/object-record/record-field/utils/isCanonicalRecordField';
+import { useDeleteRecordTableColumn } from '@/object-record/record-table/hooks/useDeleteRecordTableColumn';
 import { DraggableItem } from '@/ui/layout/draggable-list/components/DraggableItem';
 import { DraggableList } from '@/ui/layout/draggable-list/components/DraggableList';
 import { type DraggableListDropResult } from '@/ui/layout/draggable-list/types/DraggableListDropResult';
 import { DropdownMenuItemsContainer } from '@/ui/layout/dropdown/components/DropdownMenuItemsContainer';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
 import { ViewType } from '@/views/types/ViewType';
-import { getRelationSubFieldColumnLabel } from '@/views/utils/getRelationSubFieldColumnLabel';
-import { isNonEmptyString } from '@sniptt/guards';
 import { useContext } from 'react';
 import { isDefined } from 'twenty-shared/utils';
 import { LightIconButton } from 'twenty-ui/components/input';
-import { IconEyeOff } from 'twenty-ui/icon';
+import { IconEyeOff, IconTrash } from 'twenty-ui/icon';
 import { useIcons } from 'twenty-ui/icon/provider';
 import { sortByProperty } from '~/utils/array/sortByProperty';
 import { useLingui } from '@lingui/react/macro';
@@ -46,6 +45,8 @@ export const ViewFieldsVisibleDropdownSection = () => {
   const { getFieldMetadataItemByIdOrThrow } =
     useGetFieldMetadataItemByIdOrThrow();
 
+  const getRecordFieldColumnKind = useGetRecordFieldColumnKind();
+
   const handleReorderFields =
     viewType === ViewType.KANBAN
       ? handleReorderBoardFields
@@ -59,8 +60,9 @@ export const ViewFieldsVisibleDropdownSection = () => {
       ? handleBoardFieldVisibilityChange
       : changeRecordFieldVisibility;
 
+  const { deleteRecordTableColumn } = useDeleteRecordTableColumn(recordIndexId);
+
   const { getIcon } = useIcons();
-  const { objectMetadataItems } = useObjectMetadataItems();
 
   const fieldMetadataItemLabelIdentifier =
     getLabelIdentifierFieldMetadataItem(objectMetadataItem);
@@ -78,8 +80,7 @@ export const ViewFieldsVisibleDropdownSection = () => {
   const draggableRecordFields = visibleRecordFields
     .filter(
       (recordFieldToFilter) =>
-        nonDraggableRecordField?.fieldMetadataItemId !==
-        recordFieldToFilter.fieldMetadataItemId,
+        nonDraggableRecordField?.id !== recordFieldToFilter.id,
     )
     .toSorted(sortByProperty('position'));
 
@@ -88,37 +89,9 @@ export const ViewFieldsVisibleDropdownSection = () => {
       return;
     }
 
-    const recordFieldToMove = draggableRecordFields[result.source.index];
-
-    // OMNIA-CUSTOM: the board handlers find a field by fieldMetadataItemId, which a sub-field column shares with
-    // its relation, so a sub-field column (kept when a table view becomes a board) always uses the record-field hooks
-    const handleReorderRecordField = isNonEmptyString(
-      recordFieldToMove.subFieldName,
-    )
-      ? processOptionDropdownDragEnd
-      : handleReorderFields;
-
-    handleReorderRecordField({
-      recordFieldToMove,
+    handleReorderFields({
+      recordFieldToMove: draggableRecordFields[result.source.index],
       targetRecordField: draggableRecordFields[result.destination.index],
-    });
-  };
-
-  // OMNIA-CUSTOM: a sub-field column is hidden by its (field, sub-field) pair, for the same reason
-  const handleHideRecordField = (recordField: RecordField) => {
-    if (isNonEmptyString(recordField.subFieldName)) {
-      changeRecordFieldVisibility({
-        fieldMetadataId: recordField.fieldMetadataItemId,
-        isVisible: false,
-        subFieldName: recordField.subFieldName,
-      });
-
-      return;
-    }
-
-    handleChangeFieldVisibility({
-      fieldMetadataId: recordField.fieldMetadataItemId,
-      isVisible: false,
     });
   };
 
@@ -137,7 +110,8 @@ export const ViewFieldsVisibleDropdownSection = () => {
             dragHandleVisibility="always"
             isDragDisabled
           >
-            {fieldMetadataItemLabelIdentifier.label}
+            {nonDraggableRecordField?.label ??
+              fieldMetadataItemLabelIdentifier.label}
           </DraggableListRow>
         )}
         {draggableRecordFields.length > 0 && (
@@ -149,56 +123,61 @@ export const ViewFieldsVisibleDropdownSection = () => {
                   const { fieldMetadataItem } = getFieldMetadataItemByIdOrThrow(
                     recordField.fieldMetadataItemId,
                   );
-
-                  // OMNIA-CUSTOM: sub-field columns share fieldMetadataItemId with their relation, so they are keyed
-                  // by column key and labelled "Lead / Date of Birth" like the table header
-                  const columnKey = getRecordFieldColumnKey(recordField);
-                  const { subFieldName } = recordField;
-                  const subFieldMetadataItem = isNonEmptyString(subFieldName)
-                    ? getRelationSubFieldMetadataItem({
-                        targetObjectMetadataId:
-                          fieldMetadataItem.relation?.targetObjectMetadata.id,
-                        subFieldName,
-                        objectMetadataItems,
-                      })
-                    : null;
-                  const fieldLabel = isNonEmptyString(subFieldName)
-                    ? getRelationSubFieldColumnLabel({
-                        relationFieldLabel: fieldMetadataItem.label,
-                        subFieldLabel:
-                          subFieldMetadataItem?.label ?? subFieldName,
-                      })
-                    : fieldMetadataItem.label;
-                  const fieldIconMetadataItem =
-                    subFieldMetadataItem ?? fieldMetadataItem;
+                  const columnKind = getRecordFieldColumnKind(recordField.id);
+                  const columnHeader = getRecordFieldColumnHeader({
+                    fieldMetadataItem,
+                    columnKind,
+                    customLabel: recordField.label,
+                  });
+                  const ColumnIcon = getIcon(columnHeader.icon);
 
                   return (
                     <DraggableItem
-                      key={columnKey}
-                      draggableId={columnKey}
+                      key={recordField.id}
+                      draggableId={recordField.id}
                       index={index}
                       itemComponent={
                         <DraggableListRow
-                          key={columnKey}
+                          key={recordField.id}
                           startIcon={
-                            <ApplicationStackIcon
-                              Icon={getIcon(fieldIconMetadataItem.icon)}
-                              applicationId={
-                                fieldIconMetadataItem.applicationId
-                              }
-                            />
+                            'scopedRelationAlias' in columnKind ? (
+                              <ScopedRelationColumnIcon Icon={ColumnIcon} />
+                            ) : (
+                              <ApplicationStackIcon
+                                Icon={ColumnIcon}
+                                applicationId={fieldMetadataItem.applicationId}
+                              />
+                            )
                           }
                           actions={
-                            <LightIconButton
-                              aria-label={t`Hide field`}
-                              onClick={() => handleHideRecordField(recordField)}
-                            >
-                              <IconEyeOff />
-                            </LightIconButton>
+                            isCanonicalRecordField(recordField) ? (
+                              <LightIconButton
+                                aria-label={t`Hide field`}
+                                onClick={() => {
+                                  handleChangeFieldVisibility({
+                                    fieldMetadataId:
+                                      recordField.fieldMetadataItemId,
+                                    recordFieldId: recordField.id,
+                                    isVisible: false,
+                                  });
+                                }}
+                              >
+                                <IconEyeOff />
+                              </LightIconButton>
+                            ) : (
+                              <LightIconButton
+                                aria-label={t`Delete column`}
+                                onClick={() =>
+                                  deleteRecordTableColumn(recordField.id)
+                                }
+                              >
+                                <IconTrash />
+                              </LightIconButton>
+                            )
                           }
                           dragHandleVisibility="always"
                         >
-                          {fieldLabel}
+                          {columnHeader.label}
                         </DraggableListRow>
                       }
                     />

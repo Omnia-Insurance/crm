@@ -1,7 +1,4 @@
-import {
-  type FeatureFlagKey,
-  type FieldMetadataType,
-} from 'twenty-shared/types';
+import { type FieldMetadataType } from 'twenty-shared/types';
 
 import { type RelationType } from 'src/engine/metadata-modules/field-metadata/interfaces/relation-type.interface';
 
@@ -88,5 +85,5 @@ export type ScopedRowLevelPermissionTranslationSource = {
   fieldMetadatas: TranslationFieldMetadataRow[];
   applications: TranslationApplicationRow[];
   fieldPermissions: TranslationFieldPermissionRow[];
-  featureFlags: Partial<Record<FeatureFlagKey, boolean>>;
+  featureFlags: Partial<Record<string, boolean>>;
 };

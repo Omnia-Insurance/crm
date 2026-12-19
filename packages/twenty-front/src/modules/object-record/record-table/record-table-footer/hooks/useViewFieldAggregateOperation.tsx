@@ -1,4 +1,4 @@
-import { RecordTableColumnAggregateFooterDropdownContext } from '@/object-record/record-table/record-table-footer/components/RecordTableColumnAggregateFooterDropdownContext';
+import { RecordTableColumnAggregateFooterCellContext } from '@/object-record/record-table/record-table-footer/components/RecordTableColumnAggregateFooterCellContext';
 import { viewFieldAggregateOperationState } from '@/object-record/record-table/record-table-footer/states/viewFieldAggregateOperationState';
 import { type ExtendedAggregateOperations } from '@/object-record/record-table/types/ExtendedAggregateOperations';
 import { convertExtendedAggregateOperationToAggregateOperation } from '@/object-record/utils/convertExtendedAggregateOperationToAggregateOperation';
@@ -12,12 +12,12 @@ import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAto
 import { usePerformViewFieldApiPersist } from '@/views/hooks/internal/usePerformViewFieldApiPersist';
 import { useGetCurrentViewOnly } from '@/views/hooks/useGetCurrentViewOnly';
 import { useContext } from 'react';
-import { findById, isDefined } from 'twenty-shared/utils';
+import { isDefined } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
 
 export const useViewFieldAggregateOperation = () => {
   const { viewFieldId } = useContext(
-    RecordTableColumnAggregateFooterDropdownContext,
+    RecordTableColumnAggregateFooterCellContext,
   );
   const { currentView } = useGetCurrentViewOnly();
   const recordTableWidgetContext = useContext(RecordTableWidgetContext);
@@ -41,9 +41,8 @@ export const useViewFieldAggregateOperation = () => {
     ? constructViewFromRecordTableWidgetViewSnapshot(draftSnapshot)
     : currentView;
 
-  // OMNIA-CUSTOM: by view field id, or a relation sub-field column saves its aggregate on the relation column
   const currentViewField = currentViewForAggregateOperation?.viewFields?.find(
-    findById(viewFieldId),
+    (viewField) => viewField.id === viewFieldId,
   );
 
   const { performViewFieldApiUpdate } = usePerformViewFieldApiPersist();

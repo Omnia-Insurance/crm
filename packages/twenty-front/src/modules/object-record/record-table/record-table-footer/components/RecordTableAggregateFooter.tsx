@@ -1,6 +1,5 @@
 import { styled } from '@linaria/react';
 
-import { getRecordFieldColumnKey } from '@/object-record/record-field/utils/getRecordFieldColumnKey';
 import {
   RECORD_TABLE_CHECKBOX_WIDTH_CSS_VAR,
   RECORD_TABLE_DRAG_DROP_WIDTH_CSS_VAR,
@@ -67,8 +66,7 @@ export const RecordTableAggregateFooter = ({
       {visibleRecordFields.map((recordField, index) => {
         return (
           <RecordTableColumnAggregateFooterCellContext.Provider
-            // OMNIA-CUSTOM: column key; a relation sub-field column shares fieldMetadataItemId with its relation
-            key={`${getRecordFieldColumnKey(recordField)}${currentRecordGroupId ? '-' + currentRecordGroupId : ''}`}
+            key={`${recordField.id}${currentRecordGroupId ? '-' + currentRecordGroupId : ''}`}
             value={{
               viewFieldId: recordField.id || '',
               fieldMetadataId: recordField.fieldMetadataItemId,
