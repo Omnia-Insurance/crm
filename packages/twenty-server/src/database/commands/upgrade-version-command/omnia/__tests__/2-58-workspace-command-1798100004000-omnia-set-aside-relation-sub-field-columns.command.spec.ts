@@ -9,7 +9,7 @@ import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/works
 const WORKSPACE_ID = '20202020-0000-0000-0000-000000000001';
 
 const setup = async (liveSubFieldColumnCount: number) => {
-  const query = jest.fn(async (sql: string) =>
+  const query = jest.fn(async (sql: string, _parameters?: unknown[]) =>
     sql.startsWith('SELECT') ? [{ count: liveSubFieldColumnCount }] : [],
   );
   const invalidateAndRecompute = jest.fn();

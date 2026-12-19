@@ -59,8 +59,6 @@ export const computeSystemViewFieldsToCreate = ({
     isSystemSideEffect: true,
     isCanonical: true,
     universalOverrides: null,
-    // OMNIA-CUSTOM: only user-added relation sub-field columns set this
-    subFieldName: null,
     applicationUniversalIdentifier,
   }));
 

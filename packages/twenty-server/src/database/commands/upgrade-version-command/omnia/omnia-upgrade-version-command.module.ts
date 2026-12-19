@@ -14,6 +14,7 @@ import { OmniaVerifyPermissionsUpgradeCommand } from 'src/database/commands/upgr
 import { OmniaDropFieldMetadataRequiredConditionCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1798100002000-omnia-drop-field-metadata-required-condition.command';
 import { OmniaDropReconciliationCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1798100003000-omnia-drop-reconciliation.command';
 import { OmniaSetAsideRelationSubFieldColumnsCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1798100004000-omnia-set-aside-relation-sub-field-columns.command';
+import { OmniaDropRetiredSidebarAndSubFieldColumnsFastInstanceCommand } from 'src/database/commands/upgrade-version-command/omnia/2-69-instance-command-fast-1798100006000-omnia-drop-retired-sidebar-and-sub-field-columns';
 import { OmniaConvertRelationSubFieldColumnsCommand } from 'src/database/commands/upgrade-version-command/omnia/2-59-workspace-command-1798100005000-omnia-convert-relation-sub-field-columns.command';
 import { OmniaPrioritizeInitialObjectViewsCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1795231988000-omnia-prioritize-initial-object-views.command';
 import { OmniaAddLeadSourceCostPerLeadFieldCommand } from 'src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1796660572126-omnia-add-lead-source-cost-per-lead-field.command';
@@ -43,6 +44,7 @@ import { DashboardAudienceModule } from 'src/modules/dashboard/dashboard-audienc
   providers: [
     OmniaFinalizeRolePermissionFlagCutoverCatchUpFastInstanceCommand,
     OmniaAddUserWorkspaceIdToImportJobFastInstanceCommand,
+    OmniaDropRetiredSidebarAndSubFieldColumnsFastInstanceCommand,
     OmniaTranslateScopedRowLevelPermissionsCommand,
     OmniaBackfillCustomObjectSearchFieldsCommand,
     OmniaSetRecordingFieldDisplayAsAudioCommand,
