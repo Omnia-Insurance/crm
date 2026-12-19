@@ -38,9 +38,9 @@ import { PolicyWriteAuthorizationService } from 'src/modules/policy/services/pol
 const mockApplyFilterToBuilder = jest.fn();
 
 jest.mock(
-  'src/engine/api/graphql/graphql-query-runner/graphql-query-parsers/graphql-query.parser',
+  'src/engine/api/common/common-query-parsers/common-query.parser',
   () => ({
-    GraphqlQueryParser: jest.fn().mockImplementation(() => ({
+    CommonQueryParser: jest.fn().mockImplementation(() => ({
       applyFilterToBuilder: mockApplyFilterToBuilder,
     })),
   }),
@@ -424,11 +424,11 @@ describe('policy edit window pre-query hooks', () => {
         expect.any(Function),
         USER_AUTH_CONTEXT,
       );
-      expect(mockApplyFilterToBuilder).toHaveBeenCalledWith(
+      expect(mockApplyFilterToBuilder).toHaveBeenCalledWith({
         queryBuilder,
-        'policy',
-        filter,
-      );
+        objectNameSingular: 'policy',
+        recordFilter: filter,
+      });
       expect(queryBuilder.withDeleted).toHaveBeenCalled();
       expect(queryBuilder.select).toHaveBeenCalledWith(['id']);
     });
@@ -451,11 +451,11 @@ describe('policy edit window pre-query hooks', () => {
       const { payload, result } = updatePolicies(filter);
 
       await expect(result).resolves.toBe(payload);
-      expect(mockApplyFilterToBuilder).toHaveBeenCalledWith(
+      expect(mockApplyFilterToBuilder).toHaveBeenCalledWith({
         queryBuilder,
-        'policy',
-        filter,
-      );
+        objectNameSingular: 'policy',
+        recordFilter: filter,
+      });
     });
 
     it('checks nothing when the ids are unknown or the filter matches no policy', async () => {

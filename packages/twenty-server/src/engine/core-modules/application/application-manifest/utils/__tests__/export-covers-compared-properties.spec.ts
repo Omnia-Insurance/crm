@@ -318,6 +318,9 @@ const ROLE_CHILD_CONVERSION_CONTEXT = {
   now: NOW,
 };
 
+const OMNIA_USER_EDIT_WINDOW =
+  'Omnia user edit window; app role manifests carry none';
+
 const NESTED_ROLE_CHILD_GAPS = {
   roleUniversalIdentifier: 'a permission is written under its role',
 };
@@ -686,7 +689,11 @@ const EXPORTED_KINDS: ExportedKind[] = [
           }),
       }),
     ),
-    renamedProperties: {},
+    // OMNIA-CUSTOM: navigation target FKs are compared, so the rename counts
+    renamedProperties: {
+      targetObjectMetadataUniversalIdentifier:
+        'targetObjectUniversalIdentifier',
+    },
     workspaceLocalProperties: WORKSPACE_LOCAL_PROPERTIES,
     knownGaps: {},
   },
@@ -776,6 +783,8 @@ const EXPORTED_KINDS: ExportedKind[] = [
       canUpdateAllObjectRecords: ALL_RECORDS_UNDER_RECORDS_PERMISSIONS,
       canSoftDeleteAllObjectRecords: ALL_RECORDS_UNDER_RECORDS_PERMISSIONS,
       canDestroyAllObjectRecords: ALL_RECORDS_UNDER_RECORDS_PERMISSIONS,
+      // OMNIA-CUSTOM: the policy edit window applies to users; app roles carry none (C3)
+      editWindowMinutes: OMNIA_USER_EDIT_WINDOW,
     },
   },
   {
@@ -799,7 +808,11 @@ const EXPORTED_KINDS: ExportedKind[] = [
       canDestroyObjectRecords: 'canDestroyAllRecords',
     },
     workspaceLocalProperties: [],
-    knownGaps: NESTED_ROLE_CHILD_GAPS,
+    knownGaps: {
+      ...NESTED_ROLE_CHILD_GAPS,
+      // OMNIA-CUSTOM: the policy edit window applies to users; app roles carry none (C3)
+      editWindowMinutes: OMNIA_USER_EDIT_WINDOW,
+    },
   },
   {
     metadataName: 'fieldPermission',

@@ -3,7 +3,6 @@ import {
   getRowLevelPermissionRuleUniversalIdentifier,
 } from 'twenty-shared/application';
 import {
-  FeatureFlagKey,
   type ObjectRecordsPermissions,
   RowLevelPermissionPredicateOperand,
 } from 'twenty-shared/types';

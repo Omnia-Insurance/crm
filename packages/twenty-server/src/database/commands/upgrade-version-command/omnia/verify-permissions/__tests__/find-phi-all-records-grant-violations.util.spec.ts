@@ -53,7 +53,7 @@ describe('findPhiAllRecordsGrantViolations', () => {
     ).toEqual([
       {
         check: 'phi-all-records-grant',
-        message: `role ${VERIFY_PERMISSIONS_IDS.memberRole} reaches every policy record for update through an object-level grant, which overrides its row level permission rule(s)`,
+        message: `role ${VERIFY_PERMISSIONS_IDS.memberRole} reaches every policy record for create, update through an object-level grant, which overrides its row level permission rule(s)`,
         ids: [
           VERIFY_PERMISSIONS_IDS.memberRole,
           VERIFY_PERMISSIONS_IDS.policyObject,

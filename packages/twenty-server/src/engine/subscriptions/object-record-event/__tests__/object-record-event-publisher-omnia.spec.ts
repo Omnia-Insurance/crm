@@ -21,11 +21,12 @@ import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/works
 import { type WorkspaceEventBatch } from 'src/engine/workspace-event-emitter/types/workspace-event-batch.type';
 
 jest.mock(
-  'src/engine/api/graphql/graphql-query-runner/graphql-query-parsers/graphql-query.parser',
+  'src/engine/api/common/common-query-parsers/common-query.parser',
   () => ({
-    GraphqlQueryParser: jest.fn().mockImplementation(() => ({
+    CommonQueryParser: jest.fn().mockImplementation(() => ({
       parseSelectedFields: (selectedFields: Record<string, unknown>) => ({
-        select: selectedFields,
+        columns: selectedFields,
+        aggregates: {},
         relations: Object.fromEntries(
           Object.entries(selectedFields)
             .filter(([, value]) => typeof value === 'object')
@@ -215,11 +216,11 @@ describe('ObjectRecordEventPublisher (Omnia)', () => {
             processNestedRelations: jest.fn(
               async ({
                 parentObjectRecords,
-                relations,
+                selection,
                 authContext,
               }: {
                 parentObjectRecords: ObjectRecord[];
-                relations: Record<string, object>;
+                selection: { relations: Record<string, object> };
                 authContext: { workspaceMemberId: string };
               }) => {
                 if (
@@ -231,7 +232,9 @@ describe('ObjectRecordEventPublisher (Omnia)', () => {
                 }
 
                 for (const record of parentObjectRecords) {
-                  for (const relationName of Object.keys(relations)) {
+                  for (const relationName of Object.keys(
+                    selection.relations,
+                  )) {
                     record[relationName] =
                       relatedRecordsByRelationName[relationName];
                   }

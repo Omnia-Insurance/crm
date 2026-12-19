@@ -152,11 +152,14 @@ describe('findPolicyAgentOwnershipViolations', () => {
       }),
     );
 
-    expect(violations.map(({ message }) => message)).toEqual([
-      expect.stringContaining(
-        'rule(s) granting update must hold only the policy.agent -> agentProfile.workspaceMember relation hop predicate',
+    // Create is enforced on its own (v2.69), so the same rule is reported for both operations
+    expect(violations.map(({ message }) => message)).toEqual(
+      ['create', 'update'].map((operation) =>
+        expect.stringContaining(
+          `rule(s) granting ${operation} must hold only the policy.agent -> agentProfile.workspaceMember relation hop predicate`,
+        ),
       ),
-    ]);
+    );
   });
 
   it('should report soft delete and destroy reaching every policy through the object grant', () => {
@@ -211,6 +214,15 @@ describe('findPolicyAgentOwnershipViolations', () => {
     );
 
     expect(violations).toEqual([
+      {
+        check: 'policy-agent-ownership',
+        message: `Member role ${VERIFY_PERMISSIONS_IDS.memberRole} on policy: rule(s) granting create must hold only the policy.agent -> agentProfile.workspaceMember relation hop predicate`,
+        ids: [
+          VERIFY_PERMISSIONS_IDS.memberRole,
+          VERIFY_PERMISSIONS_IDS.policyObject,
+          MEMBER_POLICY_RULE_MOCK.id,
+        ],
+      },
       {
         check: 'policy-agent-ownership',
         message: `Member role ${VERIFY_PERMISSIONS_IDS.memberRole} on policy: rule(s) granting update must hold only the policy.agent -> agentProfile.workspaceMember relation hop predicate`,

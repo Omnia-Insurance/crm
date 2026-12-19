@@ -166,12 +166,10 @@ export const buildObjectPermissionMock = ({
   flatRole,
   flatObjectMetadata = DASHBOARD_FLAT_OBJECT_METADATA_MOCK,
   grants,
-  showInSidebar = null,
 }: {
   flatRole: FlatRole;
   flatObjectMetadata?: FlatObjectMetadata;
   grants: Partial<ObjectPermissionGrantsMock>;
-  showInSidebar?: boolean | null;
 }): FlatObjectPermission => ({
   id: `${flatRole.id}-${flatObjectMetadata.id}-permission-id`,
   universalIdentifier: `${flatRole.id}-${flatObjectMetadata.id}-permission-universal-identifier`,
@@ -408,7 +406,11 @@ export const createDashboardAudienceWorkspaceFake = (
     flatRowLevelPermissionPredicateGroupMaps: buildFlatEntityMaps(
       state.predicateGroups,
     ),
-    userWorkspaceRoleMap: state.userWorkspaceRoleMap,
+    userWorkspaceRoleMap: Object.fromEntries(
+      Object.entries(state.userWorkspaceRoleMap).map(
+        ([userWorkspaceId, roleId]) => [userWorkspaceId, [roleId]],
+      ),
+    ),
     rolesPermissions: computeRolesPermissionsMock(state),
     featureFlagsMap: state.featureFlagsMap,
   });

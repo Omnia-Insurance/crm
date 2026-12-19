@@ -17,7 +17,6 @@ const STANDARD_PERMISSION_FLAG_KEYS_BACKFILLED_IN_EXISTING_WORKSPACES = [
   'BILLING',
   'AI_SETTINGS',
   // OMNIA-CUSTOM: the 2-6 and 2-53 backfills seed this flag from the definitions
-  'RECONCILIATION',
   'AI',
   'VIEWS',
   'UPLOAD_FILE',

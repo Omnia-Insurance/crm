@@ -80,11 +80,9 @@ const pickRuleGrants = (
 
 const resolveObjectGrants = ({
   flatRole,
-  dashboardFlatObjectMetadata,
   objectPermission,
 }: {
   flatRole: FlatRole;
-  dashboardFlatObjectMetadata: FlatObjectMetadata;
   objectPermission: FlatObjectPermission | undefined;
 }): DashboardAudienceGrants => {
   // An object permission row wins; system objects follow the role-wide grants like any other object
@@ -227,7 +225,6 @@ export const planDashboardAudienceRoleSync = ({
 
   const objectGrants = resolveObjectGrants({
     flatRole,
-    dashboardFlatObjectMetadata,
     objectPermission: roleRows.objectPermission,
   });
   const grants = normalizeAudienceGrants({
