@@ -580,6 +580,12 @@ export type AppMessageParticipantInput = {
   workspaceMemberId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
+export type AppendRowsResult = {
+  __typename?: 'AppendRowsResult';
+  importJobId: Scalars['String']['output'];
+  totalRecords: Scalars['Int']['output'];
+};
+
 export type Application = {
   __typename?: 'Application';
   agents: Array<Agent>;
@@ -2001,6 +2007,34 @@ export type CreateIndexInput = {
   objectMetadataId: Scalars['UUID']['input'];
 };
 
+export type CreateIngestionFieldMappingInput = {
+  pipelineId: Scalars['UUID']['input'];
+  position?: InputMaybe<Scalars['Int']['input']>;
+  relationAutoCreate?: InputMaybe<Scalars['Boolean']['input']>;
+  relationMatchFieldName?: InputMaybe<Scalars['String']['input']>;
+  relationTargetObjectName?: InputMaybe<Scalars['String']['input']>;
+  sourceFieldPath: Scalars['String']['input'];
+  targetCompositeSubField?: InputMaybe<Scalars['String']['input']>;
+  targetFieldName: Scalars['String']['input'];
+  transform?: InputMaybe<Scalars['JSON']['input']>;
+};
+
+export type CreateIngestionPipelineInput = {
+  dedupFieldNames?: InputMaybe<Array<Scalars['String']['input']>>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  isEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  mode: Scalars['String']['input'];
+  name: Scalars['String']['input'];
+  paginationConfig?: InputMaybe<Scalars['JSON']['input']>;
+  responseRecordsPath?: InputMaybe<Scalars['String']['input']>;
+  schedule?: InputMaybe<Scalars['String']['input']>;
+  sourceAuthConfig?: InputMaybe<Scalars['JSON']['input']>;
+  sourceHttpMethod?: InputMaybe<Scalars['String']['input']>;
+  sourceRequestConfig?: InputMaybe<Scalars['JSON']['input']>;
+  sourceUrl?: InputMaybe<Scalars['String']['input']>;
+  targetObjectNameSingular: Scalars['String']['input'];
+};
+
 export type CreateLogicFunctionFromSourceInput = {
   cronTriggerSettings?: InputMaybe<Scalars['JSON']['input']>;
   databaseEventTriggerSettings?: InputMaybe<Scalars['JSON']['input']>;
@@ -2136,6 +2170,7 @@ export type CreateRoleInput = {
   canUpdateAllObjectRecords?: InputMaybe<Scalars['Boolean']['input']>;
   canUpdateAllSettings?: InputMaybe<Scalars['Boolean']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
+  editWindowMinutes?: InputMaybe<Scalars['Int']['input']>;
   icon?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['String']['input']>;
   label: Scalars['String']['input'];
@@ -3258,6 +3293,30 @@ export type Impersonate = {
   workspace: WorkspaceUrlsAndId;
 };
 
+export type ImportJob = {
+  __typename?: 'ImportJob';
+  createdAt: Scalars['DateTime']['output'];
+  failureCount: Scalars['Int']['output'];
+  fileName?: Maybe<Scalars['String']['output']>;
+  id: Scalars['String']['output'];
+  objectNameSingular: Scalars['String']['output'];
+  processedRecords: Scalars['Int']['output'];
+  result?: Maybe<Scalars['JSON']['output']>;
+  status: ImportJobStatus;
+  successCount: Scalars['Int']['output'];
+  totalRecords: Scalars['Int']['output'];
+  warningCount: Scalars['Int']['output'];
+};
+
+export enum ImportJobStatus {
+  CANCELLED = 'CANCELLED',
+  COMPLETED = 'COMPLETED',
+  FAILED = 'FAILED',
+  PENDING = 'PENDING',
+  PROCESSING = 'PROCESSING',
+  UPLOADING = 'UPLOADING'
+}
+
 export type InboxThreadRecordInput = {
   objectNameSingular: Scalars['String']['input'];
   recordId: Scalars['UUID']['input'];
@@ -3326,6 +3385,60 @@ export type IngestedAppMessage = {
   hasAttachments: Scalars['Boolean']['output'];
   messageId: Scalars['UUID']['output'];
   messageThreadId: Scalars['UUID']['output'];
+};
+
+export type IngestionFieldMapping = {
+  __typename?: 'IngestionFieldMapping';
+  id: Scalars['UUID']['output'];
+  pipelineId: Scalars['UUID']['output'];
+  position: Scalars['Int']['output'];
+  relationAutoCreate: Scalars['Boolean']['output'];
+  relationMatchFieldName?: Maybe<Scalars['String']['output']>;
+  relationTargetObjectName?: Maybe<Scalars['String']['output']>;
+  sourceFieldPath: Scalars['String']['output'];
+  targetCompositeSubField?: Maybe<Scalars['String']['output']>;
+  targetFieldName: Scalars['String']['output'];
+  transform?: Maybe<Scalars['JSON']['output']>;
+};
+
+export type IngestionLog = {
+  __typename?: 'IngestionLog';
+  completedAt?: Maybe<Scalars['DateTime']['output']>;
+  durationMs?: Maybe<Scalars['Int']['output']>;
+  errors?: Maybe<Scalars['JSON']['output']>;
+  id: Scalars['UUID']['output'];
+  incomingPayload?: Maybe<Scalars['JSON']['output']>;
+  pipelineId: Scalars['UUID']['output'];
+  recordsCreated: Scalars['Int']['output'];
+  recordsFailed: Scalars['Int']['output'];
+  recordsSkipped: Scalars['Int']['output'];
+  recordsUpdated: Scalars['Int']['output'];
+  startedAt?: Maybe<Scalars['DateTime']['output']>;
+  status: Scalars['String']['output'];
+  totalRecordsReceived: Scalars['Int']['output'];
+  triggerType: Scalars['String']['output'];
+};
+
+export type IngestionPipeline = {
+  __typename?: 'IngestionPipeline';
+  createdAt: Scalars['DateTime']['output'];
+  dedupFieldNames?: Maybe<Array<Scalars['String']['output']>>;
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['UUID']['output'];
+  isEnabled: Scalars['Boolean']['output'];
+  mode: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  paginationConfig?: Maybe<Scalars['JSON']['output']>;
+  responseRecordsPath?: Maybe<Scalars['String']['output']>;
+  schedule?: Maybe<Scalars['String']['output']>;
+  sourceAuthConfig?: Maybe<Scalars['JSON']['output']>;
+  sourceHttpMethod?: Maybe<Scalars['String']['output']>;
+  sourceRequestConfig?: Maybe<Scalars['JSON']['output']>;
+  sourceUrl?: Maybe<Scalars['String']['output']>;
+  targetObjectNameSingular: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  webhookSecret?: Maybe<Scalars['String']['output']>;
 };
 
 export type InitiateTwoFactorAuthenticationProvisioning = {
@@ -3896,6 +4009,7 @@ export type Mutation = {
   addAgentChatMessageReaction: Array<AgentMessageReactionSummary>;
   addAgentChatThreadParticipants: Array<Scalars['UUID']['output']>;
   addQueryToEventStream: Scalars['Boolean']['output'];
+  appendImportJobRows: AppendRowsResult;
   approveApplicationIframeMediaPermissions: Application;
   approveApplicationPendingPermissions: Application;
   archiveInboxThread: Scalars['Boolean']['output'];
@@ -3904,6 +4018,7 @@ export type Mutation = {
   assignRoleToApiKey: Scalars['Boolean']['output'];
   attachRecordToInboxThread: Scalars['Boolean']['output'];
   authorizeApp: AuthorizeApp;
+  cancelImportJob: ImportJob;
   cancelMessageCampaign: CancelMessageCampaignOutputDto;
   cancelSwitchBillingInterval: BillingUpdate;
   cancelSwitchBillingPlan: BillingUpdate;
@@ -3934,6 +4049,10 @@ export type Mutation = {
   createEmailingDomain: EmailingDomain;
   createFileUpload: FileUploadTarget;
   createFrontComponent: FrontComponent;
+  createImportJob: ImportJob;
+  createIngestionFieldMapping: IngestionFieldMapping;
+  createIngestionFieldMappings: Array<IngestionFieldMapping>;
+  createIngestionPipeline: IngestionPipeline;
   createManyNavigationMenuItems: Array<NavigationMenuItem>;
   createManyViewFieldGroups: Array<ViewFieldGroup>;
   createManyViewFields: Array<ViewField>;
@@ -3981,6 +4100,8 @@ export type Mutation = {
   deleteEmailGroupChannel: MessageChannel;
   deleteEmailingDomain: Scalars['Boolean']['output'];
   deleteFrontComponent: FrontComponent;
+  deleteIngestionFieldMapping: Scalars['Boolean']['output'];
+  deleteIngestionPipeline: IngestionPipeline;
   deleteManyNavigationMenuItems: Array<NavigationMenuItem>;
   deleteMcpServer: McpServer;
   deleteMessageSuppression: Scalars['Boolean']['output'];
@@ -4034,6 +4155,7 @@ export type Mutation = {
   enqueueJobs: EnqueueJobsResult;
   enrichWorkspaceCompany: WorkspaceCompanyEnrichmentResult;
   executeOneLogicFunction: LogicFunctionExecutionResult;
+  finalizeImportJob: ImportJob;
   generate: GenerateResult;
   generateApiKeyToken: ApiKeyToken;
   generateFrontComponentApplicationTokenPair: ApplicationTokenPair;
@@ -4062,6 +4184,7 @@ export type Mutation = {
   openDirectMessage: Scalars['UUID']['output'];
   prepareGettingStartedWorkflow: GettingStartedWorkflow;
   refreshEnterpriseValidityToken: Scalars['Boolean']['output'];
+  refreshOmniaSiblingSession: Scalars['Boolean']['output'];
   releaseEnterpriseServerBinding: EnterpriseLicenseInfoDto;
   removeAgentChatMessageReaction: Array<AgentMessageReactionSummary>;
   removeQueryFromEventStream: Scalars['Boolean']['output'];
@@ -4116,6 +4239,7 @@ export type Mutation = {
   snoozeAgentChatThreadInChannel: Scalars['Boolean']['output'];
   startAppChannelConversation: SendAppChannelMessageOutput;
   startChannelSync: ChannelSyncSuccess;
+  startImportJob: ImportJob;
   startWorkspaceSetupChat: StartWorkspaceSetupChatResult;
   stopAgentChatStream: Scalars['Boolean']['output'];
   stopGenerate: Scalars['Boolean']['output'];
@@ -4126,9 +4250,11 @@ export type Mutation = {
   syncApplication: WorkspaceMigration;
   syncMarketplaceCatalog: Scalars['Boolean']['output'];
   syncMcpServerTools: McpServer;
+  testIngestionPipeline: TestIngestionPipelineResult;
   trackAnalytics: Analytics;
   transferApplicationRegistrationOwnership: ApplicationRegistration;
   triggerAddPeopleToMessageListJob: TriggerAddPeopleToMessageListJobResult;
+  triggerIngestionPull: IngestionLog;
   triggerInstallApplication: TriggerInstallApplicationResult;
   /** @deprecated Use triggerInstallApplication instead */
   triggerInstallApplicationJob: TriggerInstallApplicationJobResult;
@@ -4150,6 +4276,8 @@ export type Mutation = {
   updateFrontComponent: FrontComponent;
   updateGettingStarted: GettingStartedProgress;
   updateInboxNotificationSettings: UserWorkspace;
+  updateIngestionFieldMapping: IngestionFieldMapping;
+  updateIngestionPipeline: IngestionPipeline;
   updateLabPublicFeatureFlag: FeatureFlag;
   updateManyNavigationMenuItems: Array<NavigationMenuItem>;
   updateManyObjects: Array<Object>;
@@ -4246,6 +4374,12 @@ export type MutationAddQueryToEventStreamArgs = {
 };
 
 
+export type MutationAppendImportJobRowsArgs = {
+  importJobId: Scalars['String']['input'];
+  rows: Scalars['JSON']['input'];
+};
+
+
 export type MutationApproveApplicationIframeMediaPermissionsArgs = {
   applicationId: Scalars['UUID']['input'];
   approvedIframeMediaPermissions: Array<IframeMediaPermissionInput>;
@@ -4294,6 +4428,11 @@ export type MutationAuthorizeAppArgs = {
   resource?: InputMaybe<Scalars['String']['input']>;
   scope?: InputMaybe<Scalars['String']['input']>;
   state?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationCancelImportJobArgs = {
+  importJobId: Scalars['String']['input'];
 };
 
 
@@ -4430,6 +4569,28 @@ export type MutationCreateFileUploadArgs = {
 
 export type MutationCreateFrontComponentArgs = {
   input: CreateFrontComponentInput;
+};
+
+
+export type MutationCreateImportJobArgs = {
+  columnMappings: Scalars['JSON']['input'];
+  fileName?: InputMaybe<Scalars['String']['input']>;
+  objectNameSingular: Scalars['String']['input'];
+};
+
+
+export type MutationCreateIngestionFieldMappingArgs = {
+  input: CreateIngestionFieldMappingInput;
+};
+
+
+export type MutationCreateIngestionFieldMappingsArgs = {
+  inputs: Array<CreateIngestionFieldMappingInput>;
+};
+
+
+export type MutationCreateIngestionPipelineArgs = {
+  input: CreateIngestionPipelineInput;
 };
 
 
@@ -4671,6 +4832,16 @@ export type MutationDeleteEmailingDomainArgs = {
 
 
 export type MutationDeleteFrontComponentArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteIngestionFieldMappingArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteIngestionPipelineArgs = {
   id: Scalars['UUID']['input'];
 };
 
@@ -4919,6 +5090,11 @@ export type MutationEnqueueJobsArgs = {
 
 export type MutationExecuteOneLogicFunctionArgs = {
   input: ExecuteOneLogicFunctionInput;
+};
+
+
+export type MutationFinalizeImportJobArgs = {
+  importJobId: Scalars['String']['input'];
 };
 
 
@@ -5331,6 +5507,14 @@ export type MutationStartChannelSyncArgs = {
 };
 
 
+export type MutationStartImportJobArgs = {
+  columnMappings: Scalars['JSON']['input'];
+  fileName?: InputMaybe<Scalars['String']['input']>;
+  objectNameSingular: Scalars['String']['input'];
+  validatedRows: Scalars['JSON']['input'];
+};
+
+
 export type MutationStartWorkspaceSetupChatArgs = {
   companyContext?: InputMaybe<Scalars['JSON']['input']>;
   personContext?: InputMaybe<Scalars['JSON']['input']>;
@@ -5369,6 +5553,11 @@ export type MutationSyncMcpServerToolsArgs = {
 };
 
 
+export type MutationTestIngestionPipelineArgs = {
+  input: TestIngestionPipelineInput;
+};
+
+
 export type MutationTrackAnalyticsArgs = {
   event?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
@@ -5385,6 +5574,13 @@ export type MutationTransferApplicationRegistrationOwnershipArgs = {
 
 export type MutationTriggerAddPeopleToMessageListJobArgs = {
   input: TriggerAddPeopleToMessageListJobInput;
+};
+
+
+export type MutationTriggerIngestionPullArgs = {
+  endTime?: InputMaybe<Scalars['String']['input']>;
+  pipelineId: Scalars['UUID']['input'];
+  startTime?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -5484,6 +5680,16 @@ export type MutationUpdateGettingStartedArgs = {
 
 export type MutationUpdateInboxNotificationSettingsArgs = {
   input: UpdateInboxNotificationSettingsInput;
+};
+
+
+export type MutationUpdateIngestionFieldMappingArgs = {
+  input: UpdateIngestionFieldMappingInput;
+};
+
+
+export type MutationUpdateIngestionPipelineArgs = {
+  input: UpdateIngestionPipelineInput;
 };
 
 
@@ -5986,6 +6192,7 @@ export type ObjectPermission = {
   canReadObjectRecords?: Maybe<Scalars['Boolean']['output']>;
   canSoftDeleteObjectRecords?: Maybe<Scalars['Boolean']['output']>;
   canUpdateObjectRecords?: Maybe<Scalars['Boolean']['output']>;
+  editWindowMinutes?: Maybe<Scalars['Int']['output']>;
   objectMetadataId: Scalars['UUID']['output'];
   /** @deprecated Use unreadableFields and uneditableFields */
   restrictedFields?: Maybe<Scalars['JSON']['output']>;
@@ -6000,6 +6207,7 @@ export type ObjectPermissionInput = {
   canReadObjectRecords?: InputMaybe<Scalars['Boolean']['input']>;
   canSoftDeleteObjectRecords?: InputMaybe<Scalars['Boolean']['input']>;
   canUpdateObjectRecords?: InputMaybe<Scalars['Boolean']['input']>;
+  editWindowMinutes?: InputMaybe<Scalars['Int']['input']>;
   objectMetadataId: Scalars['UUID']['input'];
 };
 
@@ -6568,6 +6776,11 @@ export type Query = {
   gettingStartedProgress: GettingStartedProgress;
   gettingStartedWorkflowPreviews: Array<GettingStartedWorkflowPreview>;
   githubClaimAuthorizationUrl: Scalars['String']['output'];
+  importJob?: Maybe<ImportJob>;
+  ingestionFieldMappings: Array<IngestionFieldMapping>;
+  ingestionLogs: Array<IngestionLog>;
+  ingestionPipeline?: Maybe<IngestionPipeline>;
+  ingestionPipelines: Array<IngestionPipeline>;
   isApplicationStopped: Scalars['Boolean']['output'];
   lineChartData: LineChartData;
   /** @deprecated Use billingPlans instead. */
@@ -7059,6 +7272,27 @@ export type QueryGithubClaimAuthorizationUrlArgs = {
 };
 
 
+export type QueryImportJobArgs = {
+  importJobId: Scalars['String']['input'];
+};
+
+
+export type QueryIngestionFieldMappingsArgs = {
+  pipelineId: Scalars['UUID']['input'];
+};
+
+
+export type QueryIngestionLogsArgs = {
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  pipelineId: Scalars['UUID']['input'];
+};
+
+
+export type QueryIngestionPipelineArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
 export type QueryIsApplicationStoppedArgs = {
   applicationUniversalIdentifier: Scalars['String']['input'];
 };
@@ -7363,6 +7597,7 @@ export type Role = {
   canUpdateAllObjectRecords: Scalars['Boolean']['output'];
   canUpdateAllSettings: Scalars['Boolean']['output'];
   description?: Maybe<Scalars['String']['output']>;
+  editWindowMinutes?: Maybe<Scalars['Int']['output']>;
   fieldPermissions?: Maybe<Array<FieldPermission>>;
   icon?: Maybe<Scalars['String']['output']>;
   id: Scalars['UUID']['output'];
@@ -7925,6 +8160,21 @@ export type TasksConfiguration = {
   configurationType: WidgetConfigurationType;
 };
 
+export type TestIngestionPipelineInput = {
+  pipelineId: Scalars['UUID']['input'];
+  sampleRecords: Array<Scalars['JSON']['input']>;
+};
+
+export type TestIngestionPipelineResult = {
+  __typename?: 'TestIngestionPipelineResult';
+  errors?: Maybe<Array<Scalars['JSON']['output']>>;
+  invalidRecords: Scalars['Int']['output'];
+  previewRecords?: Maybe<Array<Scalars['JSON']['output']>>;
+  success: Scalars['Boolean']['output'];
+  totalRecords: Scalars['Int']['output'];
+  validRecords: Scalars['Int']['output'];
+};
+
 export type TimelineActivityType = {
   __typename?: 'TimelineActivityType';
   /** @deprecated Use emit.on */
@@ -8265,6 +8515,43 @@ export type UpdateInboxNotificationSettingsInput = {
   isInboxNotificationPreviewEnabled: Scalars['Boolean']['input'];
 };
 
+export type UpdateIngestionFieldMappingInput = {
+  id: Scalars['UUID']['input'];
+  update: UpdateIngestionFieldMappingInputUpdates;
+};
+
+export type UpdateIngestionFieldMappingInputUpdates = {
+  position?: InputMaybe<Scalars['Int']['input']>;
+  relationAutoCreate?: InputMaybe<Scalars['Boolean']['input']>;
+  relationMatchFieldName?: InputMaybe<Scalars['String']['input']>;
+  relationTargetObjectName?: InputMaybe<Scalars['String']['input']>;
+  sourceFieldPath?: InputMaybe<Scalars['String']['input']>;
+  targetCompositeSubField?: InputMaybe<Scalars['String']['input']>;
+  targetFieldName?: InputMaybe<Scalars['String']['input']>;
+  transform?: InputMaybe<Scalars['JSON']['input']>;
+};
+
+export type UpdateIngestionPipelineInput = {
+  id: Scalars['UUID']['input'];
+  update: UpdateIngestionPipelineInputUpdates;
+};
+
+export type UpdateIngestionPipelineInputUpdates = {
+  dedupFieldNames?: InputMaybe<Array<Scalars['String']['input']>>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  isEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  mode?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  paginationConfig?: InputMaybe<Scalars['JSON']['input']>;
+  responseRecordsPath?: InputMaybe<Scalars['String']['input']>;
+  schedule?: InputMaybe<Scalars['String']['input']>;
+  sourceAuthConfig?: InputMaybe<Scalars['JSON']['input']>;
+  sourceHttpMethod?: InputMaybe<Scalars['String']['input']>;
+  sourceRequestConfig?: InputMaybe<Scalars['JSON']['input']>;
+  sourceUrl?: InputMaybe<Scalars['String']['input']>;
+  targetObjectNameSingular?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type UpdateLabPublicFeatureFlagInput = {
   publicFeatureFlag: Scalars['String']['input'];
   value: Scalars['Boolean']['input'];
@@ -8483,6 +8770,7 @@ export type UpdateRolePayload = {
   canUpdateAllObjectRecords?: InputMaybe<Scalars['Boolean']['input']>;
   canUpdateAllSettings?: InputMaybe<Scalars['Boolean']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
+  editWindowMinutes?: InputMaybe<Scalars['Int']['input']>;
   icon?: InputMaybe<Scalars['String']['input']>;
   label?: InputMaybe<Scalars['String']['input']>;
 };
@@ -9356,6 +9644,7 @@ export enum ViewFilterOperand {
   IS_NOT = 'IS_NOT',
   IS_NOT_EMPTY = 'IS_NOT_EMPTY',
   IS_NOT_NULL = 'IS_NOT_NULL',
+  IS_NOT_RELATIVE = 'IS_NOT_RELATIVE',
   IS_RELATIVE = 'IS_RELATIVE',
   IS_TODAY = 'IS_TODAY',
   LESS_THAN_OR_EQUAL = 'LESS_THAN_OR_EQUAL',
