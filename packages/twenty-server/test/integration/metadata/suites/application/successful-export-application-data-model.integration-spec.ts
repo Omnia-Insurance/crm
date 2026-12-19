@@ -1386,7 +1386,8 @@ describe('Application export - data model', () => {
         expect.objectContaining({
           label: 'Export Custom Application Recruiter',
           recordsPermissions: expect.objectContaining({
-            objects: [
+            // OMNIA-CUSTOM: the dashboard audience sync adds a dashboard rule to every new role
+            objects: expect.arrayContaining([
               expect.objectContaining({
                 objectUniversalIdentifier:
                   STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.person,
@@ -1414,7 +1415,7 @@ describe('Application export - data model', () => {
                   }),
                 ],
               }),
-            ],
+            ]),
           }),
           permissionFlagUniversalIdentifiers: [SystemPermissionFlag.EXPORT_CSV],
         }),

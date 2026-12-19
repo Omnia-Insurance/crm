@@ -388,7 +388,7 @@ describe('MCP tool catalog (integration)', () => {
         get_field_metadata: true,
         get_views: true,
         list_workflows: true,
-        search_help_center: true,
+        // OMNIA-CUSTOM: search_help_center is not offered
         search_records: true,
         create_object_metadata: false,
         update_object_metadata: false,
@@ -408,7 +408,6 @@ describe('MCP tool catalog (integration)', () => {
       ).toMatchObject({
         find_records: 'Find Records',
         get_object_metadata: 'Get Object Metadata',
-        search_help_center: 'Search Help Center',
       });
     });
 

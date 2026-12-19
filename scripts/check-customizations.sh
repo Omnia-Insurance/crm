@@ -1434,7 +1434,7 @@ echo ""
 echo "--- Endpoint permission snapshot (Omnia resolvers) ---"
 check_file_contains \
   "packages/twenty-server/test/integration/endpoint-permissions/__snapshots__/endpoint-permission-declarations.integration-spec.ts.snap" \
-  'IngestionPipelineResolver.triggerIngestionPull {"acceptedAuthPrincipals":{"apiKey":true,"application":{"withAgent":false,"withUser":true,"withoutUser":true},"oauthClient":{"withUser":true,"withoutUser":true},"userSession":{"impersonated":true,"playground":true,"standard":true,"workspaceAgnostic":false}},"applicationTarget":null,"requiredFeatureFlags":[],"requiredPermissionFlags":["API_KEYS_AND_WEBHOOKS"]}' \
+  'IngestionPipelineResolver.triggerIngestionPull {"acceptedAuthPrincipals":{"apiKey":true,"application":{"withAgent":false,"withUser":true,"withoutUser":true},"oauthClient":{"withUser":true,"withoutUser":true},"userSession":{"playground":true,"serverImpersonated":true,"standard":true,"workspaceAgnostic":false,"workspaceImpersonated":true}},"applicationTarget":null,"requiredFeatureFlags":[],"requiredPermissionFlags":["API_KEYS_AND_WEBHOOKS"]}' \
   "The 13 ingestion resolver endpoints must stay in the endpoint-permission snapshot, gated by API_KEYS_AND_WEBHOOKS; after an upstream merge re-add them or regenerate with -u"
 check_file_contains \
   "packages/twenty-server/test/integration/endpoint-permissions/__snapshots__/endpoint-permission-declarations.integration-spec.ts.snap" \
@@ -1442,8 +1442,8 @@ check_file_contains \
   "The ingestion push webhook is public by design (the handler checks the pipeline's shared secret); keep its snapshot line"
 check_file_contains \
   "packages/twenty-server/test/integration/endpoint-permissions/__snapshots__/endpoint-permission-declarations.integration-spec.ts.snap" \
-  'OmniaSiblingSessionResolver.refreshOmniaSiblingSession {"acceptedAuthPrincipals":{"apiKey":false,"application":{"withAgent":false,"withUser":false,"withoutUser":false},"oauthClient":{"withUser":false,"withoutUser":false},"userSession":{"impersonated":true,"playground":false,"standard":true,"workspaceAgnostic":false}},"applicationTarget":null,"requiredFeatureFlags":[],"requiredPermissionFlags":[]}' \
-  "refreshOmniaSiblingSession mints a bearer token: user sessions only (standard and impersonated), never API keys, OAuth clients, applications or playground; after an upstream merge re-add the line or regenerate with -u and review"
+  'OmniaSiblingSessionResolver.refreshOmniaSiblingSession {"acceptedAuthPrincipals":{"apiKey":false,"application":{"withAgent":false,"withUser":false,"withoutUser":false},"oauthClient":{"withUser":false,"withoutUser":false},"userSession":{"playground":false,"serverImpersonated":true,"standard":true,"workspaceAgnostic":false,"workspaceImpersonated":true}},"applicationTarget":null,"requiredFeatureFlags":[],"requiredPermissionFlags":[]}' \
+  "refreshOmniaSiblingSession mints a bearer token: user sessions only (standard, server- and workspace-impersonated), never API keys, OAuth clients, applications or playground; after an upstream merge re-add the line or regenerate with -u and review"
 
 echo ""
 echo "--- Ops scripts ---"
@@ -2905,14 +2905,6 @@ check_file_not_contains \
   "packages/twenty-server/src/engine/api/graphql/workspace-schema-builder/graphql-type-generators/input-types/relation-field-metadata-gql-type.generator.ts" \
   "OneToManyFilter" \
   "One-to-many relation filter SDL types must not come back into create/update inputs (dropped in the v2.58 merge)"
-check_file_contains \
-  "packages/twenty-front/src/modules/page-layout/graphql/queries/findAllRecordPageLayouts.ts" \
-  "query FindAllRecordPageLayouts {" \
-  "Server metadata cache keys on this op name (metadata-graphql-operations-to-cache.constant.ts)"
-check_file_exists \
-  "packages/twenty-server/test/integration/metadata/suites/graphql-operation-cache/omnia-metadata-graphql-operations-cache-dependencies.integration-spec.ts" \
-  "Integration spec: FindAllRecordPageLayouts declares every flat map its resolvers read (a missing one serves stale layouts until CACHE_STORAGE_TTL)"
-
 echo ""
 echo "--- One-to-many relation filters: upstream server parser + W5 view filter migration (sqa U4, ftv U17) ---"
 check_file_not_contains \

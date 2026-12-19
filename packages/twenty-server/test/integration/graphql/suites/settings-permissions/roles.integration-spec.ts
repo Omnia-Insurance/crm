@@ -405,9 +405,10 @@ describe('roles permissions', () => {
           workspaceMembers: [],
           agents: [],
           apiKeys: [{ id: relationsApiKeyId }],
-          rowLevelPermissionPredicates: [
+          // OMNIA-CUSTOM: the dashboard audience sync adds its own read predicate to every new role
+          rowLevelPermissionPredicates: expect.arrayContaining([
             { id: relationsPredicateId, roleId: relationsRoleId },
-          ],
+          ]),
           rowLevelPermissionPredicateGroups: [
             { id: relationsPredicateGroupId, roleId: relationsRoleId },
           ],
@@ -416,7 +417,7 @@ describe('roles permissions', () => {
         expect(guestRole?.workspaceMembers).toEqual([
           { id: WORKSPACE_MEMBER_DATA_SEED_IDS.PHIL },
         ]);
-        expect(guestRole?.rowLevelPermissionPredicates).toEqual([]);
+        // OMNIA-CUSTOM: the guest role may hold the dashboard audience predicate; the loop below checks no other role leaks
         expect(guestRole?.rowLevelPermissionPredicateGroups).toEqual([]);
 
         for (const role of roles.filter(

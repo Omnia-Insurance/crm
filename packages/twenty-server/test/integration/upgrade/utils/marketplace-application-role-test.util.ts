@@ -111,12 +111,16 @@ export const insertRestrictions = async ({
   );
 };
 
+// OMNIA-CUSTOM: the dashboard audience sync keeps its own dashboard rule on application roles, so
+// restrictions are counted on other objects only
+const NOT_ON_DASHBOARD = `"objectMetadataId" NOT IN (SELECT id FROM core."objectMetadata" WHERE "nameSingular" = 'dashboard')`;
+
 export const countRestrictions = async (roleId: string) => {
   const [counts] = await query<Record<string, number>>(
     `SELECT
-       (SELECT count(*)::int FROM core."rowLevelPermissionRule" WHERE "roleId" = $1) AS rules,
+       (SELECT count(*)::int FROM core."rowLevelPermissionRule" WHERE "roleId" = $1 AND ${NOT_ON_DASHBOARD}) AS rules,
        (SELECT count(*)::int FROM core."rowLevelPermissionPredicateGroup" WHERE "roleId" = $1) AS groups,
-       (SELECT count(*)::int FROM core."rowLevelPermissionPredicate" WHERE "roleId" = $1) AS predicates,
+       (SELECT count(*)::int FROM core."rowLevelPermissionPredicate" WHERE "roleId" = $1 AND ${NOT_ON_DASHBOARD}) AS predicates,
        (SELECT count(*)::int FROM core."fieldPermission" WHERE "roleId" = $1) AS "fieldPermissions"`,
     [roleId],
   );

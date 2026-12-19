@@ -297,6 +297,8 @@ export type DashboardAudienceWorkspaceState = {
   predicateGroups: FlatRowLevelPermissionPredicateGroup[];
   userWorkspaceRoleMap: Record<string, string>;
   featureFlagsMap: Record<string, boolean>;
+  // Roles an installed application requested (application.requestedRoleId)
+  applicationRequestedRoleIds: string[];
 };
 
 export type MigrationCallMock = {
@@ -387,10 +389,19 @@ export const createDashboardAudienceWorkspaceFake = (
     predicateGroups: [],
     userWorkspaceRoleMap: {},
     featureFlagsMap: {},
+    applicationRequestedRoleIds: [],
     ...initialState,
   };
 
   const buildCacheEntries = () => ({
+    flatApplicationMaps: {
+      byId: Object.fromEntries(
+        state.applicationRequestedRoleIds.map((requestedRoleId, index) => [
+          `requesting-application-${index}`,
+          { requestedRoleId, deletedAt: null },
+        ]),
+      ),
+    },
     flatRoleMaps: buildFlatEntityMaps(state.roles),
     roleIdsWithAllRecordsAccess: state.roles
       .filter(({ canUpdateAllSettings }) => canUpdateAllSettings)

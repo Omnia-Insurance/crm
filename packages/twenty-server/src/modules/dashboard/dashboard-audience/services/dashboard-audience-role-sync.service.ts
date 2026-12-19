@@ -364,6 +364,7 @@ export class DashboardAudienceRoleSyncService {
     logPrefix: string;
   }): Promise<boolean> {
     const {
+      flatApplicationMaps,
       flatRoleMaps,
       roleIdsWithAllRecordsAccess,
       flatObjectMetadataMaps,
@@ -373,6 +374,7 @@ export class DashboardAudienceRoleSyncService {
       flatRowLevelPermissionPredicateMaps,
       flatRowLevelPermissionPredicateGroupMaps,
     } = await this.workspaceCacheService.getOrRecompute(workspaceId, [
+      'flatApplicationMaps',
       'flatRoleMaps',
       'roleIdsWithAllRecordsAccess',
       'flatObjectMetadataMaps',
@@ -392,6 +394,21 @@ export class DashboardAudienceRoleSyncService {
     );
 
     if (!isDefined(flatRole) || !isDefined(dashboardFlatObjectMetadata)) {
+      return false;
+    }
+
+    // The engine never applies row-level rules on a role an application requested (upstream 2.67
+    // deletes them), so an audience rule there would only be cruft that upstream keeps removing
+    const isApplicationRequestedRole = Object.values(
+      flatApplicationMaps.byId,
+    ).some(
+      (flatApplication) =>
+        isDefined(flatApplication) &&
+        !isDefined(flatApplication.deletedAt) &&
+        flatApplication.requestedRoleId === roleId,
+    );
+
+    if (isApplicationRequestedRole) {
       return false;
     }
 

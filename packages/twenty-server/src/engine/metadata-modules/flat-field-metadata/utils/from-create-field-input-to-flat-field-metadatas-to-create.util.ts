@@ -6,6 +6,7 @@ import {
 import {
   assertUnreachable,
   isDefined,
+  isFormulaFieldMetadata,
   isSearchableFieldType,
   trimAndRemoveDuplicatedWhitespacesFromObjectStringProperties,
 } from 'twenty-shared/utils';
@@ -79,11 +80,13 @@ export const fromCreateFieldInputToFlatFieldMetadatasToCreate = async ({
   }
 
   // OMNIA-CUSTOM: searchable-type fields added to an application's own searchable object join
-  // search by default (upstream: opt-in), so identifiers like policy numbers stay findable
+  // search by default (upstream: opt-in), so identifiers like policy numbers stay findable.
+  // Formula fields are computed and cannot be searchable.
   const isSearchable =
     createFieldInput.isSearchable ??
     (isSearchableFieldType(createFieldInput.type) &&
       createFieldInput.isSystem !== true &&
+      !isFormulaFieldMetadata({ formula: createFieldInput.formula }) &&
       parentFlatObjectMetadata.isSearchable &&
       parentFlatObjectMetadata.applicationUniversalIdentifier ===
         flatApplication.universalIdentifier &&

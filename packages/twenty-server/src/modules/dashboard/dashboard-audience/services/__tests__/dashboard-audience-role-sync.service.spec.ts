@@ -296,6 +296,20 @@ describe('DashboardAudienceRoleSyncService', () => {
     ).toMatchObject(DENY_ALL_OBJECT_PERMISSION_GRANTS);
   });
 
+  it('gives a role an application requested no audience rule, as the engine never applies one there', async () => {
+    const { service, workspace } = await setup({
+      roles: [adminRole, memberRole, agentRole],
+      applicationRequestedRoleIds: [agentRole.id],
+    });
+
+    await service.syncWorkspace(WORKSPACE_ID);
+
+    expect(findDashboardRows(workspace.state, agentRole).rules).toEqual([]);
+    expect(findDashboardRows(workspace.state, memberRole).rules).toHaveLength(
+      1,
+    );
+  });
+
   it('removes an audience rule that grants nothing', async () => {
     const translatedState = buildTranslatedWorkspaceState();
     const suspendedRule = buildRuleMock({
