@@ -232,9 +232,7 @@ describe('ObjectRecordEventPublisher (Omnia)', () => {
                 }
 
                 for (const record of parentObjectRecords) {
-                  for (const relationName of Object.keys(
-                    selection.relations,
-                  )) {
+                  for (const relationName of Object.keys(selection.relations)) {
                     record[relationName] =
                       relatedRecordsByRelationName[relationName];
                   }

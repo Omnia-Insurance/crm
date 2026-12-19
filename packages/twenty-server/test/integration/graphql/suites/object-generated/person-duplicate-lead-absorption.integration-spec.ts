@@ -87,7 +87,10 @@ describe('duplicate lead absorption on create (integration)', () => {
   it('folds a nameless lead on the same phone into the lead a member creates', async () => {
     // An API key stands in for ingestion: no absorption runs for it
     const shellLeadId = await createPerson(
-      { phones: buildPhones('2025550143'), jobTitle: 'From the earlier record' },
+      {
+        phones: buildPhones('2025550143'),
+        jobTitle: 'From the earlier record',
+      },
       API_KEY_ACCESS_TOKEN,
     );
     const taskTargetId = await createTaskOnPerson(shellLeadId);
@@ -140,7 +143,10 @@ describe('duplicate lead absorption on create (integration)', () => {
 
   it('folds an existing lead into one created in bulk', async () => {
     const shellLeadId = await createPerson(
-      { phones: buildPhones('2025550145'), jobTitle: 'From the earlier record' },
+      {
+        phones: buildPhones('2025550145'),
+        jobTitle: 'From the earlier record',
+      },
       API_KEY_ACCESS_TOKEN,
     );
 
@@ -178,7 +184,10 @@ describe('duplicate lead absorption on create (integration)', () => {
 
   it('folds an existing lead in when an edit gives a lead its phone number', async () => {
     const shellLeadId = await createPerson(
-      { phones: buildPhones('2025550146'), jobTitle: 'From the earlier record' },
+      {
+        phones: buildPhones('2025550146'),
+        jobTitle: 'From the earlier record',
+      },
       API_KEY_ACCESS_TOKEN,
     );
     const editedLeadId = await createPerson(
