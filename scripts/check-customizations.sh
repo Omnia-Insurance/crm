@@ -1861,7 +1861,7 @@ check_file_not_exists \
   "packages/twenty-apps/internal/brokerage" \
   "Brokerage is retired (2026-12-18); do not re-add it"
 
-echo "--- Omnia upgrade commands W14-W17: sub-field columns to lookup columns, retired columns, 2.69 re-verify ---"
+echo "--- Omnia upgrade commands W14-W18: sub-field columns to lookup columns, helper formulas, retired columns, 2.69 re-verify ---"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1798100004000-omnia-set-aside-relation-sub-field-columns.command.ts" \
   "@RegisteredWorkspaceCommand('2.58.0', 1798100004000)" \
@@ -1873,16 +1873,24 @@ check_file_contains \
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/relation-sub-field-columns/constants/relation-sub-field-helper-formula-fields.constant.ts" \
   "join(policies.name)" \
-  "W15 must create the four formula helpers behind the two-hop export columns"
+  "W15/W18 must create the four formula helpers behind the two-hop export columns"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-69-instance-command-fast-1798100006000-omnia-drop-retired-sidebar-and-sub-field-columns.ts" \
   "DROP COLUMN IF EXISTS \"subFieldName\"" \
   "W16 must drop the retired sidebar and sub-field columns"
 check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-69-workspace-command-1798100007000-omnia-reverify-permissions.command.ts" \
-  "@RegisteredWorkspaceCommand('2.69.0', 1798100007000)" \
-  "W17 must re-run the permission verification as the last 2.69 workspace step"
-for omnia_command in OmniaSetAsideRelationSubFieldColumnsCommand OmniaConvertRelationSubFieldColumnsCommand OmniaDropRetiredSidebarAndSubFieldColumnsFastInstanceCommand OmniaReverifyPermissionsUpgradeCommand; do
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-69-workspace-command-1798100009000-omnia-reverify-permissions.command.ts" \
+  "@RegisteredWorkspaceCommand('2.69.0', 1798100009000)" \
+  "W17 must re-run the permission verification as the last 2.69 workspace step (after W18)"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-69-workspace-command-1798100008000-omnia-attach-relation-sub-field-helper-formulas.command.ts" \
+  "@RegisteredWorkspaceCommand('2.69.0', 1798100008000)" \
+  "W18 must attach the helper formulas after 2.65 adds fieldMetadata.formula, before the W17 re-verify"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-59-workspace-command-1798100005000-omnia-convert-relation-sub-field-columns.command.ts" \
+  "isSearchable: false," \
+  "W15 helper fields must not be searchable, or attaching their formulas fails"
+for omnia_command in OmniaSetAsideRelationSubFieldColumnsCommand OmniaConvertRelationSubFieldColumnsCommand OmniaDropRetiredSidebarAndSubFieldColumnsFastInstanceCommand OmniaAttachRelationSubFieldHelperFormulasCommand OmniaReverifyPermissionsUpgradeCommand; do
   check_file_contains \
     "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/omnia-upgrade-version-command.module.ts" \
     "${omnia_command}," \

@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 
 import { WorkspaceIteratorService } from 'src/database/commands/command-runners/workspace-iterator.service';
-import { OmniaReverifyPermissionsUpgradeCommand } from 'src/database/commands/upgrade-version-command/omnia/2-69-workspace-command-1798100007000-omnia-reverify-permissions.command';
+import { OmniaReverifyPermissionsUpgradeCommand } from 'src/database/commands/upgrade-version-command/omnia/2-69-workspace-command-1798100009000-omnia-reverify-permissions.command';
 import { OmniaPermissionsVerificationService } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/services/omnia-permissions-verification.service';
 import { getRegisteredWorkspaceCommandMetadata } from 'src/engine/core-modules/upgrade/decorators/registered-workspace-command.decorator';
 
@@ -38,7 +38,7 @@ describe('OmniaReverifyPermissionsUpgradeCommand', () => {
       getRegisteredWorkspaceCommandMetadata(
         OmniaReverifyPermissionsUpgradeCommand,
       ),
-    ).toEqual({ version: '2.69.0', timestamp: 1798100007000 });
+    ).toEqual({ version: '2.69.0', timestamp: 1798100009000 });
   });
 
   it('should pass a workspace without violations', async () => {

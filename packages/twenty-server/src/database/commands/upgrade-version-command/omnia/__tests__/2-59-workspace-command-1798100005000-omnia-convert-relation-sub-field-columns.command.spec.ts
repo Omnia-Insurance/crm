@@ -1,11 +1,10 @@
 import { getDataSourceToken } from '@nestjs/typeorm';
 import { Test } from '@nestjs/testing';
 
-import { FeatureFlagKey, FieldMetadataType } from 'twenty-shared/types';
+import { FieldMetadataType } from 'twenty-shared/types';
 
 import { WorkspaceIteratorService } from 'src/database/commands/command-runners/workspace-iterator.service';
 import { OmniaConvertRelationSubFieldColumnsCommand } from 'src/database/commands/upgrade-version-command/omnia/2-59-workspace-command-1798100005000-omnia-convert-relation-sub-field-columns.command';
-import { FeatureFlagService } from 'src/engine/core-modules/feature-flag/services/feature-flag.service';
 import { FieldMetadataService } from 'src/engine/metadata-modules/field-metadata/services/field-metadata.service';
 import { ViewFieldService } from 'src/engine/metadata-modules/view-field/services/view-field.service';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
@@ -40,7 +39,6 @@ const setup = async ({
     fieldMetadataId: string;
     relationTargetFieldMetadataId: string;
   }[],
-  isFormulaFieldEnabled = false,
 } = {}) => {
   const fieldsAfterCreate = [
     ...targetFields,
@@ -69,8 +67,6 @@ const setup = async ({
   });
   const createManyFields = jest.fn();
   const createMany = jest.fn();
-  const enableFeatureFlags = jest.fn();
-  const upsertWorkspaceFeatureFlag = jest.fn();
   const invalidateAndRecompute = jest.fn();
 
   const module = await Test.createTestingModule({
@@ -80,16 +76,6 @@ const setup = async ({
       { provide: getDataSourceToken(), useValue: { query } },
       { provide: FieldMetadataService, useValue: { createManyFields } },
       { provide: ViewFieldService, useValue: { createMany } },
-      {
-        provide: FeatureFlagService,
-        useValue: {
-          getWorkspaceFeatureFlagsMap: async () => ({
-            [FeatureFlagKey.IS_FORMULA_FIELD_ENABLED]: isFormulaFieldEnabled,
-          }),
-          enableFeatureFlags,
-          upsertWorkspaceFeatureFlag,
-        },
-      },
       { provide: WorkspaceCacheService, useValue: { invalidateAndRecompute } },
     ],
   }).compile();
@@ -111,15 +97,13 @@ const setup = async ({
     run,
     createManyFields,
     createMany,
-    enableFeatureFlags,
-    upsertWorkspaceFeatureFlag,
     invalidateAndRecompute,
     deleteCalls,
   };
 };
 
 describe('OmniaConvertRelationSubFieldColumnsCommand', () => {
-  it('rebuilds each column as a lookup column, through a formula helper for a relation sub-field', async () => {
+  it('rebuilds each column as a lookup column, through a helper field for a relation sub-field', async () => {
     const { run, createManyFields, createMany, deleteCalls } = await setup();
 
     await run();
@@ -131,7 +115,7 @@ describe('OmniaConvertRelationSubFieldColumnsCommand', () => {
           objectMetadataId: PERSON_ID,
           name: 'leadSourceName',
           type: FieldMetadataType.TEXT,
-          formula: { expression: 'leadSource.name', evaluation: 'STORED' },
+          isSearchable: false,
         }),
       ],
     });
@@ -153,34 +137,6 @@ describe('OmniaConvertRelationSubFieldColumnsCommand', () => {
       ],
     });
     expect(deleteCalls()).toHaveLength(1);
-  });
-
-  it('turns the formula flag on only while it creates the helpers', async () => {
-    const { run, enableFeatureFlags, upsertWorkspaceFeatureFlag } =
-      await setup();
-
-    await run();
-
-    expect(enableFeatureFlags).toHaveBeenCalledWith(
-      [FeatureFlagKey.IS_FORMULA_FIELD_ENABLED],
-      WORKSPACE_ID,
-    );
-    expect(upsertWorkspaceFeatureFlag).toHaveBeenCalledWith({
-      workspaceId: WORKSPACE_ID,
-      featureFlag: FeatureFlagKey.IS_FORMULA_FIELD_ENABLED,
-      value: false,
-    });
-  });
-
-  it('leaves the formula flag alone when the workspace already has it', async () => {
-    const { run, enableFeatureFlags, upsertWorkspaceFeatureFlag } = await setup(
-      { isFormulaFieldEnabled: true },
-    );
-
-    await run();
-
-    expect(enableFeatureFlags).not.toHaveBeenCalled();
-    expect(upsertWorkspaceFeatureFlag).not.toHaveBeenCalled();
   });
 
   it('drops a column whose target field is gone and skips one that already exists', async () => {

@@ -1,9 +1,7 @@
 import { Test } from '@nestjs/testing';
 
 import { MEMBER_ROLE_UNIVERSAL_IDENTIFIER } from 'twenty-shared/constants';
-import {
-  RowLevelPermissionPredicateOperand,
-} from 'twenty-shared/types';
+import { RowLevelPermissionPredicateOperand } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 
 import { WorkspaceIteratorService } from 'src/database/commands/command-runners/workspace-iterator.service';
@@ -138,7 +136,8 @@ const buildPolicyRows = (flatRole: FlatRole) => {
     objectMetadataUniversalIdentifier: policyObject.universalIdentifier,
     relationFieldMetadataId: VERIFY_PERMISSIONS_IDS.policyAgentField,
     fieldMetadataId: VERIFY_PERMISSIONS_IDS.agentProfileWorkspaceMemberField,
-    workspaceMemberFieldMetadataId: VERIFY_PERMISSIONS_IDS.workspaceMemberIdField,
+    workspaceMemberFieldMetadataId:
+      VERIFY_PERMISSIONS_IDS.workspaceMemberIdField,
     operand: RowLevelPermissionPredicateOperand.IS,
     value: null,
   };
@@ -174,69 +173,76 @@ const suspendedAudienceRule = buildRuleMock({
   grants: {},
 });
 
-const buildProdShapedWorkspaceState = (): Partial<DashboardAudienceWorkspaceState> => ({
-  roles: ALL_ROLES,
-  objectMetadatas: [
-    ...VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
-    DASHBOARD_FLAT_OBJECT_METADATA_MOCK,
-  ],
-  fieldMetadatas: [
-    ...VERIFY_PERMISSIONS_FLAT_FIELD_METADATAS,
-    buildAudienceFieldMock(
-      [memberRole, agentRole, suspendedRole].map((flatRole, position) =>
-        buildAudienceOptionMock({
-          roleId: flatRole.id,
-          label: flatRole.label,
-          position,
-        }),
+const buildProdShapedWorkspaceState =
+  (): Partial<DashboardAudienceWorkspaceState> => ({
+    roles: ALL_ROLES,
+    objectMetadatas: [
+      ...VERIFY_PERMISSIONS_FLAT_OBJECT_METADATAS,
+      DASHBOARD_FLAT_OBJECT_METADATA_MOCK,
+    ],
+    fieldMetadatas: [
+      ...VERIFY_PERMISSIONS_FLAT_FIELD_METADATAS,
+      buildAudienceFieldMock(
+        [memberRole, agentRole, suspendedRole].map((flatRole, position) =>
+          buildAudienceOptionMock({
+            roleId: flatRole.id,
+            label: flatRole.label,
+            position,
+          }),
+        ),
       ),
-    ),
-  ],
-  objectPermissions: [
-    // A role settings save reopened Member's dashboards at object level
-    buildObjectPermissionMock({
-      flatRole: memberRole,
-      grants: { canReadObjectRecords: true },
-    }),
-    buildObjectPermissionMock({
-      flatRole: agentRole,
-      grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
-    }),
-    buildObjectPermissionMock({
-      flatRole: suspendedRole,
-      grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
-    }),
-    memberPolicyRows.objectPermission,
-    agentPolicyRows.objectPermission,
-    ...ALL_ROLES.filter(({ id }) => id !== adminRole.id).flatMap((flatRole) =>
-      reconciliationObjects.map((flatObjectMetadata) =>
-        buildObjectPermissionMock({
-          flatRole,
-          flatObjectMetadata,
-          grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
-        }),
+    ],
+    objectPermissions: [
+      // A role settings save reopened Member's dashboards at object level
+      buildObjectPermissionMock({
+        flatRole: memberRole,
+        grants: { canReadObjectRecords: true },
+      }),
+      buildObjectPermissionMock({
+        flatRole: agentRole,
+        grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
+      }),
+      buildObjectPermissionMock({
+        flatRole: suspendedRole,
+        grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
+      }),
+      memberPolicyRows.objectPermission,
+      agentPolicyRows.objectPermission,
+      ...ALL_ROLES.filter(({ id }) => id !== adminRole.id).flatMap((flatRole) =>
+        reconciliationObjects.map((flatObjectMetadata) =>
+          buildObjectPermissionMock({
+            flatRole,
+            flatObjectMetadata,
+            grants: DENY_ALL_OBJECT_PERMISSION_GRANTS,
+          }),
+        ),
       ),
-    ),
-  ],
-  rules: [
-    memberAudienceRule,
-    agentAudienceRule,
-    suspendedAudienceRule,
-    memberPolicyRows.rule,
-    agentPolicyRows.rule,
-  ],
-  predicates: [
-    buildAudiencePredicateMock({ flatRole: memberRole, rule: memberAudienceRule }),
-    buildAudiencePredicateMock({ flatRole: agentRole, rule: agentAudienceRule }),
-    buildAudiencePredicateMock({
-      flatRole: suspendedRole,
-      rule: suspendedAudienceRule,
-    }),
-    memberPolicyRows.hopPredicate,
-    agentPolicyRows.hopPredicate,
-  ],
-  featureFlagsMap: {},
-});
+    ],
+    rules: [
+      memberAudienceRule,
+      agentAudienceRule,
+      suspendedAudienceRule,
+      memberPolicyRows.rule,
+      agentPolicyRows.rule,
+    ],
+    predicates: [
+      buildAudiencePredicateMock({
+        flatRole: memberRole,
+        rule: memberAudienceRule,
+      }),
+      buildAudiencePredicateMock({
+        flatRole: agentRole,
+        rule: agentAudienceRule,
+      }),
+      buildAudiencePredicateMock({
+        flatRole: suspendedRole,
+        rule: suspendedAudienceRule,
+      }),
+      memberPolicyRows.hopPredicate,
+      agentPolicyRows.hopPredicate,
+    ],
+    featureFlagsMap: {},
+  });
 
 // The checks of the permission verification that runs after this command
 const findVerificationViolations = (
@@ -312,7 +318,10 @@ const setup = async () => {
         provide: WorkspaceMigrationValidateBuildAndRunService,
         useValue: workspace.workspaceMigrationValidateBuildAndRunService,
       },
-      { provide: FieldMetadataService, useValue: workspace.fieldMetadataService },
+      {
+        provide: FieldMetadataService,
+        useValue: workspace.fieldMetadataService,
+      },
       { provide: ApplicationService, useValue: workspace.applicationService },
       { provide: BillingService, useValue: workspace.billingService },
       {
@@ -387,7 +396,7 @@ describe('OmniaSyncDashboardAudienceCommand', () => {
     ]);
   });
 
-  it("gives a role created in Settings its original grants when a re-run follows a failed rule write", async () => {
+  it('gives a role created in Settings its original grants when a re-run follows a failed rule write', async () => {
     const { run, workspace } = await setup();
     const migrationMock =
       workspace.workspaceMigrationValidateBuildAndRunService
@@ -457,7 +466,9 @@ describe('OmniaSyncDashboardAudienceCommand', () => {
     await run();
 
     expect(workspace.getMigrationCalls()).toEqual([]);
-    expect(workspace.fieldMetadataService.updateOneField).not.toHaveBeenCalled();
+    expect(
+      workspace.fieldMetadataService.updateOneField,
+    ).not.toHaveBeenCalled();
   });
 
   it('reads fresh caches and writes nothing on a dry run', async () => {
@@ -477,7 +488,9 @@ describe('OmniaSyncDashboardAudienceCommand', () => {
       ]),
     );
     expect(workspace.getMigrationCalls()).toEqual([]);
-    expect(workspace.fieldMetadataService.updateOneField).not.toHaveBeenCalled();
+    expect(
+      workspace.fieldMetadataService.updateOneField,
+    ).not.toHaveBeenCalled();
     expect(workspace.state).toEqual(stateBeforeRun);
   });
 });

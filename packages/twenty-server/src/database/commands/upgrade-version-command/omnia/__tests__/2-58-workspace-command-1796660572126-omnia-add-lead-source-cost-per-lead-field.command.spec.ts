@@ -43,9 +43,7 @@ const setup = async ({
 describe('OmniaAddLeadSourceCostPerLeadFieldCommand', () => {
   it('creates a nullable currency field named costPerLead on leadSource', async () => {
     const { run, createManyFields } = await setup({
-      leadSourceObjects: [
-        { id: LEAD_SOURCE_OBJECT_ID, hasCostPerLead: false },
-      ],
+      leadSourceObjects: [{ id: LEAD_SOURCE_OBJECT_ID, hasCostPerLead: false }],
     });
 
     await run();
@@ -66,9 +64,7 @@ describe('OmniaAddLeadSourceCostPerLeadFieldCommand', () => {
 
   it('creates nothing on a dry run', async () => {
     const { run, createManyFields } = await setup({
-      leadSourceObjects: [
-        { id: LEAD_SOURCE_OBJECT_ID, hasCostPerLead: false },
-      ],
+      leadSourceObjects: [{ id: LEAD_SOURCE_OBJECT_ID, hasCostPerLead: false }],
     });
 
     await run(true);

@@ -3,7 +3,6 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { Command } from 'nest-commander';
 import {
   type AggregateOperations,
-  FeatureFlagKey,
   FieldMetadataType,
 } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
@@ -14,7 +13,6 @@ import { WorkspaceIteratorService } from 'src/database/commands/command-runners/
 import { type RunOnWorkspaceArgs } from 'src/database/commands/command-runners/workspace.command-runner';
 import { RELATION_SUB_FIELD_HELPER_FORMULA_FIELDS } from 'src/database/commands/upgrade-version-command/omnia/relation-sub-field-columns/constants/relation-sub-field-helper-formula-fields.constant';
 import { SET_ASIDE_SUB_FIELD_COLUMN_DELETED_AT } from 'src/database/commands/upgrade-version-command/omnia/relation-sub-field-columns/constants/set-aside-sub-field-column-deleted-at.constant';
-import { FeatureFlagService } from 'src/engine/core-modules/feature-flag/services/feature-flag.service';
 import { RegisteredWorkspaceCommand } from 'src/engine/core-modules/upgrade/decorators/registered-workspace-command.decorator';
 import { type CreateFieldInput } from 'src/engine/metadata-modules/field-metadata/dtos/create-field.input';
 import { FieldMetadataService } from 'src/engine/metadata-modules/field-metadata/services/field-metadata.service';
@@ -56,7 +54,6 @@ export class OmniaConvertRelationSubFieldColumnsCommand extends ProvisionedWorks
     private readonly coreDataSource: DataSource,
     private readonly fieldMetadataService: FieldMetadataService,
     private readonly viewFieldService: ViewFieldService,
-    private readonly featureFlagService: FeatureFlagService,
     private readonly workspaceCacheService: WorkspaceCacheService,
   ) {
     super(workspaceIteratorService);
@@ -259,8 +256,9 @@ export class OmniaConvertRelationSubFieldColumnsCommand extends ProvisionedWorks
             label: helper.label,
             icon: 'IconMathFunction',
             isNullable: true,
-            // Stored: an aggregate over a one-to-many relation can only be a stored formula
-            formula: { expression: helper.expression, evaluation: 'STORED' },
+            // The formula is attached at 2.69 (omnia-attach-relation-sub-field-helper-formulas): the
+            // formula column only exists from 2.65, and a formula field cannot be searchable
+            isSearchable: false,
           },
         ];
       },
@@ -270,32 +268,9 @@ export class OmniaConvertRelationSubFieldColumnsCommand extends ProvisionedWorks
       return;
     }
 
-    // Formula fields are a beta behind this flag; it is on only while the helpers are created
-    const featureFlagsMap =
-      await this.featureFlagService.getWorkspaceFeatureFlagsMap(workspaceId);
-    const wasFormulaFieldEnabled =
-      featureFlagsMap[FeatureFlagKey.IS_FORMULA_FIELD_ENABLED] === true;
-
-    if (!wasFormulaFieldEnabled) {
-      await this.featureFlagService.enableFeatureFlags(
-        [FeatureFlagKey.IS_FORMULA_FIELD_ENABLED],
-        workspaceId,
-      );
-    }
-
-    try {
-      await this.fieldMetadataService.createManyFields({
-        workspaceId,
-        createFieldInputs,
-      });
-    } finally {
-      if (!wasFormulaFieldEnabled) {
-        await this.featureFlagService.upsertWorkspaceFeatureFlag({
-          workspaceId,
-          featureFlag: FeatureFlagKey.IS_FORMULA_FIELD_ENABLED,
-          value: false,
-        });
-      }
-    }
+    await this.fieldMetadataService.createManyFields({
+      workspaceId,
+      createFieldInputs,
+    });
   }
 }

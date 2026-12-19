@@ -9,7 +9,7 @@ import { RegisteredWorkspaceCommand } from 'src/engine/core-modules/upgrade/deco
 
 // W9 again as the last 2.69 workspace step: 2.59 to 2.69 rewrote row-level rules, roles and
 // grants, so the access contract is re-checked on the final state before serving traffic
-@RegisteredWorkspaceCommand('2.69.0', 1798100007000)
+@RegisteredWorkspaceCommand('2.69.0', 1798100009000)
 @Command({
   name: 'upgrade:2-69:omnia-reverify-permissions',
   description:

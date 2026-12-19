@@ -49,7 +49,9 @@ const setup = async ({
     ],
   }).compile();
 
-  const command = module.get(OmniaRestoreStandardObjectPermissionLockdownCommand);
+  const command = module.get(
+    OmniaRestoreStandardObjectPermissionLockdownCommand,
+  );
 
   const run = (dryRun = false) =>
     command.runOnWorkspace({
