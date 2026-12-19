@@ -8,6 +8,8 @@ import { AppPath } from 'twenty-shared/types';
 
 import { AppConnectionHeader } from '@/applications/components/AppConnectionHeader';
 import { AuthorizeActionButtons } from '@/applications/components/AuthorizeActionButtons';
+import { AuthorizeClientIdentityNotice } from '@/applications/components/AuthorizeClientIdentityNotice';
+import { OAUTH_SCOPE_LABELS } from '@/applications/constants/OAuthScopeLabels';
 import { getKnownOAuthClientLogoUrl } from '@/applications/utils/getKnownOAuthClientLogoUrl';
 import { currentWorkspaceState } from '@/auth/states/currentWorkspaceState';
 import { useRedirect } from '@/domain-manager/hooks/useRedirect';
@@ -122,7 +124,7 @@ const StyledScopeItem = styled.li`
 
 const StyledScopeIcon = styled.div`
   align-items: center;
-  color: ${themeCssVariables.color.blue};
+  color: ${themeCssVariables.accent.accent9};
   display: flex;
   flex-shrink: 0;
   justify-content: center;
@@ -165,11 +167,6 @@ export const Authorize = () => {
   const { redirect } = useRedirect();
   const currentWorkspace = useAtomStateValue(currentWorkspaceState);
 
-  const oauthScopeLabels: { [scope: string]: string | undefined } = {
-    api: t`Access your workspace data`,
-    profile: t`Read your profile`,
-  };
-
   // Support both camelCase (legacy) and standard OAuth snake_case params
   const clientId = searchParam.get('client_id') ?? searchParam.get('clientId');
   const codeChallenge =
@@ -178,6 +175,7 @@ export const Authorize = () => {
     searchParam.get('redirect_uri') ?? searchParam.get('redirectUrl');
   const state = searchParam.get('state');
   const issuer = searchParam.get('iss');
+  const resource = searchParam.get('resource');
 
   const {
     data,
@@ -196,7 +194,7 @@ export const Authorize = () => {
   const shouldRedirectToNotFound =
     !isDefined(clientId) ||
     !isDefined(redirectUrl) ||
-    (!loading && !isDefined(applicationRegistration));
+    (!loading && !isDefined(queryError) && !isDefined(applicationRegistration));
 
   useEffect(() => {
     if (shouldRedirectToNotFound) {
@@ -228,6 +226,7 @@ export const Authorize = () => {
           redirectUrl,
           state: state ?? undefined,
           issuer: issuer ?? undefined,
+          resource: resource ?? undefined,
         },
         onCompleted: (responseData) => {
           redirect(appendThemeToUrl(responseData.authorizeApp.redirectUrl));
@@ -322,6 +321,13 @@ export const Authorize = () => {
               <Trans>Connect {appName} to your account</Trans>
             )}
           </StyledOAuthTitle>
+          <AuthorizeClientIdentityNotice
+            appName={appName}
+            isVerified={applicationRegistration.isVerified}
+            isClaimingVerifiedClientName={
+              applicationRegistration.isClaimingVerifiedClientName
+            }
+          />
           {requestedScopes.length > 0 && (
             <StyledPermissionSection>
               <StyledPermissionIntro>
@@ -339,7 +345,11 @@ export const Authorize = () => {
                           stroke={theme.icon.stroke.sm}
                         />
                       </StyledScopeIcon>
-                      <span>{oauthScopeLabels[scope] ?? scope}</span>
+                      <span>
+                        {isDefined(OAUTH_SCOPE_LABELS[scope])
+                          ? t(OAUTH_SCOPE_LABELS[scope])
+                          : scope}
+                      </span>
                     </StyledScopeItem>
                   );
                 })}

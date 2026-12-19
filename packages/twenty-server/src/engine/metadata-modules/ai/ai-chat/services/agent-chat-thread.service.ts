@@ -4,7 +4,7 @@ import { AgentChatThreadConversationType } from 'twenty-shared/ai';
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
 import { In, IsNull, Not } from 'typeorm';
 
-import { DatabaseEventAction } from 'src/engine/api/graphql/graphql-query-runner/enums/database-event-action';
+import { DatabaseEventAction } from 'src/engine/workspace-event-emitter/enums/database-event-action';
 import { isUserAuthContext } from 'src/engine/core-modules/auth/guards/is-user-auth-context.guard';
 import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { AGENT_CHAT_THREAD_ACTIVITY_COLUMNS } from 'src/engine/metadata-modules/ai/ai-chat/constants/agent-chat-thread-activity-columns.constant';
@@ -22,7 +22,7 @@ import { type AgentChatThreadAccessArgs } from 'src/engine/metadata-modules/ai/a
 import { type AgentChatThreadActivity } from 'src/engine/metadata-modules/ai/ai-chat/types/agent-chat-thread-activity.type';
 import { type AgentInboxCallerAuthContext } from 'src/engine/metadata-modules/ai/ai-chat/types/agent-inbox-caller-auth-context.type';
 import { buildAgentChatThreadActivitySetClause } from 'src/engine/metadata-modules/ai/ai-chat/utils/build-agent-chat-thread-activity-set-clause.util';
-import { isUniqueViolationError } from 'src/engine/metadata-modules/ai/ai-chat/utils/is-unique-violation-error.util';
+import { isUniqueViolationError } from 'src/engine/workspace-query-executor/utils/is-unique-violation-error.util';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { AgentChatChannelEntity } from 'src/engine/metadata-modules/agent-chat-channel/entities/agent-chat-channel.entity';
@@ -427,7 +427,7 @@ export class AgentChatThreadService {
     threadId: string;
     workspaceMemberId: string;
     workspaceId: string;
-    text: string;
+    text: string | null;
   }): Promise<void> {
     const thread = await this.getWritableThread({
       threadId,
@@ -509,7 +509,10 @@ export class AgentChatThreadService {
     const writeAssignment = async ({
       manager,
       table,
-    }: AgentHistoryStorageContext): Promise<void> => {
+    }: Pick<
+      AgentHistoryStorageContext,
+      'manager' | 'table'
+    >): Promise<void> => {
       const assignedThreadIds = await manager.query<{ id: string }[]>(
         `WITH assigned_thread AS (
            UPDATE ${table('agentChatThread')}
@@ -601,7 +604,7 @@ export class AgentChatThreadService {
 
           const threadRepository =
             transactionScope.getRepositoryWithoutPermissionChecks<AgentChatThreadWorkspaceEntity>(
-              'agentChatThread',
+              'inboxThread',
               { shouldSkipEventEmission: true },
             );
           const currentThread = await threadRepository.findOne({

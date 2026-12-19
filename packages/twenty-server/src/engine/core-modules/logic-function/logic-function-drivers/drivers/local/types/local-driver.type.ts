@@ -10,6 +10,8 @@ export interface LocalDriverOptions {
   cacheLockService: CacheLockService;
   workspaceCacheService: WorkspaceCacheService;
   secureHttpClientService: SecureHttpClientService;
+  maxConcurrentExecutions: number;
+  maxOldSpaceSizeMb: number;
   // OMNIA-CUSTOM: registrations whose functions get the pod's AWS container credentials.
   awsContainerCredentialsApplicationRegistrationIds?: string[];
 }

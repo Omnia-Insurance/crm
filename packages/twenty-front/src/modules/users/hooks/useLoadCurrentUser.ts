@@ -87,10 +87,10 @@ export const useLoadCurrentUser = () => {
             .objectRecordsPermissions as CurrentUserWorkspace['objectRecordsPermissions']) ??
           [],
         isImpersonating: user.currentUserWorkspace.isImpersonating ?? false,
-        // OMNIA-CUSTOM: role-driven sidebar visibility (contract C4). No [] default:
-        // a missing value must keep meaning "not loaded".
-        objectSidebarVisibility:
-          user.currentUserWorkspace.objectSidebarVisibility,
+        inboxNotificationLevel:
+          user.currentUserWorkspace.inboxNotificationLevel,
+        isInboxNotificationPreviewEnabled:
+          user.currentUserWorkspace.isInboxNotificationPreviewEnabled,
       });
     }
 

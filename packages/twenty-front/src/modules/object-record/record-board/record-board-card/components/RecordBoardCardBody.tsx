@@ -91,7 +91,7 @@ export const RecordBoardCardBody = () => {
         );
 
         return (
-          <StopPropagationContainer key={recordField.fieldMetadataItemId}>
+          <StopPropagationContainer key={recordField.id}>
             <FieldContext.Provider
               value={{
                 recordId,

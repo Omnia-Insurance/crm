@@ -53,6 +53,7 @@ export const fromCreateRoleInputToFlatRoleToCreate = ({
     showAllObjectsInSidebar: createRoleInput.showAllObjectsInSidebar ?? true,
     editWindowMinutes: createRoleInput.editWindowMinutes ?? null,
     isEditable: true,
+    isSystemSideEffect: false,
     workspaceId,
     createdAt: now,
     updatedAt: now,

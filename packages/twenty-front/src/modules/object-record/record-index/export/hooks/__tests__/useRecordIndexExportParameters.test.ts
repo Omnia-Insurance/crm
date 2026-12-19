@@ -15,13 +15,6 @@ jest.mock(
   }),
 );
 
-jest.mock(
-  '@/object-record/object-options-dropdown/hooks/useObjectOptionsForBoard',
-  () => ({
-    useObjectOptionsForBoard: () => ({ hiddenBoardFields: [] }),
-  }),
-);
-
 describe('useRecordIndexExportParameters', () => {
   const objectMetadataItem = getMockObjectMetadataItemOrThrow('person');
   const name = objectMetadataItem.fields.find(
@@ -81,18 +74,18 @@ describe('useRecordIndexExportParameters', () => {
     ).result;
   };
 
-  it('captures the current view filter, sort and visible column order', () => {
+  it('exports the visible columns through the current view filter and sort', () => {
     const result = exportParameters({
       mode: 'selection',
       selectedRecordIds: [],
     });
     expect(result.current).toEqual({
-      objectMetadataId: objectMetadataItem.id,
-      filter: { city: { eq: 'Paris' } },
-      orderBy: [{ city: 'AscNullsFirst' }],
-      fieldMetadataIds: [city.id, name.id],
-      // OMNIA-CUSTOM: relation sub-field columns travel separately (contract C6)
-      relationSubFields: [],
+      query:
+        'query ExportRecords($filter: PersonFilterInput, $orderBy: [PersonOrderByInput]) { people(filter: $filter, orderBy: $orderBy) { edges { node { city name { firstName lastName } } } } }',
+      variables: {
+        filter: { city: { eq: 'Paris' } },
+        orderBy: [{ city: 'AscNullsFirst' }],
+      },
     });
   });
 
@@ -101,7 +94,9 @@ describe('useRecordIndexExportParameters', () => {
       mode: 'selection',
       selectedRecordIds: ['first', 'second'],
     });
-    expect(result.current.filter).toEqual({ id: { in: ['first', 'second'] } });
+    expect(result.current.variables?.filter).toEqual({
+      id: { in: ['first', 'second'] },
+    });
   });
 
   it('preserves exclusions when all records are selected', () => {
@@ -109,109 +104,8 @@ describe('useRecordIndexExportParameters', () => {
       mode: 'exclusion',
       excludedRecordIds: ['excluded'],
     });
-    expect(result.current.filter).toEqual({
+    expect(result.current.variables?.filter).toEqual({
       and: expect.arrayContaining([{ not: { id: { in: ['excluded'] } } }]),
     });
-  });
-});
-
-// OMNIA-CUSTOM: relation sub-field columns ("Lead / Date of Birth") travel as relationSubFields (contract C6)
-describe('useRecordIndexExportParameters with relation sub-field columns', () => {
-  const objectMetadataItem = getMockObjectMetadataItemOrThrow('person');
-  const findPersonField = (fieldName: string) =>
-    objectMetadataItem.fields.find((field) => field.name === fieldName)!;
-  const name = findPersonField('name');
-  const city = findPersonField('city');
-  const company = findPersonField('company');
-  const opportunities = findPersonField('pointOfContactForOpportunities');
-
-  const exportParametersFor = (
-    columns: { fieldMetadataItemId: string; subFieldName?: string }[],
-  ) => {
-    const wrapper = getJestMetadataAndApolloMocksAndCommandMenuWrapper({
-      apolloMocks: [],
-      componentInstanceId: 'recordIndexId',
-      contextStoreTargetedRecordsRule: {
-        mode: 'selection',
-        selectedRecordIds: [],
-      },
-      contextStoreCurrentObjectMetadataNameSingular: 'person',
-      onInitializeJotaiStore: (store) => {
-        store.set(
-          currentRecordFieldsComponentState.atomFamily({
-            instanceId: 'recordIndexId',
-          }),
-          columns.map((column, position) => ({
-            id: `column-${position}`,
-            position,
-            isVisible: true,
-            size: 100,
-            ...column,
-          })),
-        );
-      },
-    });
-
-    return renderHook(
-      () =>
-        useRecordIndexExportParameters({
-          objectMetadataItem,
-          recordIndexId: 'recordIndexId',
-        }),
-      { wrapper },
-    ).result.current;
-  };
-
-  it('sends a relation id once, at its first column, with each of its sub-field columns', () => {
-    const { fieldMetadataIds, relationSubFields } = exportParametersFor([
-      { fieldMetadataItemId: name.id },
-      { fieldMetadataItemId: company.id, subFieldName: 'name' },
-      { fieldMetadataItemId: city.id },
-      { fieldMetadataItemId: company.id },
-      { fieldMetadataItemId: company.id, subFieldName: 'employees' },
-    ]);
-
-    expect(fieldMetadataIds).toEqual([name.id, company.id, city.id]);
-    expect(relationSubFields).toEqual([
-      { fieldMetadataId: company.id, subFieldName: 'name' },
-      { fieldMetadataId: company.id, subFieldName: 'employees' },
-    ]);
-  });
-
-  it('places a relation shown only through sub-field columns at its first one', () => {
-    const { fieldMetadataIds, relationSubFields } = exportParametersFor([
-      { fieldMetadataItemId: city.id },
-      { fieldMetadataItemId: company.id, subFieldName: 'domainName' },
-      { fieldMetadataItemId: name.id },
-    ]);
-
-    expect(fieldMetadataIds).toEqual([city.id, company.id, name.id]);
-    expect(relationSubFields).toEqual([
-      { fieldMetadataId: company.id, subFieldName: 'domainName' },
-    ]);
-  });
-
-  it('never sends a one-to-many back-reference to the exported object', () => {
-    const { fieldMetadataIds, relationSubFields } = exportParametersFor([
-      { fieldMetadataItemId: name.id },
-      { fieldMetadataItemId: company.id, subFieldName: 'people' },
-      { fieldMetadataItemId: company.id, subFieldName: 'name' },
-    ]);
-
-    expect(fieldMetadataIds).toEqual([name.id, company.id]);
-    expect(relationSubFields).toEqual([
-      { fieldMetadataId: company.id, subFieldName: 'name' },
-    ]);
-  });
-
-  it('skips sub-field columns the server cannot export', () => {
-    const { fieldMetadataIds, relationSubFields } = exportParametersFor([
-      { fieldMetadataItemId: name.id },
-      { fieldMetadataItemId: company.id, subFieldName: 'removedField' },
-      { fieldMetadataItemId: opportunities.id, subFieldName: 'name' },
-    ]);
-
-    expect(fieldMetadataIds).toEqual([name.id]);
-    expect(relationSubFields).toEqual([]);
   });
 });

@@ -1,4 +1,3 @@
-import { getRecordFieldColumnKey } from '@/object-record/record-field/utils/getRecordFieldColumnKey';
 import { useRecordTableColumnVirtualizationItemsContextOrThrow } from '@/object-record/record-table/contexts/RecordTableColumnVirtualizationItemsContext';
 import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
 import { RecordTableCellLoading } from '@/object-record/record-table/record-table-cell/components/RecordTableCellLoading';
@@ -39,8 +38,7 @@ export const RecordTableFieldsCellsLoading = ({
 
         return (
           <RecordTableCellLoading
-            // OMNIA-CUSTOM: sub-field columns share fieldMetadataItemId with their relation
-            key={getRecordFieldColumnKey(visibleRecordFields[columnIndex])}
+            key={visibleRecordFields[columnIndex].id}
             recordFieldIndex={columnIndex}
             isSelected={isSelected}
           />

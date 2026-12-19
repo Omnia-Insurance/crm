@@ -4,6 +4,8 @@ import { currentRecordFieldsComponentState } from '@/object-record/record-field/
 import { type RecordField } from '@/object-record/record-field/types/RecordField';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useSaveCurrentViewFields } from '@/views/hooks/useSaveCurrentViewFields';
+import { buildAddedRecordField } from '@/object-record/record-field/utils/buildAddedRecordField';
+import { findCanonicalRecordField } from '@/object-record/record-field/utils/findCanonicalRecordField';
 import { mapRecordFieldToViewField } from '@/views/utils/mapRecordFieldToViewField';
 import { isDefined } from 'twenty-shared/utils';
 import { v4 } from 'uuid';
@@ -26,27 +28,30 @@ export const useChangeRecordFieldVisibility = (
 
   const { saveViewFields } = useSaveCurrentViewFields();
 
-  // OMNIA-CUSTOM: subFieldName targets a relation sub-field column ("Lead / DOB"). It shares fieldMetadataId with
-  // the relation column, so columns match on the pair and the local update goes by record field id
+  const getLastPosition = () =>
+    currentRecordFields.toSorted(sortByProperty('position', 'desc'))?.[0]
+      ?.position ?? 0;
+
   const changeRecordFieldVisibility = async ({
     fieldMetadataId,
+    recordFieldId,
     isVisible,
-    subFieldName,
   }: {
     fieldMetadataId: string;
+    recordFieldId?: string;
     isVisible: boolean;
-    subFieldName?: string;
   }) => {
-    const lastPosition =
-      currentRecordFields.toSorted(sortByProperty('position', 'desc'))?.[0]
-        ?.position ?? 0;
+    const lastPosition = getLastPosition();
 
     const shouldShowFieldMetadataItem = isVisible === true;
-    const correspondingRecordField = currentRecordFields.find(
-      (recordFieldToFind) =>
-        recordFieldToFind.fieldMetadataItemId === fieldMetadataId &&
-        (recordFieldToFind.subFieldName ?? undefined) === subFieldName,
-    );
+    const correspondingRecordField = isDefined(recordFieldId)
+      ? currentRecordFields.find(
+          (recordFieldToFind) => recordFieldToFind.id === recordFieldId,
+        )
+      : findCanonicalRecordField({
+          recordFields: currentRecordFields,
+          fieldMetadataItemId: fieldMetadataId,
+        });
 
     const noExistingRecordField = !isDefined(correspondingRecordField);
 
@@ -54,10 +59,9 @@ export const useChangeRecordFieldVisibility = (
       const recordFieldToUpsert: RecordField = {
         id: v4(),
         fieldMetadataItemId: fieldMetadataId,
-        size: subFieldName ? 150 : 100,
+        size: 100,
         isVisible: shouldShowFieldMetadataItem,
         position: lastPosition + 1,
-        subFieldName,
       };
 
       upsertRecordField(recordFieldToUpsert);
@@ -77,7 +81,26 @@ export const useChangeRecordFieldVisibility = (
     }
   };
 
+  const addLookupRecordField = async ({
+    fieldMetadataId,
+    relationTargetFieldMetadataId,
+  }: {
+    fieldMetadataId: string;
+    relationTargetFieldMetadataId: string;
+  }) => {
+    const lookupRecordField = buildAddedRecordField({
+      currentRecordFields,
+      fieldMetadataItemId: fieldMetadataId,
+      relationTargetFieldMetadataId,
+    });
+
+    upsertRecordField(lookupRecordField);
+
+    await saveViewFields([mapRecordFieldToViewField(lookupRecordField)]);
+  };
+
   return {
     changeRecordFieldVisibility,
+    addLookupRecordField,
   };
 };

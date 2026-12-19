@@ -1,5 +1,4 @@
 import { type RecordField } from '@/object-record/record-field/types/RecordField';
-import { getRecordFieldColumnKey } from '@/object-record/record-field/utils/getRecordFieldColumnKey';
 import { DropdownContent } from '@/ui/layout/dropdown/components/DropdownContent';
 import { DropdownRoot } from '@/ui/layout/dropdown/components/DropdownRoot';
 import { Dropdown } from 'twenty-ui/components/navigation';
@@ -16,11 +15,7 @@ export const RecordTableColumnHeadWithDropdown = ({
   objectMetadataId,
   recordField,
 }: RecordTableColumnHeadWithDropdownProps) => (
-  <DropdownRoot
-    type="menu"
-    // OMNIA-CUSTOM: column key, or a relation and its sub-field columns share one open state
-    dropdownId={getRecordFieldColumnKey(recordField) + '-header'}
-  >
+  <DropdownRoot type="menu" dropdownId={recordField.id + '-header'}>
     <Dropdown.Trigger nativeButton={false} render={<div />}>
       <RecordTableColumnHead recordField={recordField} />
     </Dropdown.Trigger>

@@ -32,6 +32,8 @@ export enum MessageQueue {
   aiQueue = 'ai-queue',
   aiStreamQueue = 'ai-stream-queue',
   accessGroupQueue = 'access-group-queue',
+  webPushQueue = 'web-push-queue',
+  storedFormulaFieldQueue = 'stored-formula-field-queue',
   // OMNIA-CUSTOM: CSV import and ingestion pipelines.
   // The values are the Redis key prefixes prod already uses; never rename them.
   importQueue = 'import-queue',

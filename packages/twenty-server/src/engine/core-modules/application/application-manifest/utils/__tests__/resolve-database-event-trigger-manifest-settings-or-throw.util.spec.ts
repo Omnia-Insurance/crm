@@ -12,12 +12,17 @@ const COMPANY = '33333333-3333-4333-8333-333333333333';
 const POINT_OF_CONTACTS = '44444444-4444-4444-8444-444444444444';
 const SIGNAL = '55555555-5555-4555-8555-555555555555';
 const SIGNAL_STATUS = '66666666-6666-4666-8666-666666666666';
+const COMPANY_OBJECT = '88888888-8888-4888-8888-888888888888';
+const COMPANY_NAME = '99999999-9999-4999-8999-999999999999';
+const ARCHIVED_SCORE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
 const addField = (
   maps: ReturnType<typeof createEmptyAllFlatEntityMaps>,
   field: Pick<FlatFieldMetadata, 'universalIdentifier' | 'name' | 'type'> & {
     objectMetadataUniversalIdentifier: string;
     universalSettings?: FlatFieldMetadata['universalSettings'];
+    relationTargetObjectMetadataUniversalIdentifier?: string;
+    isActive?: boolean;
   },
 ) => {
   maps.flatFieldMetadataMaps.byUniversalIdentifier[field.universalIdentifier] =
@@ -44,7 +49,25 @@ const buildLookup = () => {
     type: FieldMetadataType.RELATION,
     objectMetadataUniversalIdentifier: OPPORTUNITY,
     universalSettings: { relationType: RelationType.MANY_TO_ONE },
+    relationTargetObjectMetadataUniversalIdentifier: COMPANY_OBJECT,
   } as Parameters<typeof addField>[1]);
+  existing.flatObjectMetadataMaps.byUniversalIdentifier[COMPANY_OBJECT] = {
+    universalIdentifier: COMPANY_OBJECT,
+    nameSingular: 'company',
+  } as FlatObjectMetadata;
+  addField(existing, {
+    universalIdentifier: COMPANY_NAME,
+    name: 'name',
+    type: FieldMetadataType.TEXT,
+    objectMetadataUniversalIdentifier: COMPANY_OBJECT,
+  });
+  addField(existing, {
+    universalIdentifier: ARCHIVED_SCORE,
+    name: 'archivedScore',
+    type: FieldMetadataType.NUMBER,
+    objectMetadataUniversalIdentifier: OPPORTUNITY,
+    isActive: false,
+  });
   addField(existing, {
     universalIdentifier: POINT_OF_CONTACTS,
     name: 'pointOfContacts',
@@ -96,8 +119,28 @@ describe('resolveDatabaseEventTriggerManifestSettingsOrThrow', () => {
     ).toEqual({
       eventName: 'opportunity.updated',
       updatedFields: ['stage', 'companyId'],
-      condition: "stage == 'CUSTOMER' and previous.stage != 'CUSTOMER'",
-      conditionBindings: { stage: STAGE, 'previous.stage': STAGE },
+      conditionTree: {
+        type: 'GROUP',
+        logicalOperator: 'AND',
+        children: [
+          {
+            type: 'COMPARISON',
+            operator: 'EQUAL',
+            left: { type: 'FIELD', fieldUniversalIdentifier: STAGE },
+            right: { type: 'LITERAL', value: 'CUSTOMER' },
+          },
+          {
+            type: 'COMPARISON',
+            operator: 'NOT_EQUAL',
+            left: {
+              type: 'FIELD',
+              fieldUniversalIdentifier: STAGE,
+              isPreviousValue: true,
+            },
+            right: { type: 'LITERAL', value: 'CUSTOMER' },
+          },
+        ],
+      },
       batchMode: true,
     });
   });
@@ -112,9 +155,23 @@ describe('resolveDatabaseEventTriggerManifestSettingsOrThrow', () => {
       }),
     ).toEqual({
       eventName: 'signal.created',
-      condition: "status == 'NEW'",
-      conditionBindings: { status: SIGNAL_STATUS },
+      conditionTree: {
+        type: 'COMPARISON',
+        operator: 'EQUAL',
+        left: { type: 'FIELD', fieldUniversalIdentifier: SIGNAL_STATUS },
+        right: { type: 'LITERAL', value: 'NEW' },
+      },
     });
+  });
+
+  it('never takes a tree or bindings from a definition', () => {
+    expect(
+      resolve({
+        eventName: 'opportunity.created',
+        conditionTree: { type: 'LITERAL', value: true },
+        conditionBindings: { stage: STAGE },
+      } as Parameters<typeof resolve>[0]),
+    ).toEqual({ eventName: 'opportunity.created' });
   });
 
   it('listens to every object when no object is given', () => {
@@ -127,12 +184,31 @@ describe('resolveDatabaseEventTriggerManifestSettingsOrThrow', () => {
     expect(
       resolve({
         eventName: 'opportunity.created',
-        condition: 'isDefined(companyId)',
+        condition: "isDefined(company) and company.name != 'Acme'",
       }),
     ).toEqual({
       eventName: 'opportunity.created',
-      condition: 'isDefined(companyId)',
-      conditionBindings: { companyId: COMPANY },
+      conditionTree: {
+        type: 'GROUP',
+        logicalOperator: 'AND',
+        children: [
+          {
+            type: 'FUNCTION_CALL',
+            functionName: 'isDefined',
+            arguments: [{ type: 'FIELD', fieldUniversalIdentifier: COMPANY }],
+          },
+          {
+            type: 'COMPARISON',
+            operator: 'NOT_EQUAL',
+            left: {
+              type: 'FIELD',
+              relationFieldUniversalIdentifier: COMPANY,
+              fieldUniversalIdentifier: COMPANY_NAME,
+            },
+            right: { type: 'LITERAL', value: 'Acme' },
+          },
+        ],
+      },
     });
 
     expect(() =>
@@ -180,14 +256,24 @@ describe('resolveDatabaseEventTriggerManifestSettingsOrThrow', () => {
       /a condition needs a trigger on one object/,
     ],
     [
-      'a condition reading a related record',
+      'a condition reading a relation by its join column',
       {
         objectUniversalIdentifier: OPPORTUNITY,
         on: 'recordEvent' as const,
         action: 'created' as const,
-        condition: "company.name == 'Acme'",
+        condition: 'isDefined(companyId)',
       },
-      /is invalid/,
+      /Unknown field "companyId"/,
+    ],
+    [
+      'a condition reading a field the related record lacks',
+      {
+        on: 'recordEvent' as const,
+        objectUniversalIdentifier: OPPORTUNITY,
+        action: 'created' as const,
+        condition: "company.domain == 'acme.com'",
+      },
+      /Unknown field "domain" on "company"/,
     ],
   ])('rejects %s', (_, settings, error) => {
     expect(() => resolve(settings)).toThrow(error);
@@ -205,9 +291,25 @@ describe('resolveDatabaseEventTriggerManifestSettingsOrThrow built-in fields', (
       }),
     ).toEqual({
       eventName: 'signal.created',
-      condition: 'isDefined(createdAt)',
-      conditionBindings: { createdAt: expect.any(String) },
+      conditionTree: {
+        type: 'FUNCTION_CALL',
+        functionName: 'isDefined',
+        arguments: [
+          { type: 'FIELD', fieldUniversalIdentifier: expect.any(String) },
+        ],
+      },
     });
+  });
+
+  it('rejects a condition reading an inactive field, which dispatch cannot read', () => {
+    expect(() =>
+      resolve({
+        objectUniversalIdentifier: OPPORTUNITY,
+        on: 'recordEvent' as const,
+        action: 'updated',
+        condition: 'archivedScore > 1',
+      }),
+    ).toThrow(/is invalid/);
   });
 
   it('rejects a condition that is not text', () => {

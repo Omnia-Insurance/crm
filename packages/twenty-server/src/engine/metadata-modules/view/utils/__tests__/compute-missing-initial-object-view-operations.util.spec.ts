@@ -4,8 +4,6 @@ import { type AggregateOperations, ViewKey } from 'twenty-shared/types';
 
 import { computeMissingInitialObjectViewOperations } from 'src/engine/metadata-modules/view/utils/compute-missing-initial-object-view-operations.util';
 import { getInitialObjectViewUniversalIdentifier } from 'src/engine/metadata-modules/view/utils/get-initial-object-view-universal-identifier.util';
-// OMNIA-CUSTOM: relation sub-field columns
-import { getRelationSubFieldViewFieldUniversalIdentifier } from 'src/engine/metadata-modules/view/utils/get-relation-sub-field-view-field-universal-identifier.util';
 
 const WORKSPACE_CUSTOM_APPLICATION_UNIVERSAL_IDENTIFIER =
   '5f4a1c1e-0000-4000-8000-000000000001';
@@ -37,7 +35,6 @@ type ObjectFixture = {
 type ViewFixture = {
   universalIdentifier: string;
   key: ViewKey | null;
-  deletedAt: string | null;
   viewFieldUniversalIdentifiers: string[];
 };
 
@@ -53,8 +50,6 @@ type ViewFieldFixture = {
   isActive: boolean;
   isSystemSideEffect: boolean;
   universalOverrides: null;
-  // OMNIA-CUSTOM: relation sub-field columns
-  subFieldName: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -80,7 +75,6 @@ const PET_OBJECT_WITH_INITIAL_VIEW: ObjectFixture = {
 const PET_INDEX_VIEW: ViewFixture = {
   universalIdentifier: PET_INDEX_VIEW_UNIVERSAL_IDENTIFIER,
   key: ViewKey.INDEX,
-  deletedAt: null,
   viewFieldUniversalIdentifiers: [
     NAME_INDEX_VIEW_FIELD_UNIVERSAL_IDENTIFIER,
     AGE_INDEX_VIEW_FIELD_UNIVERSAL_IDENTIFIER,
@@ -107,8 +101,6 @@ const buildIndexViewFieldFixture = ({
   isActive: true,
   isSystemSideEffect: true,
   universalOverrides: null,
-  // OMNIA-CUSTOM: relation sub-field columns
-  subFieldName: null,
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-01T00:00:00.000Z',
   deletedAt: null,
@@ -200,93 +192,26 @@ describe('computeMissingInitialObjectViewOperations', () => {
     ).toBe(true);
   });
 
-  // OMNIA-CUSTOM: an INDEX view with a plain relation column and its
-  // sub-field columns must seed without identifier collisions
-  it('copies relation sub-field columns with their sub-field and a distinct identifier', () => {
-    const ownerFieldUniversalIdentifier =
-      '5f4a1c1e-0000-4000-8000-000000000011';
-    const ownerIndexViewFields = [null, 'name', 'email'].map(
-      (subFieldName, index) => ({
-        ...buildIndexViewFieldFixture({
-          universalIdentifier: `5f4a1c1e-0000-4000-8000-00000000002${index}`,
-          fieldMetadataUniversalIdentifier: ownerFieldUniversalIdentifier,
-          position: index,
-        }),
-        subFieldName,
-      }),
-    );
-
-    const { viewFieldsToCreate } = computeMissingInitialObjectViewOperations({
-      ...buildMaps({
-        objects: [PET_OBJECT],
-        views: [
-          {
-            ...PET_INDEX_VIEW,
-            viewFieldUniversalIdentifiers: ownerIndexViewFields.map(
-              (viewField) => viewField.universalIdentifier,
-            ),
-          },
-        ],
-        viewFields: ownerIndexViewFields,
-      }),
-      initialViewApplicationUniversalIdentifier:
-        WORKSPACE_CUSTOM_APPLICATION_UNIVERSAL_IDENTIFIER,
-    });
-
-    expect(
-      viewFieldsToCreate.map((viewField) => viewField.subFieldName),
-    ).toEqual([null, 'name', 'email']);
-    expect(
-      viewFieldsToCreate.map((viewField) => viewField.universalIdentifier),
-    ).toEqual([
-      getViewFieldUniversalIdentifier({
-        applicationUniversalIdentifier:
-          WORKSPACE_CUSTOM_APPLICATION_UNIVERSAL_IDENTIFIER,
-        viewUniversalIdentifier: INITIAL_VIEW_UNIVERSAL_IDENTIFIER,
-        fieldMetadataUniversalIdentifier: ownerFieldUniversalIdentifier,
-      }),
-      ...['name', 'email'].map((subFieldName) =>
-        getRelationSubFieldViewFieldUniversalIdentifier({
-          applicationUniversalIdentifier:
-            WORKSPACE_CUSTOM_APPLICATION_UNIVERSAL_IDENTIFIER,
-          viewUniversalIdentifier: INITIAL_VIEW_UNIVERSAL_IDENTIFIER,
-          fieldMetadataUniversalIdentifier: ownerFieldUniversalIdentifier,
-          subFieldName,
-        }),
-      ),
-    ]);
-    expect(
-      new Set(
-        viewFieldsToCreate.map((viewField) => viewField.universalIdentifier),
-      ).size,
-    ).toBe(3);
-  });
-
-  it('produces nothing when the initial view already exists, live or soft-deleted', () => {
-    const buildExistingInitialView = (
-      deletedAt: string | null,
-    ): ViewFixture => ({
+  it('produces nothing when the initial view already exists', () => {
+    const existingInitialView: ViewFixture = {
       universalIdentifier: INITIAL_VIEW_UNIVERSAL_IDENTIFIER,
       key: null,
-      deletedAt,
       viewFieldUniversalIdentifiers: [],
-    });
+    };
 
-    for (const deletedAt of [null, '2024-01-01T00:00:00.000Z']) {
-      const { viewsToCreate, viewFieldsToCreate } =
-        computeMissingInitialObjectViewOperations({
-          ...buildMaps({
-            objects: [PET_OBJECT_WITH_INITIAL_VIEW],
-            views: [PET_INDEX_VIEW, buildExistingInitialView(deletedAt)],
-            viewFields: [NAME_INDEX_VIEW_FIELD, AGE_INDEX_VIEW_FIELD],
-          }),
-          initialViewApplicationUniversalIdentifier:
-            WORKSPACE_CUSTOM_APPLICATION_UNIVERSAL_IDENTIFIER,
-        });
+    const { viewsToCreate, viewFieldsToCreate } =
+      computeMissingInitialObjectViewOperations({
+        ...buildMaps({
+          objects: [PET_OBJECT_WITH_INITIAL_VIEW],
+          views: [PET_INDEX_VIEW, existingInitialView],
+          viewFields: [NAME_INDEX_VIEW_FIELD, AGE_INDEX_VIEW_FIELD],
+        }),
+        initialViewApplicationUniversalIdentifier:
+          WORKSPACE_CUSTOM_APPLICATION_UNIVERSAL_IDENTIFIER,
+      });
 
-      expect(viewsToCreate).toHaveLength(0);
-      expect(viewFieldsToCreate).toHaveLength(0);
-    }
+    expect(viewsToCreate).toHaveLength(0);
+    expect(viewFieldsToCreate).toHaveLength(0);
   });
 
   it('seeds nothing for an object whose standard view already plays that role', () => {

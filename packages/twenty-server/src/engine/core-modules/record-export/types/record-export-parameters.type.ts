@@ -11,3 +11,8 @@ export type RecordExportParameters = {
   // OMNIA-CUSTOM: relation sub-field columns (contract C6)
   relationSubFields?: { fieldMetadataId: string; subFieldName: string }[];
 };
+
+export type RecordExportQueryParameters = {
+  query: string;
+  variables?: Record<string, unknown>;
+};

@@ -1,3 +1,5 @@
+import { findCanonicalRecordField } from '@/object-record/record-field/utils/findCanonicalRecordField';
+import { isDefined } from 'twenty-shared/utils';
 import { ApplicationStackIcon } from '@/applications/components/ApplicationStackIcon';
 import { useActiveFieldMetadataItems } from '@/object-metadata/hooks/useActiveFieldMetadataItems';
 import { getLabelIdentifierFieldMetadataItem } from '@/object-metadata/utils/getLabelIdentifierFieldMetadataItem';
@@ -10,7 +12,6 @@ import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/
 import { ViewType } from '@/views/types/ViewType';
 import { useLingui } from '@lingui/react/macro';
 import { useContext } from 'react';
-import { isDefined } from 'twenty-shared/utils';
 import { LightIconButton } from 'twenty-ui/components/input';
 import { IconEye, IconEyeOff } from 'twenty-ui/icon';
 import { useIcons } from 'twenty-ui/icon/provider';
@@ -52,14 +53,6 @@ export const ViewFieldsSearchDropdownSection = ({
     visibleRecordFieldsComponentSelector,
   );
 
-  // OMNIA-CUSTOM: a sub-field column ("Lead / Date of Birth") shares its relation's fieldMetadataItemId, so only a
-  // plain column marks the field visible here; the toggle acts on the plain column
-  const visibleFieldIds = new Set(
-    visibleRecordFields
-      .filter((recordField) => !isDefined(recordField.subFieldName))
-      .map((recordField) => recordField.fieldMetadataItemId),
-  );
-
   const fieldMetadataItemLabelIdentifier =
     getLabelIdentifierFieldMetadataItem(objectMetadataItem);
 
@@ -75,7 +68,12 @@ export const ViewFieldsSearchDropdownSection = ({
     <DropdownMenuItemsContainer>
       {filteredFields.length > 0 ? (
         filteredFields.map((fieldMetadataItem) => {
-          const isVisible = visibleFieldIds.has(fieldMetadataItem.id);
+          const isVisible = isDefined(
+            findCanonicalRecordField({
+              recordFields: visibleRecordFields,
+              fieldMetadataItemId: fieldMetadataItem.id,
+            }),
+          );
           const isLabelIdentifier =
             fieldMetadataItem.id === fieldMetadataItemLabelIdentifier?.id;
 

@@ -311,8 +311,12 @@ export class DemoteAndBackfillApplicationIndexViewCommand extends ProvisionedWor
             size: DEFAULT_VIEW_FIELD_SIZE,
             position,
             aggregateOperation: null,
+            relationTargetFieldMetadataUniversalIdentifier: null,
+            universalRelationScope: null,
+            label: null,
             isActive: true,
             isSystemSideEffect: true,
+            isCanonical: true,
             universalOverrides: null,
             // OMNIA-CUSTOM: type-only; Omnia's FlatViewField has subFieldName
             subFieldName: null,

@@ -14,7 +14,7 @@ import { getObjectPermissionsForObject } from '@/object-metadata/utils/getObject
 import { useAvailableComponentInstanceIdOrThrow } from '@/ui/utilities/state/component-state/hooks/useAvailableComponentInstanceIdOrThrow';
 import { type RecordGqlOperationFilter } from 'twenty-shared/types';
 import {
-  canReachSomeRecords,
+  canAccessThroughAllRecordsOrRlsPermission,
   combineFilters,
   CustomError,
   isDefined,
@@ -62,7 +62,7 @@ export const useSingleRecordPickerPerformSearch = ({
         return false;
       }
 
-      return canReachSomeRecords({
+      return canAccessThroughAllRecordsOrRlsPermission({
         objectRecordsPermissions: getObjectPermissionsForObject(
           objectPermissionsByObjectMetadataId,
           objectMetadataItem.id,

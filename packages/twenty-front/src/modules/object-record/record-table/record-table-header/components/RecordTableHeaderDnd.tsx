@@ -1,7 +1,6 @@
 import React from 'react';
 
 import { closestCenter } from '@dnd-kit/collision';
-import { getRecordFieldColumnKey } from '@/object-record/record-field/utils/getRecordFieldColumnKey';
 import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
 import { RecordTableHeaderAddColumnButton } from '@/object-record/record-table/record-table-header/components/RecordTableHeaderAddColumnButton';
 import { RecordTableHeaderCell } from '@/object-record/record-table/record-table-header/components/RecordTableHeaderCell';
@@ -26,10 +25,8 @@ export const RecordTableHeaderDnd = () => {
 
   return (
     <RecordTableHeaderDndKitProvider>
-      {/* OMNIA-CUSTOM: column keys: a relation and its sub-field columns share fieldMetadataItemId, and a
-          duplicate dnd-kit sortable id breaks the drag */}
       {scrollableRecordFields.map((recordField, index) => (
-        <React.Fragment key={getRecordFieldColumnKey(recordField)}>
+        <React.Fragment key={recordField.id}>
           <DragDropItemDropTargetSlot>
             <DragDropItemDropTarget
               index={index}
@@ -38,7 +35,7 @@ export const RecordTableHeaderDnd = () => {
             />
           </DragDropItemDropTargetSlot>
           <DragDropItemSortableCell
-            id={getRecordFieldColumnKey(recordField)}
+            id={recordField.id}
             index={index}
             group={RECORD_TABLE_HEADER_DROPPABLE_ID}
             disabled={isRecordTableColumnHeadersReadOnly}
@@ -46,7 +43,7 @@ export const RecordTableHeaderDnd = () => {
             collisionDetector={closestCenter}
           >
             <RecordTableHeaderCell
-              key={getRecordFieldColumnKey(recordField)}
+              key={recordField.id}
               recordField={recordField}
               recordFieldIndex={index + 1}
             />

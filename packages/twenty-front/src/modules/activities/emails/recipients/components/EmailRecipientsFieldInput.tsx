@@ -29,6 +29,7 @@ import { EMAIL_RECIPIENT_DND_TYPE } from '@/activities/emails/recipients/constan
 import { EmailRecipientsFieldChipCell } from '@/activities/emails/recipients/components/EmailRecipientsFieldChipCell';
 import { type EmailRecipientChipDropEdge } from '@/activities/emails/recipients/types/EmailRecipientChipDropEdge';
 import { EmailRecipientSuggestionsDropdownContent } from '@/activities/emails/recipients/components/EmailRecipientSuggestionsDropdownContent';
+import { useEmailRecipientsContext } from '@/activities/emails/recipients/contexts/EmailRecipientsContext';
 import { useEmailRecipientsField } from '@/activities/emails/recipients/hooks/useEmailRecipientsField';
 import { useEmailRecipientsResolution } from '@/activities/emails/recipients/hooks/useEmailRecipientsResolution';
 import { useEmailRecipientSuggestions } from '@/activities/emails/recipients/hooks/useEmailRecipientSuggestions';
@@ -59,9 +60,7 @@ const StyledRowContainer = styled.div<{ $isDropTarget: boolean }>`
   align-content: flex-start;
   align-items: center;
   background-color: ${({ $isDropTarget }) =>
-    $isDropTarget
-      ? themeCssVariables.background.transparent.blue
-      : 'transparent'};
+    $isDropTarget ? themeCssVariables.accent.transparent : 'transparent'};
   border-radius: ${themeCssVariables.border.radius.sm};
   box-sizing: border-box;
   cursor: text;
@@ -71,7 +70,7 @@ const StyledRowContainer = styled.div<{ $isDropTarget: boolean }>`
   max-height: 96px;
   min-height: 24px;
   outline: ${({ $isDropTarget }) =>
-    $isDropTarget ? `1px solid ${themeCssVariables.color.blue}` : 'none'};
+    $isDropTarget ? `1px solid ${themeCssVariables.accent.accent9}` : 'none'};
   outline-offset: -1px;
   overflow-y: auto;
   padding: ${themeCssVariables.spacing[1]} 0;
@@ -94,11 +93,6 @@ const StyledInput = styled.input`
   outline: none;
   padding: 0;
 
-  &:focus-visible {
-    outline: 2px solid ${themeCssVariables.color.blue};
-    outline-offset: 1px;
-  }
-
   &::placeholder {
     ${FORM_FIELD_PLACEHOLDER_STYLES}
   }
@@ -107,27 +101,29 @@ const StyledInput = styled.input`
 type EmailRecipientsFieldInputProps = {
   fieldId: EmailRecipientsFieldId;
   inputRef?: RefObject<HTMLInputElement | null>;
-  // null when the drag started in another field.
-  draggedSourceIndices: number[] | null;
   label: string;
-  recipients: EmailRecipient[];
-  onChange: (recipients: EmailRecipient[]) => void;
   onSubmit?: () => void;
-  excludedSuggestionKeys?: string[];
   contextRecord?: EmailComposerContextRecord | null;
 };
 
 export const EmailRecipientsFieldInput = ({
   fieldId,
   inputRef: providedInputRef,
-  draggedSourceIndices,
   label,
-  recipients,
-  onChange,
   onSubmit,
-  excludedSuggestionKeys = [],
   contextRecord,
 }: EmailRecipientsFieldInputProps) => {
+  const { recipientsByFieldId, draggedRecipients, setFieldRecipients } =
+    useEmailRecipientsContext();
+  const recipients = recipientsByFieldId[fieldId];
+  const onChange = (nextRecipients: EmailRecipient[]) =>
+    setFieldRecipients({ fieldId, recipients: nextRecipients });
+  const draggedSourceIndices =
+    draggedRecipients?.fieldId === fieldId ? draggedRecipients.indices : null;
+  const excludedSuggestionKeys = Object.values(recipientsByFieldId)
+    .flat()
+    .map((recipient) => getEmailRecipientKey(recipient.address));
+
   const instanceId = useId();
   const focusId = `email-recipients-field-${instanceId}`;
   const suggestionsDropdownId = `${focusId}-suggestions`;

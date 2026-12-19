@@ -1,29 +1,30 @@
-import { useUpsertRowLevelPermissionPredicatesMutation } from '@/settings/roles/graphql/hooks/useUpsertRowLevelPermissionPredicatesMutation';
+import { useUpsertRowLevelPermissionRulesMutation } from '@/settings/roles/graphql/hooks/useUpsertRowLevelPermissionRulesMutation';
+import { buildRowLevelPermissionRulesInput } from '@/settings/roles/role/utils/buildRowLevelPermissionRulesInput';
 import { GET_ROLES } from '@/settings/roles/graphql/queries/getRolesQuery';
 import { useUpdateAgentRole } from '@/settings/roles/hooks/useUpdateAgentRole';
 import { useUpdateApiKeyRole } from '@/settings/roles/hooks/useUpdateApiKeyRole';
 import { useUpdateWorkspaceMemberRole } from '@/settings/roles/hooks/useUpdateWorkspaceMemberRole';
-import { useRemoveFieldPermissionInDraftRole } from '@/settings/roles/role-permissions/object-level-permissions/field-permissions/hooks/useRemoveFieldPermissionInDraftRole';
-import { newFieldPermissionsFilter } from '@/settings/roles/role/utils/newFieldPermissionsFilter';
-import { settingsDraftRoleFamilyState } from '@/settings/roles/states/settingsDraftRoleFamilyState';
+import { filterFieldPermissionsOfPredicateGroups } from '@/settings/roles/role/utils/filterFieldPermissionsOfPredicateGroups';
+import { getFieldPermissionsToUpsert } from '@/settings/roles/role/utils/getFieldPermissionsToUpsert';
 import { settingsPersistedRoleFamilyState } from '@/settings/roles/states/settingsPersistedRoleFamilyState';
 import { useAtomFamilyStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomFamilyStateValue';
+import { useSetAtomFamilyState } from '@/ui/utilities/state/jotai/hooks/useSetAtomFamilyState';
 import { getOperationName } from '~/utils/getOperationName';
 import { isDefined, isNonEmptyArray } from 'twenty-shared/utils';
-import { useMutation } from '@apollo/client/react';
+import { doNotTranslate } from 'twenty-shared/i18n';
+import { useApolloClient, useMutation } from '@apollo/client/react';
 import {
-  type RowLevelPermissionPredicateGroupLogicalOperator,
-  type RowLevelPermissionPredicateOperand,
+  type FieldPermission,
   type Role,
   CreateOneRoleDocument,
+  GetRolesDocument,
   UpdateOneRoleDocument,
   UpsertFieldPermissionsDocument,
   UpsertObjectPermissionsDocument,
   UpsertPermissionFlagsDocument,
 } from '~/generated-metadata/graphql';
+import { type RoleWithPartialMembers } from '@/settings/roles/types/RoleWithPartialMembers';
 import { getRoleDirtyFields } from '@/settings/roles/role/utils/getRoleDirtyFields';
-// OMNIA-CUSTOM: save-time All records / Matching records resolver (contract C1)
-import { resolveObjectRecordsAccessForFilteredObject } from '@/settings/roles/role/utils/resolveObjectRecordsAccessForFilteredObject';
 
 const ROLE_BASIC_KEYS: Array<keyof Role> = [
   'label',
@@ -39,25 +40,17 @@ const ROLE_BASIC_KEYS: Array<keyof Role> = [
   'canBeAssignedToUsers',
   'canBeAssignedToAgents',
   'canBeAssignedToApiKeys',
-  // OMNIA-CUSTOM: role-wide edit window and sidebar defaults (contracts C3, C4)
-  'editWindowMinutes',
-  'showAllObjectsInSidebar',
-];
-
-const ALL_OBJECT_RECORDS_GRANT_KEYS: Array<keyof Role> = [
-  'canReadAllObjectRecords',
-  'canUpdateAllObjectRecords',
-  'canSoftDeleteAllObjectRecords',
-  'canDestroyAllObjectRecords',
 ];
 
 export const useSaveDraftRoleToDB = ({
   roleId,
   isCreateMode,
+  draftRole,
   onSuccess,
 }: {
   roleId: string;
   isCreateMode: boolean;
+  draftRole: RoleWithPartialMembers;
   onSuccess?: (savedRoleId: string) => void | Promise<void>;
 }) => {
   const [createRole] = useMutation(CreateOneRoleDocument);
@@ -67,8 +60,8 @@ export const useSaveDraftRoleToDB = ({
     UpsertObjectPermissionsDocument,
   );
   const [upsertFieldPermissions] = useMutation(UpsertFieldPermissionsDocument);
-  const [upsertRowLevelPermissionPredicates] =
-    useUpsertRowLevelPermissionPredicatesMutation();
+  const [upsertRowLevelPermissionRules] =
+    useUpsertRowLevelPermissionRulesMutation();
   const { addWorkspaceMembersToRole } = useUpdateWorkspaceMemberRole(roleId);
   const { addAgentsToRole } = useUpdateAgentRole(roleId);
   const { addApiKeysToRole } = useUpdateApiKeyRole(roleId);
@@ -78,66 +71,72 @@ export const useSaveDraftRoleToDB = ({
     roleId,
   );
 
-  const settingsDraftRole = useAtomFamilyStateValue(
-    settingsDraftRoleFamilyState,
+  const apolloClient = useApolloClient();
+  const setSettingsPersistedRole = useSetAtomFamilyState(
+    settingsPersistedRoleFamilyState,
     roleId,
   );
 
-  const dirtyFields = getRoleDirtyFields(
-    settingsDraftRole,
-    settingsPersistedRole,
-  );
-
-  const fieldPermissionsThatShouldntBeCreatedBecauseTheyAreUseless =
-    settingsDraftRole.fieldPermissions?.filter((fieldPermissionToFilter) => {
-      const fieldPermissionDoesntExistYetInPersistedFieldPermissions =
-        !settingsPersistedRole?.fieldPermissions?.some(
-          (persistedFieldPermissionToFilter) =>
-            persistedFieldPermissionToFilter.fieldMetadataId ===
-            fieldPermissionToFilter.fieldMetadataId,
-        );
-
-      return (
-        fieldPermissionToFilter.canReadFieldValue !== false &&
-        fieldPermissionToFilter.canUpdateFieldValue !== false &&
-        fieldPermissionDoesntExistYetInPersistedFieldPermissions
-      );
+  const refreshPersistedRole = async () => {
+    const { data } = await apolloClient.query({
+      query: GetRolesDocument,
+      fetchPolicy: 'network-only',
     });
+    const fetchedRole = data?.getRoles.find((role) => role.id === roleId);
 
-  const onlyMeaningfulFieldPermissions =
-    dirtyFields.fieldPermissions?.filter(
-      (dirtyFieldPermissionToFilter) =>
-        !fieldPermissionsThatShouldntBeCreatedBecauseTheyAreUseless?.some(
-          (fieldPermissionThatShouldntBeCreatedToFilter) =>
-            dirtyFieldPermissionToFilter.fieldMetadataId ===
-            fieldPermissionThatShouldntBeCreatedToFilter.fieldMetadataId,
-        ),
-    ) ?? [];
-
-  const fieldPermissionsToUpsert = onlyMeaningfulFieldPermissions.filter(
-    (dirtyFieldPermission) =>
-      newFieldPermissionsFilter(
-        dirtyFieldPermission,
-        settingsPersistedRole?.fieldPermissions,
-      ),
-  );
-
-  const { removeFieldPermissionInDraftRole } =
-    useRemoveFieldPermissionInDraftRole();
-
-  const removeUselessFieldPermissions = () => {
-    if (
-      isNonEmptyArray(
-        fieldPermissionsThatShouldntBeCreatedBecauseTheyAreUseless,
-      ) === true
-    ) {
-      for (const fieldPermissionToRemoveInDraftRole of fieldPermissionsThatShouldntBeCreatedBecauseTheyAreUseless) {
-        removeFieldPermissionInDraftRole(
-          roleId,
-          fieldPermissionToRemoveInDraftRole.fieldMetadataId,
-        );
-      }
+    if (!isDefined(fetchedRole)) {
+      throw new Error(doNotTranslate('Saved role not found'));
     }
+
+    setSettingsPersistedRole(fetchedRole);
+
+    return fetchedRole;
+  };
+
+  const dirtyFields = getRoleDirtyFields(draftRole, settingsPersistedRole);
+
+  const fieldPermissionsToUpsert = getFieldPermissionsToUpsert({
+    dirtyFieldPermissions: dirtyFields.fieldPermissions ?? [],
+    persistedFieldPermissions: settingsPersistedRole?.fieldPermissions ?? [],
+  });
+
+  const ruleFieldPermissionsToUpsert = filterFieldPermissionsOfPredicateGroups({
+    fieldPermissions: getFieldPermissionsToUpsert({
+      dirtyFieldPermissions:
+        dirtyFields.rowLevelPermissionFieldPermissions ?? [],
+      persistedFieldPermissions:
+        settingsPersistedRole?.rowLevelPermissionFieldPermissions ?? [],
+    }),
+    predicateGroups: draftRole.rowLevelPermissionPredicateGroups ?? [],
+  });
+
+  const upsertFieldPermissionsForRole = async ({
+    targetRoleId,
+    fieldPermissions,
+  }: {
+    targetRoleId: string;
+    fieldPermissions: FieldPermission[];
+  }) => {
+    if (!isNonEmptyArray(fieldPermissions)) {
+      return;
+    }
+
+    await upsertFieldPermissions({
+      variables: {
+        upsertFieldPermissionsInput: {
+          roleId: targetRoleId,
+          fieldPermissions: fieldPermissions.map((fieldPermission) => ({
+            objectMetadataId: fieldPermission.objectMetadataId,
+            fieldMetadataId: fieldPermission.fieldMetadataId,
+            rowLevelPermissionPredicateGroupId:
+              fieldPermission.rowLevelPermissionPredicateGroupId,
+            canReadFieldValue: fieldPermission.canReadFieldValue,
+            canUpdateFieldValue: fieldPermission.canUpdateFieldValue,
+          })),
+        },
+      },
+      refetchQueries: [getOperationName(GET_ROLES) ?? ''],
+    });
   };
 
   const createNewRole = async () => {
@@ -145,26 +144,21 @@ export const useSaveDraftRoleToDB = ({
       variables: {
         createRoleInput: {
           id: roleId,
-          label: settingsDraftRole.label,
-          description: settingsDraftRole.description,
-          icon: settingsDraftRole.icon,
-          canUpdateAllSettings: settingsDraftRole.canUpdateAllSettings,
-          canAccessAllTools: settingsDraftRole.canAccessAllTools,
+          label: draftRole.label,
+          description: draftRole.description,
+          icon: draftRole.icon,
+          canUpdateAllSettings: draftRole.canUpdateAllSettings,
+          canAccessAllTools: draftRole.canAccessAllTools,
           canAccessAllAgentChatChannels:
-            settingsDraftRole.canAccessAllAgentChatChannels,
-          canReadAllObjectRecords: settingsDraftRole.canReadAllObjectRecords,
-          canUpdateAllObjectRecords:
-            settingsDraftRole.canUpdateAllObjectRecords,
+            draftRole.canAccessAllAgentChatChannels,
+          canReadAllObjectRecords: draftRole.canReadAllObjectRecords,
+          canUpdateAllObjectRecords: draftRole.canUpdateAllObjectRecords,
           canSoftDeleteAllObjectRecords:
-            settingsDraftRole.canSoftDeleteAllObjectRecords,
-          canDestroyAllObjectRecords:
-            settingsDraftRole.canDestroyAllObjectRecords,
-          canBeAssignedToUsers: settingsDraftRole.canBeAssignedToUsers,
-          canBeAssignedToAgents: settingsDraftRole.canBeAssignedToAgents,
-          canBeAssignedToApiKeys: settingsDraftRole.canBeAssignedToApiKeys,
-          // OMNIA-CUSTOM: role-wide edit window and sidebar defaults (contracts C3, C4)
-          editWindowMinutes: settingsDraftRole.editWindowMinutes,
-          showAllObjectsInSidebar: settingsDraftRole.showAllObjectsInSidebar,
+            draftRole.canSoftDeleteAllObjectRecords,
+          canDestroyAllObjectRecords: draftRole.canDestroyAllObjectRecords,
+          canBeAssignedToUsers: draftRole.canBeAssignedToUsers,
+          canBeAssignedToAgents: draftRole.canBeAssignedToAgents,
+          canBeAssignedToApiKeys: draftRole.canBeAssignedToApiKeys,
         } satisfies Partial<Role>,
       },
       refetchQueries: [getOperationName(GET_ROLES) ?? ''],
@@ -182,94 +176,30 @@ export const useSaveDraftRoleToDB = ({
     return createdRoleId;
   };
 
-  const rowLevelPermissionObjectMetadataIds = new Set(
-    (settingsDraftRole.rowLevelPermissionPredicates ?? []).map(
-      ({ objectMetadataId }) => objectMetadataId,
-    ),
-  );
-  const persistedRowLevelPermissionObjectMetadataIds = new Set(
-    (settingsPersistedRole?.rowLevelPermissionPredicates ?? []).map(
-      ({ objectMetadataId }) => objectMetadataId,
-    ),
+  const shouldUpsertObjectPermissions = isDefined(
+    dirtyFields.objectPermissions,
   );
 
-  // Rules carry the grant of a filtered object, so a change to either side rewrites both
-  const shouldSyncObjectRecordsGrants =
-    isDefined(dirtyFields.objectPermissions) ||
-    isDefined(dirtyFields.rowLevelPermissionPredicates) ||
-    isDefined(dirtyFields.rowLevelPermissionPredicateGroups) ||
-    // OMNIA-CUSTOM: the draft rule holds the All records / Matching records choice (contract C1)
+  const shouldUpsertRowLevelPermissionRules =
     isDefined(dirtyFields.rowLevelPermissionRules) ||
-    (rowLevelPermissionObjectMetadataIds.size > 0 &&
-      ALL_OBJECT_RECORDS_GRANT_KEYS.some((key) => key in dirtyFields));
+    isDefined(dirtyFields.rowLevelPermissionPredicates) ||
+    isDefined(dirtyFields.rowLevelPermissionPredicateGroups);
 
   const upsertObjectPermissionsForRole = async (targetRoleId: string) => {
-    const objectMetadataIdsToResolve = [
-      ...new Set([
-        ...rowLevelPermissionObjectMetadataIds,
-        ...persistedRowLevelPermissionObjectMetadataIds,
-      ]),
-    ];
-
     await upsertObjectPermissions({
       variables: {
         upsertObjectPermissionsInput: {
           roleId: targetRoleId,
-          objectPermissions: [
-            ...(settingsDraftRole.objectPermissions ?? [])
-              .filter(
-                ({ objectMetadataId }) =>
-                  !objectMetadataIdsToResolve.includes(objectMetadataId),
-              )
-              .map((objectPermission) => ({
-                objectMetadataId: objectPermission.objectMetadataId,
-                canReadObjectRecords: objectPermission.canReadObjectRecords,
-                canUpdateObjectRecords: objectPermission.canUpdateObjectRecords,
-                canSoftDeleteObjectRecords:
-                  objectPermission.canSoftDeleteObjectRecords,
-                canDestroyObjectRecords:
-                  objectPermission.canDestroyObjectRecords,
-                // OMNIA-CUSTOM: re-sent rows keep their sidebar visibility and edit window (contracts C3, C4)
-                showInSidebar: objectPermission.showInSidebar,
-                editWindowMinutes: objectPermission.editWindowMinutes,
-              })),
-            ...objectMetadataIdsToResolve.map((objectMetadataId) => {
-              const objectPermission =
-                settingsDraftRole.objectPermissions?.find(
-                  (draftObjectPermission) =>
-                    draftObjectPermission.objectMetadataId === objectMetadataId,
-                );
-
-              // OMNIA-CUSTOM: operations on all records keep their object-level grant and matching ones are
-              // an explicit false, so agents keep reading every Policy while editing their own (contract C1)
-              if (rowLevelPermissionObjectMetadataIds.has(objectMetadataId)) {
-                return {
-                  objectMetadataId,
-                  ...resolveObjectRecordsAccessForFilteredObject({
-                    role: settingsDraftRole,
-                    objectMetadataId,
-                  }).objectRecordsGrant,
-                  showInSidebar: objectPermission?.showInSidebar,
-                  editWindowMinutes: objectPermission?.editWindowMinutes,
-                };
-              }
-
-              return {
-                objectMetadataId,
-                canReadObjectRecords:
-                  objectPermission?.canReadObjectRecords ?? null,
-                canUpdateObjectRecords:
-                  objectPermission?.canUpdateObjectRecords ?? null,
-                canSoftDeleteObjectRecords:
-                  objectPermission?.canSoftDeleteObjectRecords ?? null,
-                canDestroyObjectRecords:
-                  objectPermission?.canDestroyObjectRecords ?? null,
-                // OMNIA-CUSTOM: sidebar visibility and edit window survive the filter removal (contracts C3, C4)
-                showInSidebar: objectPermission?.showInSidebar,
-                editWindowMinutes: objectPermission?.editWindowMinutes,
-              };
+          objectPermissions: (draftRole.objectPermissions ?? []).map(
+            (objectPermission) => ({
+              objectMetadataId: objectPermission.objectMetadataId,
+              canReadObjectRecords: objectPermission.canReadObjectRecords,
+              canUpdateObjectRecords: objectPermission.canUpdateObjectRecords,
+              canSoftDeleteObjectRecords:
+                objectPermission.canSoftDeleteObjectRecords,
+              canDestroyObjectRecords: objectPermission.canDestroyObjectRecords,
             }),
-          ],
+          ),
         },
       },
       refetchQueries: [getOperationName(GET_ROLES) ?? ''],
@@ -283,7 +213,7 @@ export const useSaveDraftRoleToDB = ({
           upsertPermissionFlagsInput: {
             roleId: roleId,
             permissionFlagKeys:
-              settingsDraftRole.permissionFlags?.map(
+              draftRole.permissionFlags?.map(
                 (permissionFlag) => permissionFlag.flag,
               ) ?? [],
           },
@@ -298,28 +228,21 @@ export const useSaveDraftRoleToDB = ({
           updateRoleInput: {
             id: roleId,
             update: {
-              label: settingsDraftRole.label,
-              description: settingsDraftRole.description,
-              icon: settingsDraftRole.icon,
-              canUpdateAllSettings: settingsDraftRole.canUpdateAllSettings,
-              canAccessAllTools: settingsDraftRole.canAccessAllTools,
+              label: draftRole.label,
+              description: draftRole.description,
+              icon: draftRole.icon,
+              canUpdateAllSettings: draftRole.canUpdateAllSettings,
+              canAccessAllTools: draftRole.canAccessAllTools,
               canAccessAllAgentChatChannels:
-                settingsDraftRole.canAccessAllAgentChatChannels,
-              canReadAllObjectRecords:
-                settingsDraftRole.canReadAllObjectRecords,
-              canUpdateAllObjectRecords:
-                settingsDraftRole.canUpdateAllObjectRecords,
+                draftRole.canAccessAllAgentChatChannels,
+              canReadAllObjectRecords: draftRole.canReadAllObjectRecords,
+              canUpdateAllObjectRecords: draftRole.canUpdateAllObjectRecords,
               canSoftDeleteAllObjectRecords:
-                settingsDraftRole.canSoftDeleteAllObjectRecords,
-              canDestroyAllObjectRecords:
-                settingsDraftRole.canDestroyAllObjectRecords,
-              canBeAssignedToUsers: settingsDraftRole.canBeAssignedToUsers,
-              canBeAssignedToAgents: settingsDraftRole.canBeAssignedToAgents,
-              canBeAssignedToApiKeys: settingsDraftRole.canBeAssignedToApiKeys,
-              // OMNIA-CUSTOM: role-wide edit window and sidebar defaults (contracts C3, C4)
-              editWindowMinutes: settingsDraftRole.editWindowMinutes,
-              showAllObjectsInSidebar:
-                settingsDraftRole.showAllObjectsInSidebar,
+                draftRole.canSoftDeleteAllObjectRecords,
+              canDestroyAllObjectRecords: draftRole.canDestroyAllObjectRecords,
+              canBeAssignedToUsers: draftRole.canBeAssignedToUsers,
+              canBeAssignedToAgents: draftRole.canBeAssignedToAgents,
+              canBeAssignedToApiKeys: draftRole.canBeAssignedToApiKeys,
             },
           },
         },
@@ -327,142 +250,53 @@ export const useSaveDraftRoleToDB = ({
       });
     }
 
-    if (shouldSyncObjectRecordsGrants) {
+    if (shouldUpsertObjectPermissions) {
       await upsertObjectPermissionsForRole(roleId);
     }
 
-    if (isNonEmptyArray(fieldPermissionsToUpsert) === true) {
-      await upsertFieldPermissions({
-        variables: {
-          upsertFieldPermissionsInput: {
-            roleId: roleId,
-            fieldPermissions:
-              fieldPermissionsToUpsert.map((fieldPermission) => ({
-                objectMetadataId: fieldPermission.objectMetadataId,
-                fieldMetadataId: fieldPermission.fieldMetadataId,
-                canReadFieldValue: fieldPermission.canReadFieldValue,
-                canUpdateFieldValue: fieldPermission.canUpdateFieldValue,
-              })) ?? [],
-          },
-        },
-        refetchQueries: [getOperationName(GET_ROLES) ?? ''],
-      });
+    await upsertFieldPermissionsForRole({
+      targetRoleId: roleId,
+      fieldPermissions: fieldPermissionsToUpsert,
+    });
+
+    if (shouldUpsertRowLevelPermissionRules) {
+      await upsertRowLevelPermissionRulesForRole(roleId);
     }
 
-    if (shouldSyncObjectRecordsGrants) {
-      await upsertRowLevelPermissionPredicatesForRole(roleId);
-    }
+    await upsertFieldPermissionsForRole({
+      targetRoleId: roleId,
+      fieldPermissions: ruleFieldPermissionsToUpsert,
+    });
 
     return roleId;
   };
 
-  const upsertRowLevelPermissionPredicatesForRole = async (
-    targetRoleId: string,
-  ) => {
-    const predicates = settingsDraftRole.rowLevelPermissionPredicates ?? [];
-    const predicateGroups =
-      settingsDraftRole.rowLevelPermissionPredicateGroups ?? [];
+  const upsertRowLevelPermissionRulesForRole = async (targetRoleId: string) => {
+    const rules = draftRole.rowLevelPermissionRules ?? [];
+    const predicates = draftRole.rowLevelPermissionPredicates ?? [];
+    const predicateGroups = draftRole.rowLevelPermissionPredicateGroups ?? [];
 
-    const predicatesByObject = predicates.reduce(
-      (acc, predicate) => {
-        const objectMetadataId = predicate.objectMetadataId;
-
-        if (!isDefined(acc[objectMetadataId])) {
-          acc[objectMetadataId] = [];
-        }
-        acc[objectMetadataId].push(predicate);
-
-        return acc;
-      },
-      {} as Record<string, typeof predicates>,
+    const objectMetadataIds = new Set(
+      [...rules, ...(settingsPersistedRole?.rowLevelPermissionRules ?? [])].map(
+        ({ objectMetadataId }) => objectMetadataId,
+      ),
     );
 
-    const persistedPredicates =
-      settingsPersistedRole?.rowLevelPermissionPredicates ?? [];
-    const persistedObjectIds = new Set(
-      persistedPredicates.map((predicate) => predicate.objectMetadataId),
-    );
+    for (const objectMetadataId of objectMetadataIds) {
+      const isOfObject = (rowLevelPermissionItem: {
+        objectMetadataId: string;
+      }) => rowLevelPermissionItem.objectMetadataId === objectMetadataId;
 
-    for (const objectMetadataId of persistedObjectIds) {
-      if (!isDefined(predicatesByObject[objectMetadataId])) {
-        predicatesByObject[objectMetadataId] = [];
-      }
-    }
-
-    for (const [objectMetadataId, objectPredicates] of Object.entries(
-      predicatesByObject,
-    )) {
-      const objectUsedGroupIds = new Set(
-        objectPredicates
-          .map((p) => p.rowLevelPermissionPredicateGroupId)
-          .filter(isDefined),
-      );
-
-      const includeParentGroupsForObject = (groupId: string) => {
-        const group = predicateGroups.find((g) => g.id === groupId);
-        if (
-          isDefined(group?.parentRowLevelPermissionPredicateGroupId) &&
-          !objectUsedGroupIds.has(
-            group.parentRowLevelPermissionPredicateGroupId,
-          )
-        ) {
-          objectUsedGroupIds.add(
-            group.parentRowLevelPermissionPredicateGroupId,
-          );
-          includeParentGroupsForObject(
-            group.parentRowLevelPermissionPredicateGroupId,
-          );
-        }
-      };
-
-      for (const groupId of objectUsedGroupIds) {
-        includeParentGroupsForObject(groupId);
-      }
-
-      const objectPredicateGroups = predicateGroups.filter((group) =>
-        objectUsedGroupIds.has(group.id),
-      );
-
-      // OMNIA-CUSTOM: the rule grants only the operations restricted to matching records, every flag explicit (contract C1)
-      const { rowLevelPermissionRuleGrant } =
-        resolveObjectRecordsAccessForFilteredObject({
-          role: settingsDraftRole,
-          objectMetadataId,
-        });
-
-      await upsertRowLevelPermissionPredicates({
+      await upsertRowLevelPermissionRules({
         variables: {
           input: {
             roleId: targetRoleId,
             objectMetadataId,
-            predicates: objectPredicates.map((predicate) => ({
-              id: predicate.id,
-              fieldMetadataId: predicate.fieldMetadataId,
-              relationFieldMetadataId: predicate.relationFieldMetadataId,
-              operand: predicate.operand as RowLevelPermissionPredicateOperand,
-              value: predicate.value,
-              subFieldName: predicate.subFieldName,
-              workspaceMemberFieldMetadataId:
-                predicate.workspaceMemberFieldMetadataId,
-              workspaceMemberSubFieldName:
-                predicate.workspaceMemberSubFieldName,
-              rowLevelPermissionPredicateGroupId:
-                predicate.rowLevelPermissionPredicateGroupId,
-              positionInRowLevelPermissionPredicateGroup:
-                predicate.positionInRowLevelPermissionPredicateGroup,
-            })),
-            // OMNIA-CUSTOM: every rule flag explicit, create follows update (contract C1)
-            ...rowLevelPermissionRuleGrant,
-            predicateGroups: objectPredicateGroups.map((group) => ({
-              id: group.id,
-              objectMetadataId,
-              parentRowLevelPermissionPredicateGroupId:
-                group.parentRowLevelPermissionPredicateGroupId,
-              logicalOperator:
-                group.logicalOperator as RowLevelPermissionPredicateGroupLogicalOperator,
-              positionInRowLevelPermissionPredicateGroup:
-                group.positionInRowLevelPermissionPredicateGroup,
-            })),
+            rules: buildRowLevelPermissionRulesInput({
+              rules: rules.filter(isOfObject),
+              predicates: predicates.filter(isOfObject),
+              predicateGroups: predicateGroups.filter(isOfObject),
+            }),
           },
         },
         refetchQueries: [getOperationName(GET_ROLES) ?? ''],
@@ -478,7 +312,7 @@ export const useSaveDraftRoleToDB = ({
           upsertPermissionFlagsInput: {
             roleId: targetRoleId,
             permissionFlagKeys:
-              settingsDraftRole.permissionFlags?.map(
+              draftRole.permissionFlags?.map(
                 (permissionFlag) => permissionFlag.flag,
               ) ?? [],
           },
@@ -487,77 +321,67 @@ export const useSaveDraftRoleToDB = ({
       });
     }
 
-    if (shouldSyncObjectRecordsGrants) {
+    if (shouldUpsertObjectPermissions) {
       await upsertObjectPermissionsForRole(targetRoleId);
     }
 
-    if (isNonEmptyArray(fieldPermissionsToUpsert) === true) {
-      await upsertFieldPermissions({
-        variables: {
-          upsertFieldPermissionsInput: {
-            roleId: targetRoleId,
-            fieldPermissions:
-              fieldPermissionsToUpsert.map((fieldPermission) => ({
-                objectMetadataId: fieldPermission.objectMetadataId,
-                fieldMetadataId: fieldPermission.fieldMetadataId,
-                canReadFieldValue: fieldPermission.canReadFieldValue,
-                canUpdateFieldValue: fieldPermission.canUpdateFieldValue,
-              })) ?? [],
-          },
-        },
-        refetchQueries: [getOperationName(GET_ROLES) ?? ''],
-      });
+    await upsertFieldPermissionsForRole({
+      targetRoleId: targetRoleId,
+      fieldPermissions: fieldPermissionsToUpsert,
+    });
+
+    if (shouldUpsertRowLevelPermissionRules) {
+      await upsertRowLevelPermissionRulesForRole(targetRoleId);
     }
 
-    if (shouldSyncObjectRecordsGrants) {
-      await upsertRowLevelPermissionPredicatesForRole(targetRoleId);
-    }
+    await upsertFieldPermissionsForRole({
+      targetRoleId: targetRoleId,
+      fieldPermissions: ruleFieldPermissionsToUpsert,
+    });
   };
 
   const assignEntitiesToRole = async (targetRoleId: string) => {
     if (
       isDefined(dirtyFields.workspaceMembers) &&
-      settingsDraftRole.canBeAssignedToUsers
+      draftRole.canBeAssignedToUsers
     ) {
       await addWorkspaceMembersToRole({
         roleId: targetRoleId,
-        workspaceMemberIds: settingsDraftRole.workspaceMembers.map(
+        workspaceMemberIds: draftRole.workspaceMembers.map(
           (member) => member.id,
         ),
       });
     }
 
-    if (
-      isDefined(dirtyFields.agents) &&
-      settingsDraftRole.canBeAssignedToAgents
-    ) {
+    if (isDefined(dirtyFields.agents) && draftRole.canBeAssignedToAgents) {
       await addAgentsToRole({
         roleId: targetRoleId,
-        agentIds: settingsDraftRole.agents.map((agent) => agent.id),
+        agentIds: draftRole.agents.map((agent) => agent.id),
       });
     }
 
-    if (
-      isDefined(dirtyFields.apiKeys) &&
-      settingsDraftRole.canBeAssignedToApiKeys
-    ) {
+    if (isDefined(dirtyFields.apiKeys) && draftRole.canBeAssignedToApiKeys) {
       await addApiKeysToRole({
         roleId: targetRoleId,
-        apiKeyIds: settingsDraftRole.apiKeys.map((apiKey) => apiKey.id),
+        apiKeyIds: draftRole.apiKeys.map((apiKey) => apiKey.id),
       });
     }
   };
 
   const saveDraftRoleToDB = async () => {
-    removeUselessFieldPermissions();
-
     const savedRoleId = isCreateMode
       ? await createNewRole()
       : await updateExistingRole();
 
-    if (isDefined(savedRoleId) && isDefined(onSuccess)) {
+    if (!isDefined(savedRoleId)) {
+      return;
+    }
+
+    if (isDefined(onSuccess)) {
       await onSuccess(savedRoleId);
     }
+
+    return refreshPersistedRole();
   };
 
   return {
