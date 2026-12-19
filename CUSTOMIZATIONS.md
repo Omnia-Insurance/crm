@@ -108,6 +108,7 @@ Schema and data changes ship as upgrade commands, never as TypeORM migrations. E
 | W14 | workspace, `('2.58.0', 1798100004000)` | `OmniaSetAsideRelationSubFieldColumnsCommand` | Soft-deletes the live relation sub-field view columns with a fixed marker `deletedAt`, so upstream's 2.59 `(fieldMetadataId, viewId)` unique index can be built (contract C6 retired) |
 | W15 | workspace, `('2.59.0', 1798100005000)` | `OmniaConvertRelationSubFieldColumnsCommand` | After the 2.59 instance steps, rebuilds each marked column as a non-canonical lookup column and hard-deletes the marked rows. Relation-typed sub-fields read stored TEXT formula helpers: `person.leadSourceName`, `person.familyMemberNames`, `product.productTypeName`, `product.policyNames` (`join` keeps 50 values). Turns `IS_FORMULA_FIELD_ENABLED` on only while creating them |
 | W16 | instance fast, `('2.69.0', 1798100006000)` | `OmniaDropRetiredSidebarAndSubFieldColumnsFastInstanceCommand` | Drops `role.showAllObjectsInSidebar`, `objectPermission.showInSidebar` and `viewField.subFieldName`; `down` restores the columns, not their values |
+| W17 | workspace, `('2.69.0', 1798100007000)` | `OmniaReverifyPermissionsUpgradeCommand` | W9's verification again as the last 2.69 workspace step, on the state 2.59 to 2.69 left behind; a violation fails the upgrade before traffic |
 
 ### Legacy TypeORM migrations (frozen)
 
