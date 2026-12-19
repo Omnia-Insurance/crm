@@ -56,6 +56,4 @@ export enum SidePanelPages {
   ShareRecord = 'share-record',
   SnoozeAiChat = 'snooze-ai-chat',
   AssignAiChat = 'assign-ai-chat',
-  // OMNIA-CUSTOM: audit-task comments for a reconciliation review item.
-  ReviewItemComments = 'review-item-comments',
 }

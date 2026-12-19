@@ -2,18 +2,13 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { WorkspaceIteratorModule } from 'src/database/commands/command-runners/workspace-iterator.module';
-import { AdoptBrokerageAppCommand } from 'src/database/commands/custom/adopt-brokerage-app.command';
-import { BackfillReconciliationDecisionRulesCommand } from 'src/database/commands/custom/backfill-reconciliation-decision-rules.command';
 import { BackfillTimeCardsCommand } from 'src/database/commands/custom/backfill-time-cards.command';
 import { ComputeAgentRollupsCommand } from 'src/database/commands/custom/compute-agent-rollups.command';
 import { MergeDuplicateLeadsCommand } from 'src/database/commands/custom/merge-duplicate-leads.command';
 import { RunLegacyTypeOrmMigrationsCommand } from 'src/database/commands/custom/run-legacy-typeorm-migrations.command';
-import { SeedAmbetterCarrierConfigCommand } from 'src/database/commands/custom/seed-ambetter-carrier-config.command';
-import { SeedCarrierConfigCommand } from 'src/database/commands/custom/seed-carrier-config.command';
 import { SeedConvosoCallPipelineCommand } from 'src/database/commands/custom/seed-convoso-call-pipeline.command';
 import { SeedConvosoTimeCardPipelineCommand } from 'src/database/commands/custom/seed-convoso-time-card-pipeline.command';
 import { SeedHealthSherpaPipelineCommand } from 'src/database/commands/custom/seed-healthsherpa-pipeline.command';
-import { SeedReconciliationObjectsCommand } from 'src/database/commands/custom/seed-reconciliation-objects.command';
 import { SyncDashboardAudienceCommand } from 'src/database/commands/custom/sync-dashboard-audience.command';
 import { OmniaVerifyPermissionsCommand } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/omnia-verify-permissions.command';
 import { OmniaPermissionsVerificationService } from 'src/database/commands/upgrade-version-command/omnia/verify-permissions/services/omnia-permissions-verification.service';
@@ -33,7 +28,6 @@ import { WorkspaceCacheModule } from 'src/engine/workspace-cache/workspace-cache
 import { AgentRollupModule } from 'src/modules/agent-rollup/agent-rollup.module';
 import { LeadDeduplicationModule } from 'src/modules/lead/lead-deduplication.module';
 import { DashboardAudienceModule } from 'src/modules/dashboard/dashboard-audience/dashboard-audience.module';
-import { ReconciliationCoreModule } from 'src/modules/reconciliation/reconciliation-core.module';
 
 @Module({
   imports: [
@@ -53,23 +47,17 @@ import { ReconciliationCoreModule } from 'src/modules/reconciliation/reconciliat
     IngestionPipelineModule,
     LeadDeduplicationModule,
     ObjectMetadataModule,
-    ReconciliationCoreModule,
     WorkspaceCacheModule,
     WorkspaceIteratorModule,
   ],
   providers: [
-    AdoptBrokerageAppCommand,
-    BackfillReconciliationDecisionRulesCommand,
     BackfillTimeCardsCommand,
     ComputeAgentRollupsCommand,
     MergeDuplicateLeadsCommand,
     RunLegacyTypeOrmMigrationsCommand,
-    SeedAmbetterCarrierConfigCommand,
-    SeedCarrierConfigCommand,
     SeedConvosoCallPipelineCommand,
     SeedConvosoTimeCardPipelineCommand,
     SeedHealthSherpaPipelineCommand,
-    SeedReconciliationObjectsCommand,
     SyncDashboardAudienceCommand,
     OmniaVerifyPermissionsCommand,
     OmniaPermissionsVerificationService,

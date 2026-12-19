@@ -3784,8 +3784,6 @@ export type Mutation = {
   assignRoleToApiKey: Scalars['Boolean']['output'];
   attachRecordToInboxThread: Scalars['Boolean']['output'];
   authorizeApp: AuthorizeApp;
-  batchApplyReviewItems: StartReconciliationResult;
-  batchApproveReviewItems: StartReconciliationResult;
   cancelImportJob: ImportJob;
   cancelMessageCampaign: CancelMessageCampaignOutputDto;
   cancelSwitchBillingInterval: BillingUpdate;
@@ -4001,8 +3999,6 @@ export type Mutation = {
   snoozeAgentChatThreadInChannel: Scalars['Boolean']['output'];
   startChannelSync: ChannelSyncSuccess;
   startImportJob: ImportJob;
-  startReconciliationMatching: StartReconciliationResult;
-  startReconciliationParsing: StartReconciliationResult;
   startWorkspaceSetupChat: StartWorkspaceSetupChatResult;
   stopAgentChatStream: Scalars['Boolean']['output'];
   stopGenerate: Scalars['Boolean']['output'];
@@ -4176,21 +4172,6 @@ export type MutationAuthorizeAppArgs = {
   redirectUrl: Scalars['String']['input'];
   scope?: InputMaybe<Scalars['String']['input']>;
   state?: InputMaybe<Scalars['String']['input']>;
-};
-
-
-export type MutationBatchApplyReviewItemsArgs = {
-  action: Scalars['String']['input'];
-  minConfidence?: InputMaybe<Scalars['Float']['input']>;
-  reconciliationId: Scalars['UUID']['input'];
-  reviewItemIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
-};
-
-
-export type MutationBatchApproveReviewItemsArgs = {
-  minConfidence?: InputMaybe<Scalars['Float']['input']>;
-  reconciliationId: Scalars['UUID']['input'];
-  reviewItemIds?: InputMaybe<Array<Scalars['UUID']['input']>>;
 };
 
 
@@ -5258,16 +5239,6 @@ export type MutationStartImportJobArgs = {
 };
 
 
-export type MutationStartReconciliationMatchingArgs = {
-  reconciliationId: Scalars['UUID']['input'];
-};
-
-
-export type MutationStartReconciliationParsingArgs = {
-  reconciliationId: Scalars['UUID']['input'];
-};
-
-
 export type MutationStartWorkspaceSetupChatArgs = {
   companyContext?: InputMaybe<Scalars['JSON']['input']>;
   personContext?: InputMaybe<Scalars['JSON']['input']>;
@@ -6191,7 +6162,6 @@ export enum PermissionFlagType {
   LAYOUTS = 'LAYOUTS',
   MARKETPLACE_APPS = 'MARKETPLACE_APPS',
   PROFILE_INFORMATION = 'PROFILE_INFORMATION',
-  RECONCILIATION = 'RECONCILIATION',
   ROLES = 'ROLES',
   SECURITY = 'SECURITY',
   SEND_EMAIL_TOOL = 'SEND_EMAIL_TOOL',
@@ -6497,7 +6467,6 @@ export type Query = {
   usageQuotaDefinitions: UsageQuotaDefinitions;
   usageQuotaScopeConsumption?: Maybe<UsageQuotaScopeConsumption>;
   usageQuotasWithConsumption: Array<UsageQuotaWithConsumption>;
-  validateCarrierConfig: ValidateCarrierConfigResult;
   validatePasswordResetToken: ValidatePasswordResetToken;
   validationRules: Array<ValidationRule>;
   validationRulesReadingField: Array<ValidationRule>;
@@ -7051,11 +7020,6 @@ export type QueryTwoFactorAuthenticationRecoveryStatusArgs = {
 
 export type QueryUsageQuotaScopeConsumptionArgs = {
   input: UsageQuotaScopeInput;
-};
-
-
-export type QueryValidateCarrierConfigArgs = {
-  carrierConfigId: Scalars['UUID']['input'];
 };
 
 
@@ -7672,13 +7636,6 @@ export type StandaloneRichTextConfiguration = {
   __typename?: 'StandaloneRichTextConfiguration';
   body: RichTextBody;
   configurationType: WidgetConfigurationType;
-};
-
-export type StartReconciliationResult = {
-  __typename?: 'StartReconciliationResult';
-  reconciliationId: Scalars['String']['output'];
-  status: Scalars['String']['output'];
-  success: Scalars['Boolean']['output'];
 };
 
 export type StartWorkspaceSetupChatResult = {
@@ -8946,17 +8903,6 @@ export type UserWorkspace = {
 export type ValidateApprovedAccessDomainInput = {
   approvedAccessDomainId: Scalars['UUID']['input'];
   validationToken: Scalars['String']['input'];
-};
-
-export type ValidateCarrierConfigResult = {
-  __typename?: 'ValidateCarrierConfigResult';
-  engineId?: Maybe<Scalars['String']['output']>;
-  errors: Array<Scalars['String']['output']>;
-  headersChecked: Scalars['Boolean']['output'];
-  requiredRolesMissing: Array<Scalars['String']['output']>;
-  startDate?: Maybe<Scalars['String']['output']>;
-  valid: Scalars['Boolean']['output'];
-  warnings: Array<Scalars['String']['output']>;
 };
 
 export type ValidatePasswordResetToken = {

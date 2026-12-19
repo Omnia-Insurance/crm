@@ -12,9 +12,6 @@ import { singleRecordPickerSelectedIdComponentState } from '@/object-record/reco
 import { getRecordFieldCardRelationPickerDropdownId } from '@/object-record/record-show/utils/getRecordFieldCardRelationPickerDropdownId';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
 import { getForeignKeyNameFromRelationFieldName } from '@/object-record/utils/getForeignKeyNameFromRelationFieldName';
-import { ReconciliationRelationDiffsScope } from '@/reconciliation/components/ReconciliationRelationDiffsScope';
-import { ReconciliationRelationNameDiffChip } from '@/reconciliation/components/ReconciliationRelationNameDiffChip';
-import { ReconciliationDiffsContext } from '@/reconciliation/contexts/ReconciliationDiffsContext';
 import { DropdownContent } from '@/ui/layout/dropdown/components/DropdownContent';
 import { DropdownRoot } from '@/ui/layout/dropdown/components/DropdownRoot';
 import { GenericDropdownContentWidth } from '@/ui/layout/dropdown/constants/GenericDropdownContentWidth';
@@ -26,7 +23,6 @@ import { useCallback, useContext } from 'react';
 import {
   computeMorphRelationGqlFieldName,
   CustomError,
-  isDefined,
 } from 'twenty-shared/utils';
 import { doNotTranslate } from 'twenty-shared/i18n';
 import { LightIconButton } from 'twenty-ui/components/input';
@@ -79,10 +75,6 @@ export const RecordDetailRelationRecordsListItem = ({
   } = useContext(FieldContext);
 
   const { onSubmit } = useContext(FieldInputEventContext);
-
-  // OMNIA-CUSTOM: the reconciliation review annotates relation chips and the
-  // expanded record with BOB diffs; null everywhere else.
-  const reconciliationDiffs = useContext(ReconciliationDiffsContext);
 
   const { relationType, objectMetadataNameSingular } =
     fieldDefinition.metadata as FieldRelationMetadata;
@@ -183,21 +175,10 @@ export const RecordDetailRelationRecordsListItem = ({
   return (
     <>
       <RecordDetailRecordsListItemContainer data-testid="record-detail-records-list-item">
-        {/* OMNIA-CUSTOM: name diff (old -> new, Accept/Undo) on the review page */}
-        {isDefined(reconciliationDiffs) ? (
-          <ReconciliationRelationNameDiffChip
-            relationRecord={relationRecord}
-            relationObjectMetadataNameSingular={
-              relationObjectMetadataItem.nameSingular
-            }
-            relationFieldName={fieldDefinition.metadata.fieldName}
-          />
-        ) : (
-          <RecordChip
-            record={relationRecord}
-            objectNameSingular={relationObjectMetadataItem.nameSingular}
-          />
-        )}
+        <RecordChip
+          record={relationRecord}
+          objectNameSingular={relationObjectMetadataItem.nameSingular}
+        />
         <StyledClickableZone onClick={handleClick} data-testid="expand-button">
           <StyledHoverRevealedAction className="displayOnHover">
             <LightIconButton emphasis="subtle" aria-label={t`Expand relation`}>
@@ -239,16 +220,11 @@ export const RecordDetailRelationRecordsListItem = ({
       </RecordDetailRecordsListItemContainer>
       <Collapsible.Root open={isExpanded}>
         <Collapsible.Panel containAnimation={false}>
-          {/* OMNIA-CUSTOM: re-roots `<relation>.*` review diffs on the related record */}
-          <ReconciliationRelationDiffsScope
-            relationFieldName={fieldDefinition.metadata.fieldName}
-          >
-            <RecordFieldList
-              instanceId={`${scopeInstanceId}-relation-${relationRecord.id}`}
-              objectNameSingular={relationObjectMetadataNameSingular}
-              objectRecordId={relationRecord.id}
-            />
-          </ReconciliationRelationDiffsScope>
+          <RecordFieldList
+            instanceId={`${scopeInstanceId}-relation-${relationRecord.id}`}
+            objectNameSingular={relationObjectMetadataNameSingular}
+            objectRecordId={relationRecord.id}
+          />
         </Collapsible.Panel>
       </Collapsible.Root>
     </>

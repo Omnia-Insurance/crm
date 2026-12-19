@@ -26,8 +26,6 @@ import { type PermissionsPrincipalsWithRolesContext } from 'src/engine/permissio
 import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
 import { type WorkspaceEventBatch } from 'src/engine/workspace-event-emitter/types/workspace-event-batch.type';
 import { filterTimelineActivityEventsDescribingReadableRecords } from 'src/modules/timeline/utils/filter-timeline-activity-events-describing-readable-records.util';
-// OMNIA-CUSTOM: carrier book-of-business attachments (PHI)
-import { filterReconciliationAttachmentEvents } from 'src/modules/reconciliation/utils/filter-reconciliation-attachment-events.util';
 
 type EventBatchAccessLoaders = {
   loadMetadataMaps: () => Promise<PermissionsMetadataMaps>;
@@ -84,7 +82,7 @@ export class RecordEventPermissionsReadService {
     const readableRecordIds = await findReadableRecordIdsInBatch(principals);
     // OMNIA-CUSTOM: a timeline activity event carries the diff and name of the records it describes,
     // so it reaches only readers of those records (Omnia runs without related record paths)
-    const timelineReadableEvents =
+    const readableEvents =
       await filterTimelineActivityEventsDescribingReadableRecords({
         events: events.filter((event) => readableRecordIds.has(event.recordId)),
         objectMetadata: eventBatch.objectMetadata,
@@ -92,14 +90,6 @@ export class RecordEventPermissionsReadService {
         flatObjectMetadataMaps: metadataMaps.flatObjectMetadataMaps,
         recordPermissionsReadService: this.recordPermissionsReadService,
       });
-    // OMNIA-CUSTOM: a reconciliation source file reaches only readers of the reconciliation objects,
-    // as in query results (restrictReconciliationAttachments)
-    const readableEvents = filterReconciliationAttachmentEvents({
-      events: timelineReadableEvents,
-      objectMetadata: eventBatch.objectMetadata,
-      principals,
-      metadataMaps,
-    });
 
     return omitUnreadableFieldsFromEvents({
       fieldsHiddenOnMatchingRecords: await resolveFieldsHiddenOnMatchingRecords(

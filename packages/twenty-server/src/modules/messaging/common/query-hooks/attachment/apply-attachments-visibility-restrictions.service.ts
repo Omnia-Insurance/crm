@@ -8,13 +8,12 @@ import { In, IsNull, Not } from 'typeorm';
 
 import { CommonRecordVisibilityService } from 'src/engine/api/common/common-record-visibility/common-record-visibility.service';
 import { type RecordVisibilityRestrictionHandler } from 'src/engine/api/common/common-record-visibility/types/record-visibility-restriction-handler.type';
+import { type WorkspaceAuthContext } from 'src/engine/core-modules/auth/types/workspace-auth-context.type';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceCacheService } from 'src/engine/workspace-cache/services/workspace-cache.service';
 import { type AttachmentWorkspaceEntity } from 'src/modules/attachment/standard-objects/attachment.workspace-entity';
 import { ApplyMessagesVisibilityRestrictionsService } from 'src/modules/messaging/common/query-hooks/message/apply-messages-visibility-restrictions.service';
-// OMNIA-CUSTOM: reconciliation source files (PHI)
-import { restrictReconciliationAttachments } from 'src/modules/reconciliation/utils/restrict-reconciliation-attachments.util';
 
 const RESTRICTED_ATTACHMENT_FIELD_NAMES = ['name', 'fullPath', 'file'];
 
@@ -40,14 +39,10 @@ export class ApplyAttachmentsVisibilityRestrictionsService
   public async applyVisibilityRestrictions({
     records,
     authContext,
-    // OMNIA-CUSTOM: read by the reconciliation source-file restriction below (renamed: the body
-    // declares its own flatFieldMetadataMaps)
-    recordReadRestrictions,
-    flatObjectMetadataMaps,
-    flatFieldMetadataMaps: flatFieldMetadataMapsOrm,
-  }: Parameters<
-    RecordVisibilityRestrictionHandler['applyVisibilityRestrictions']
-  >[0]): Promise<void> {
+  }: {
+    records: ObjectRecord[];
+    authContext: WorkspaceAuthContext;
+  }): Promise<void> {
     const restrictableAttachments = records.filter((attachment) =>
       RESTRICTED_ATTACHMENT_FIELD_NAMES.some(
         (fieldName) => fieldName in attachment,
@@ -57,16 +52,6 @@ export class ApplyAttachmentsVisibilityRestrictionsService
     if (restrictableAttachments.length === 0) {
       return;
     }
-
-    // OMNIA-CUSTOM: carrier book-of-business files (PHI) stay as admin-only as the reconciliation objects
-    await restrictReconciliationAttachments({
-      attachments: restrictableAttachments,
-      recordReadRestrictions,
-      flatObjectMetadataMaps,
-      flatFieldMetadataMaps: flatFieldMetadataMapsOrm,
-      workspaceId: authContext.workspace.id,
-      workspaceOrmManager: this.workspaceOrmManager,
-    });
 
     // targetMessageId only exists once the workspace upgrade has run
     const { flatFieldMetadataMaps } =

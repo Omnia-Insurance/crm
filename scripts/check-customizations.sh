@@ -189,10 +189,6 @@ check_file_contains \
   "AgentProfileModule must register through OmniaModulesModule"
 check_file_contains \
   "packages/twenty-server/src/modules/omnia/omnia-modules.module.ts" \
-  "ReconciliationModule" \
-  "ReconciliationModule must register through OmniaModulesModule"
-check_file_contains \
-  "packages/twenty-server/src/modules/omnia/omnia-modules.module.ts" \
   "DashboardAudienceModule" \
   "DashboardAudienceModule must register through OmniaModulesModule so the role listener loads"
 check_file_contains \
@@ -305,10 +301,6 @@ check_file_contains \
   "packages/twenty-server/src/engine/core-modules/message-queue/message-queue.constants.ts" \
   "ingestionQueue = 'ingestion-queue'" \
   "MessageQueue must keep ingestionQueue with prod's Redis key prefix"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/message-queue/message-queue.constants.ts" \
-  "reconciliationQueue = 'reconciliation-queue'" \
-  "MessageQueue must keep reconciliationQueue with prod's Redis key prefix"
 check_file_not_contains \
   "packages/twenty-server/src/engine/core-modules/message-queue/message-queue.constants.ts" \
   "exportQueue = " \
@@ -321,10 +313,6 @@ check_file_contains \
   "packages/twenty-server/src/engine/core-modules/message-queue/message-queue-worker-config.constant.ts" \
   "[MessageQueue.ingestionQueue]" \
   "Ingestion queue worker config (concurrency 1, 2 min lock)"
-check_file_contains \
-  "packages/twenty-server/src/engine/core-modules/message-queue/message-queue-worker-config.constant.ts" \
-  "[MessageQueue.reconciliationQueue]" \
-  "Reconciliation queue worker config (concurrency 1, 5 min lock, never re-queued on stall)"
 check_file_contains \
   "packages/twenty-server/src/engine/core-modules/message-queue/message-queue-worker-config.constant.ts" \
   "lockDuration: 300_000" \
@@ -487,14 +475,6 @@ check_file_contains \
   "OmniaCommandModule must register the Time Card backfill"
 check_file_contains \
   "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
-  "SeedCarrierConfigCommand" \
-  "OmniaCommandModule must register the generic carrier-config seed"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
-  "SeedAmbetterCarrierConfigCommand" \
-  "OmniaCommandModule must register the Ambetter carrier-config seed"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
   "OmniaVerifyPermissionsCommand," \
   "workspace:omnia-verify-permissions must be registered (C7); it re-verifies RLS and PHI grants after app installs and syncs"
 check_file_contains \
@@ -517,10 +497,6 @@ check_file_not_contains \
   "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
   "ReviewItemService" \
   "OmniaCommandModule must not re-provide the reconciliation services (every CLI command, the Helm migration job included, fails DI)"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
-  "ReconciliationCoreModule," \
-  "OmniaCommandModule must import ReconciliationCoreModule; local copies of the reconciliation services cannot resolve the lockdown's dependencies and every CLI command fails at boot"
 check_file_not_contains \
   "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
   "ReconciliationObjectLockdownService" \
@@ -537,18 +513,6 @@ check_file_contains \
   "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
   "ImportJobValidatedRowsRetentionModule," \
   "OmniaCommandModule must import and export ImportJobValidatedRowsRetentionModule so CronRegisterAllCommand can inject the Q22 retention cron command"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
-  "AdoptBrokerageAppCommand" \
-  "Brokerage adoption command must be registered in OmniaCommandModule"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
-  "SeedReconciliationObjectsCommand" \
-  "OmniaCommandModule must register SeedReconciliationObjectsCommand"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
-  "BackfillReconciliationDecisionRulesCommand" \
-  "OmniaCommandModule must register learned reconciliation rule backfill command"
 check_file_contains \
   "packages/twenty-server/src/database/commands/custom/omnia-command.module.ts" \
   "SyncDashboardAudienceCommand" \
@@ -1366,25 +1330,14 @@ check_file_contains \
   "W6 must stay registered so every gated role's dashboard audience rule is normalized before W9"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/omnia-upgrade-version-command.module.ts" \
-  "OmniaReconciliationObjectLockdownCommand," \
-  "W7 must stay registered so every non-admin role is locked out of the reconciliation objects (PHI) before W9"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/omnia-upgrade-version-command.module.ts" \
   "DashboardAudienceModule," \
   "OmniaUpgradeVersionCommandModule must import DashboardAudienceModule so W6 resolves DashboardAudienceRoleSyncService"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/omnia-upgrade-version-command.module.ts" \
-  "ReconciliationObjectLockdownModule," \
-  "OmniaUpgradeVersionCommandModule must import ReconciliationObjectLockdownModule so W7 resolves its service"
 check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/__tests__/2-58-workspace-command-1794500002000-omnia-set-recording-field-display-as-audio.command.spec.ts" \
   "Omnia test from the v2.58 merge (G2): 2-58-workspace-command-1794500002000-omnia-set-recording-field-display-as-audio.command.spec.ts"
 check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/__tests__/2-58-workspace-command-1794500005000-omnia-sync-dashboard-audience.command.spec.ts" \
   "Omnia test from the v2.58 merge (G2): 2-58-workspace-command-1794500005000-omnia-sync-dashboard-audience.command.spec.ts"
-check_file_exists \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/__tests__/2-58-workspace-command-1794500006000-omnia-reconciliation-object-lockdown.command.spec.ts" \
-  "Omnia test from the v2.58 merge (G2): 2-58-workspace-command-1794500006000-omnia-reconciliation-object-lockdown.command.spec.ts"
 check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/__tests__/2-8-instance-command-fast-1798100000000-omnia-finalize-role-permission-flag-cutover-catch-up.spec.ts" \
   "Omnia test from the v2.58 merge (G2): 2-8-instance-command-fast-1798100000000-omnia-finalize-role-permission-flag-cutover-catch-up.spec.ts"
@@ -1497,14 +1450,6 @@ check_file_contains \
   "The ingestion push webhook is public by design (the handler checks the pipeline's shared secret); keep its snapshot line"
 check_file_contains \
   "packages/twenty-server/test/integration/endpoint-permissions/__snapshots__/endpoint-permission-declarations.integration-spec.ts.snap" \
-  'ReconciliationResolver.batchApplyReviewItems {"acceptedAuthPrincipals":{"apiKey":false,"application":{"withAgent":false,"withUser":false,"withoutUser":false},"oauthClient":{"withUser":false,"withoutUser":false},"userSession":{"impersonated":true,"playground":false,"standard":true,"workspaceAgnostic":false}},"applicationTarget":null,"requiredFeatureFlags":[],"requiredPermissionFlags":["RECONCILIATION"]}' \
-  "Endpoint permission snapshot must keep the 5 ReconciliationResolver operations at user sessions only plus the RECONCILIATION flag"
-check_file_contains \
-  "packages/twenty-server/test/integration/endpoint-permissions/__snapshots__/endpoint-permission-declarations.integration-spec.ts.snap" \
-  'ReconciliationResolver.validateCarrierConfig {"acceptedAuthPrincipals":{"apiKey":false,' \
-  "Endpoint permission snapshot must list every ReconciliationResolver operation (validateCarrierConfig included)"
-check_file_contains \
-  "packages/twenty-server/test/integration/endpoint-permissions/__snapshots__/endpoint-permission-declarations.integration-spec.ts.snap" \
   'OmniaSiblingSessionResolver.refreshOmniaSiblingSession {"acceptedAuthPrincipals":{"apiKey":false,"application":{"withAgent":false,"withUser":false,"withoutUser":false},"oauthClient":{"withUser":false,"withoutUser":false},"userSession":{"impersonated":true,"playground":false,"standard":true,"workspaceAgnostic":false}},"applicationTarget":null,"requiredFeatureFlags":[],"requiredPermissionFlags":[]}' \
   "refreshOmniaSiblingSession mints a bearer token: user sessions only (standard and impersonated), never API keys, OAuth clients, applications or playground; after an upstream merge re-add the line or regenerate with -u and review"
 
@@ -1598,22 +1543,6 @@ check_file_contains \
   "packages/twenty-server/src/engine/permissions/setting-permissions.service.ts" \
   "Object.values(PermissionFlagType)" \
   "Default permission flags derive from the enum, so RECONCILIATION is denied by default (C8; replaces the deleted permissions.service.ts entry)"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/reconciliation.resolver.ts" \
-  "NoPermissionGuard" \
-  "Reconciliation resolver must never regress to NoPermissionGuard (any member could trigger CRM writes)"
-check_file_contains \
-  "packages/twenty-shared/src/constants/PermissionFlagType.ts" \
-  "RECONCILIATION = 'RECONCILIATION'" \
-  "PermissionFlagType must include the OMNIA RECONCILIATION settings flag"
-check_file_contains \
-  "packages/twenty-shared/src/constants/SystemPermissionFlag.ts" \
-  "RECONCILIATION:" \
-  "SystemPermissionFlag must map the RECONCILIATION flag to its universal identifier"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/permission-flag/constants/standard-permission-flag-definitions.constant.ts" \
-  "PermissionFlagType.RECONCILIATION" \
-  "Standard permission flag definitions must include RECONCILIATION metadata (exhaustive Record over the enum)"
 check_file_contains \
   "packages/twenty-server/src/engine/metadata-modules/permission-flag/constants/__tests__/standard-permission-flag-definitions.constant.spec.ts" \
   "OMNIA-CUSTOM: the 2-6 and 2-53 backfills seed this flag from the definitio" \
@@ -2089,6 +2018,29 @@ check_file_contains \
   "OmniaDropFieldMetadataRequiredConditionCommand," \
   "W12 must be provided by OmniaUpgradeVersionCommandModule"
 
+echo "--- Omnia upgrade command W13: retire reconciliation ---"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1798100003000-omnia-drop-reconciliation.command.ts" \
+  "@RegisteredWorkspaceCommand('2.58.0', 1798100003000)" \
+  "W13 must retire reconciliation after W12"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1798100003000-omnia-drop-reconciliation.command.ts" \
+  "fileFolder: FileFolder.FilesField" \
+  "W13 must delete the stored carrier files (PHI), not only their attachment rows"
+check_file_contains \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/omnia-upgrade-version-command.module.ts" \
+  "OmniaDropReconciliationCommand," \
+  "W13 must be provided by OmniaUpgradeVersionCommandModule"
+check_file_exists \
+  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/__tests__/2-58-workspace-command-1798100003000-omnia-drop-reconciliation.command.spec.ts" \
+  "W13 spec: files destroyed before objects, flag grants scoped, dry run inert"
+check_file_not_exists \
+  "packages/twenty-server/src/modules/reconciliation" \
+  "Reconciliation is retired (2026-12-18); do not re-add it"
+check_file_not_exists \
+  "packages/twenty-apps/internal/brokerage" \
+  "Brokerage is retired (2026-12-18); do not re-add it"
+
 echo "--- Omnia upgrade command W11: lead source cost per lead ---"
 check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1796660572126-omnia-add-lead-source-cost-per-lead-field.command.ts" \
@@ -2102,10 +2054,6 @@ check_file_contains \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1796660572126-omnia-add-lead-source-cost-per-lead-field.command.ts" \
   "854e7e0f-1a3b-49f2-a7e7-b2691c845364" \
   "W11 must create the field under the Brokerage app's LEAD_SOURCE_COST_PER_LEAD_FIELD_ID"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/constants/universal-identifiers.ts" \
-  "854e7e0f-1a3b-49f2-a7e7-b2691c845364" \
-  "Brokerage LEAD_SOURCE_COST_PER_LEAD_FIELD_ID must match the field W11 creates"
 check_file_exists \
   "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/__tests__/2-58-workspace-command-1796660572126-omnia-add-lead-source-cost-per-lead-field.command.spec.ts" \
   "W11 spec must exist"
@@ -2754,21 +2702,10 @@ check_file_contains \
 check_file_exists \
   "packages/twenty-shared/src/utils/auth/__tests__/derive-trusted-redirect-domain.test.ts" \
   "Redirect trust spec (https requirement, javascript: rejection)"
-check_file_exists \
-  "packages/twenty-shared/src/constants/ReconciliationDefaultAutoMatchThreshold.ts" \
-  "Shared reconciliation auto-match threshold (client/server parity)"
-check_file_contains \
-  "packages/twenty-shared/src/constants/SystemPermissionFlag.ts" \
-  "RECONCILIATION: '091125f0-bdb5-4c67-944f-8c4c66de4a76'" \
-  "RECONCILIATION must keep the universal identifier already stored in prod rows (contract C8)"
 check_file_not_contains \
   "packages/twenty-shared/src/constants/ToolPermissionFlags.ts" \
   "RECONCILIATION" \
   "RECONCILIATION is a settings flag and must never be in TOOL_PERMISSION_FLAGS (C8)"
-check_file_contains \
-  "packages/twenty-shared/src/constants/index.ts" \
-  "RECONCILIATION_DEFAULT_AUTO_MATCH_THRESHOLD" \
-  "Generated constants barrel must export the Omnia constants (rerun nx run twenty-shared:generateBarrels)"
 check_file_contains \
   "packages/twenty-shared/src/utils/index.ts" \
   "normalizeUsState" \
@@ -2779,19 +2716,6 @@ check_file_exists \
 
 echo ""
 echo "--- Reconciliation shared helpers and constants ---"
-check_file_exists \
-  "packages/twenty-shared/src/utils/composite/promotePrimaryToAdditional.ts" \
-  "Shared helper used by frontend + backend reconciliation Accept paths"
-check_file_exists \
-  "packages/twenty-shared/src/utils/reconciliation/coerceFieldDiffValueForRecordUpdate.ts" \
-  "Shared helper must coerce reconciliation diff strings before numeric record updates"
-check_file_contains \
-  "packages/twenty-shared/src/constants/ReconciliationAutoApplyBlockingFlags.ts" \
-  "NAME_MISMATCH" \
-  "Shared blocking-flag list must exclude name-mismatch items from default batch apply (moved from ReconciliationReviewBody 2026-06-11, audit item 2.7)"
-check_file_exists \
-  "packages/twenty-shared/src/constants/ReconciliationAutoApplyBlockingFlags.ts" \
-  "Shared blocking-flag list (client/server parity for batch apply scope)"
 
 # ======================================================================
 # Server metadata: requiredCondition, view-field sub-fields, nav targets, ingestion pipelines
@@ -4060,113 +3984,6 @@ check_file_exists \
 
 echo ""
 echo "--- Reconciliation pipeline on ORM v2 (2.58 merge) ---"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/data.service.ts" \
-  "global-workspace-datasource" \
-  "Reconciliation data service must use WorkspaceOrmManager (ORM v1 global datasource is gone in v2.58)"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/mutation.service.ts" \
-  "global-workspace-datasource" \
-  "Reconciliation mutation service must use WorkspaceOrmManager (ORM v1 global datasource is gone in v2.58)"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/decision-rule.service.ts" \
-  "global-workspace-datasource" \
-  "Decision-rule service must use WorkspaceOrmManager (ORM v1 global datasource is gone in v2.58)"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/carrier-config-validation.service.ts" \
-  "global-workspace-datasource" \
-  "Carrier-config validation service must use WorkspaceOrmManager (ORM v1 global datasource is gone in v2.58)"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/query-hooks/carrier-config-update-one.pre-query.hook.ts" \
-  "global-workspace-datasource" \
-  "carrierConfig rename guard must use WorkspaceOrmManager (ORM v1 global datasource is gone in v2.58)"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/query-hooks/carrier-config-query-hook.module.ts" \
-  "GlobalWorkspaceDataSourceModule" \
-  "CarrierConfigQueryHookModule must not import the deleted GlobalWorkspaceDataSourceModule (TwentyOrmModule is global)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/decision-rule.service.ts" \
-  "const [rule] = await ruleRepo.save(" \
-  "WorkspaceRepository.save returns an array: a new learned rule must be destructured, or its id is undefined and items link to nothing"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/data.service.ts" \
-  "policy?.leadId" \
-  "getLeadIdForPolicy must read the lead foreign key (the lead relation is not loaded, so lead.id was always null)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/data.service.ts" \
-  "relations: ['lead']" \
-  "Phase-2 enrichment must load the lead through find relations (ORM v2 path), not a TypeORM query-builder join"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/data.service.ts" \
-  "leftJoinAndSelect" \
-  "Phase-2 enrichment must not use the ORM v1 leftJoinAndSelect query builder"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/data.service.ts" \
-  "getLiveRelation" \
-  "Matching must ignore soft-deleted leads and agents (ORM v2 attaches trashed to-one targets; v2.19 joins excluded them)"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/utils/build-reconciliation-job-options.util.ts" \
-  "Single source of the reconciliation enqueue scope and per-phase deduplication id"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/utils/build-reconciliation-job-options.util.ts" \
-  "isWorkspaceJob: true" \
-  "Reconciliation jobs must be enqueued as workspace jobs (v2.58 add() requires a scope)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/utils/build-reconciliation-job-options.util.ts" \
-  "keepLastIfActive: true" \
-  "A stuck-run restart while the superseded job is still active must still run its job (deduplication keepLastIfActive)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/orchestrator.service.ts" \
-  "buildReconciliationJobOptions" \
-  "Orchestrator enqueues must carry the workspace scope and per-run deduplication"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/jobs/parse.job.ts" \
-  "buildReconciliationJobOptions" \
-  "The parse job's auto-chained match enqueue must carry the workspace scope and per-run deduplication"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/attachment.service.ts" \
-  "file-storage/services/file-storage.service" \
-  "Attachment service must use the v2.58 FileStorageService path"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/attachment.service.ts" \
-  "FILE_STATUS.PENDING" \
-  "A source file whose upload has not finished (PENDING) must fail the run with an actionable message"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/attachment.service.ts" \
-  "streamToBuffer" \
-  "Parsed-data reads must buffer the storage stream (readFileContent was removed upstream)"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/attachment.service.ts" \
-  "attachment.name" \
-  "Attachment names can carry PHI and must not be logged"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/jobs/parse.job.ts" \
-  "transform errors quote the raw cell value (PHI)" \
-  "Parse-error log samples must carry row and header only, never the raw cell value"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/query-hooks/carrier-config-update-one.pre-query.hook.ts" \
-  "getRepository('carrierConfig')" \
-  "Rename guard must read the carrierConfig with the caller's permissions (no name or counts leak to callers who cannot read it)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/query-hooks/carrier-config-update-one.pre-query.hook.ts" \
-  "buildSystemAuthContext(workspace.id)" \
-  "Rename guard counts learned rules and review items as the system"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/services/__tests__/data.service.spec.ts" \
-  "Data service regression tests (getLeadIdForPolicy foreign key, relation enrichment, soft-deleted relations)"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/services/__tests__/mutation.service.spec.ts" \
-  "Compare-and-swap mutation tests on ORM v2 UpdateResult.affected"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/services/__tests__/attachment.service.spec.ts" \
-  "Attachment service tests (PENDING upload, parsed-data storage, no PHI in logs)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/__tests__/decision-rule.service.spec.ts" \
-  "creates a rule for a new signature and links the item to the saved id" \
-  "Decision-rule spec must cover the save() array shape"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/utils/__tests__/build-reconciliation-job-options.util.spec.ts" \
-  "Reconciliation enqueue options tests"
 
 echo ""
 echo "--- Policy create hooks: agent stamping and derived name ---"
@@ -4298,194 +4115,15 @@ check_file_not_contains \
 
 echo ""
 echo "--- Reconciliation resolver gate (U14, contract C8) ---"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/constants/reconciliation-access-policy.constant.ts" \
-  "Reconciliation access policy (user sessions only, RECONCILIATION permission flag)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/constants/reconciliation-access-policy.constant.ts" \
-  "PermissionFlagType.RECONCILIATION" \
-  "Reconciliation access policy must require the RECONCILIATION permission flag (default deny)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/constants/reconciliation-access-policy.constant.ts" \
-  "apiKey: false" \
-  "Reconciliation access policy must refuse API keys: batch apply authorizes every write against the acting member"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/reconciliation.resolver.ts" \
-  "AccessPolicyGuard(RECONCILIATION_ACCESS_POLICY)" \
-  "Reconciliation resolver must be guarded by AccessPolicyGuard(RECONCILIATION_ACCESS_POLICY)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/reconciliation.resolver.ts" \
-  "getUserAuthContextOrThrow" \
-  "Reconciliation batch mutations must hand the acting user's auth context to ReviewItemService"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/__tests__/reconciliation.resolver.spec.ts" \
-  "ACCESS_POLICY_GUARD_CONFIG_KEY" \
-  "Resolver guard regression test must assert the access policy (RECONCILIATION flag, user sessions only)"
 
 echo ""
 echo "--- Review item data access and batch apply (U13, U15 option A, Q17) ---"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "runInWorkspaceTransaction" \
-  "Match re-run reconcile and per-item apply must run in ORM v2 workspace transactions"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "findPolicyUpdateDenials" \
-  "User-initiated batch apply must pre-check policy RLS and the edit window once per batch and skip denied items"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "transactionScope.getRepository<WorkspaceRecord>('policy')" \
-  "Batch apply must write policies through the permission-checked repository (RLS and field permissions, Q17)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "transactionScope.getRepository<WorkspaceRecord>('person')" \
-  "Batch apply must write leads through the permission-checked repository"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "assertWriteReachedRecord" \
-  "A permission-checked write that reaches no row (RLS) must skip the item and roll it back, never approve it"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "actingUserMayWritePolicies" \
-  "The hand-rolled ownership check is replaced by the permission engine (findPolicyUpdateDenials and permission-checked writes)"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "global-workspace-datasource" \
-  "ORM v1 (GlobalWorkspaceOrmManager, getGlobalWorkspaceDataSource) is removed in v2.58"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/__tests__/review-item.service.spec.ts" \
-  "runs the learned-rule cascade as the acting user" \
-  "Batch apply spec must prove the learned-rule cascade inside a user batch is authorized as that user"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/__tests__/review-item.service.spec.ts" \
-  "skips every item without aborting when the pre-check cannot resolve principals" \
-  "Batch apply spec must prove a principals failure skips items instead of aborting or writing unchecked"
 
 echo ""
 echo "--- Reconciliation module wiring (U2, contract C7) ---"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/reconciliation-core.module.ts" \
-  "Reconciliation services shared by ReconciliationModule (API, worker) and OmniaCommandModule (CLI)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/reconciliation-core.module.ts" \
-  "ReconciliationObjectLockdownModule" \
-  "Reconciliation core module must import and re-export the object lockdown module (listener and the CLI lockdown service)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/reconciliation.module.ts" \
-  "ReconciliationCoreModule" \
-  "ReconciliationModule must import the shared reconciliation core module"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/reconciliation.module.ts" \
-  "PermissionsModule" \
-  "AccessPolicyGuard resolves through the global AccessPolicyModule; the deleted PermissionsModule import must stay out"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/reconciliation-core.module.ts" \
-  "PolicyQueryHookModule" \
-  "ReconciliationCoreModule must import PolicyQueryHookModule so ReviewItemService resolves PolicyWriteAuthorizationService in the API, the worker and every CLI command (Helm migration job included)"
 
 echo ""
 echo "--- Reconciliation object lockdown (listener + W7) ---"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/listeners/reconciliation-object-lockdown.listener.ts" \
-  "Reconciliation lockdown listener re-locks roles after metadata changes (settings role flow, app syncs, RLS rules)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/listeners/reconciliation-object-lockdown.listener.ts" \
-  "metadata.objectPermission" \
-  "Lockdown listener must re-lock a role after its object permissions change (the settings full replace drops the deny rows)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/listeners/reconciliation-object-lockdown.listener.ts" \
-  "metadata.role.created" \
-  "Lockdown listener must lock every newly created role"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/listeners/reconciliation-object-lockdown.listener.ts" \
-  "metadata.rowLevelPermissionRule.created" \
-  "Lockdown listener must remove row level permission rules created on reconciliation objects (a v2.58 rule grants on its own)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/listeners/reconciliation-object-lockdown.listener.ts" \
-  "metadata.rowLevelPermissionPredicate.created" \
-  "Lockdown listener must react to predicates added on reconciliation objects"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/reconciliation-object-lockdown.module.ts" \
-  "Reconciliation lockdown module (service + listener), imported by ReconciliationCoreModule and OmniaUpgradeVersionCommandModule"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/reconciliation-object-lockdown.module.ts" \
-  "ReconciliationObjectLockdownListener" \
-  "Lockdown module must provide the metadata-event listener"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/object-lockdown.service.ts" \
-  "STANDARD_ROLE.admin.universalIdentifier" \
-  "Lockdown must exempt only the standard admin, matched by universal identifier"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/object-lockdown.service.ts" \
-  "ADMIN_ROLE_LABEL" \
-  "Lockdown must never exempt a role by its label"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/object-lockdown.service.ts" \
-  "canCreateObjectRecords: false" \
-  "Lockdown deny rows must deny create as well (W9 check 7 requires all five grants false)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/object-lockdown.service.ts" \
-  "isSystemBuild: true" \
-  "Lockdown must write app-owned and grant roles through a system build owned by the role's application"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/object-lockdown.service.ts" \
-  "upsertGrantRole" \
-  "Lockdown must re-sync application grant roles so the grant copy carries the deny rows"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/object-lockdown.service.ts" \
-  "rowLevelPermissionRule: {" \
-  "Lockdown must delete row level permission rules on reconciliation objects (zeroing them fails W9 check 2)"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/object-lockdown.service.ts" \
-  "upsertObjectPermissions" \
-  "Lockdown must not use the full-replace object permission API (it rejects app and grant roles and wipes other listeners' rows)"
-check_file_exists \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1794500006000-omnia-reconciliation-object-lockdown.command.ts" \
-  "W7: re-locks every non-admin role, app role and grant role out of the reconciliation objects in the 2.58 upgrade"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1794500006000-omnia-reconciliation-object-lockdown.command.ts" \
-  "@RegisteredWorkspaceCommand('2.58.0', 1794500006000)" \
-  "W7 must stay registered at 2.58.0 / 1794500006000, before the W9 verify step"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/upgrade-version-command/omnia/2-58-workspace-command-1794500006000-omnia-reconciliation-object-lockdown.command.ts" \
-  "applyToAllNonAdminRoles" \
-  "W7 must delegate to the shared lockdown service"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/listeners/reconciliation-object-lockdown.listener.ts" \
-  "isRowLevelPermissionRuleSchemaAvailable()" \
-  "The lockdown listener must leave roles to the 2.58 lockdown command while the upgrade has not created the rule table"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/constants/reconciliation-bookkeeping-repository-options.constant.ts" \
-  "Reconciliation bookkeeping writes must skip event emission"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/constants/reconciliation-bookkeeping-repository-options.constant.ts" \
-  "shouldSkipEventEmission: true" \
-  "Bookkeeping writes on the admin-only reconciliation objects must not create timeline activities every role can read (PHI)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "RECONCILIATION_BOOKKEEPING_REPOSITORY_OPTIONS" \
-  "Review item writes (match refresh, apply, undo) must skip event emission"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/decision-rule.service.ts" \
-  "RECONCILIATION_BOOKKEEPING_REPOSITORY_OPTIONS" \
-  "Learned-rule and review item writes of the decision-rule service must skip event emission"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/mutation.service.ts" \
-  "getReconciliationRepository" \
-  "Reconciliation status writes skip events while the system policy and person writes keep theirs"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/object-lockdown.service.ts" \
-  "flatEntityToDelete: []" \
-  "Object lockdown must write only the reconciliation rows and never delete a role's other object permissions (sidebar visibility and edit window included)"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/services/object-lockdown.service.ts" \
-  "Shared reconciliation object lockdown service (seed command, W7 upgrade command, metadata-event listener)"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/listeners/__mocks__/reconciliation-object-lockdown-workspace.mock.ts" \
-  "Omnia test mock from the v2.58 merge (G2): reconciliation-object-lockdown-workspace.mock.ts"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/listeners/__tests__/reconciliation-object-lockdown.listener.spec.ts" \
-  "Omnia test from the v2.58 merge (G2): reconciliation-object-lockdown.listener.spec.ts"
 
 echo ""
 echo "--- Dashboard role-gating (audience field and rules, C1) ---"
@@ -4748,25 +4386,6 @@ check_file_contains \
 
 echo ""
 echo "--- Reconciliation attachments (PHI) ---"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/utils/restrict-reconciliation-attachments.util.ts" \
-  "Carrier book-of-business attachments (PHI) must be hidden from readers who cannot read the reconciliation objects"
-check_file_exists \
-  "packages/twenty-server/src/modules/messaging/common/query-hooks/attachment/__tests__/apply-attachments-visibility-restrictions-reconciliation.spec.ts" \
-  "Handler spec: reconciliation source files are blanked for non-readers (also before the upgrade adds targetMessage) and left to readers"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/utils/filter-reconciliation-attachment-events.util.ts" \
-  "Reconciliation source-file attachment events (SSE, webhooks, triggers) must be dropped for readers who cannot read the reconciliation objects"
-check_file_contains \
-  "packages/twenty-server/src/engine/permissions/record-event-permissions-read.service.ts" \
-  "filterReconciliationAttachmentEvents({" \
-  "Event read filtering must drop reconciliation source-file attachment events for non-readers (events skip the query runners' restriction)"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/utils/__tests__/filter-reconciliation-attachment-events.util.spec.ts" \
-  "Omnia test: reconciliation attachment event filter"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/utils/__tests__/restrict-reconciliation-attachments.util.spec.ts" \
-  "Omnia test from the v2.58 merge (G2): restrict-reconciliation-attachments.util.spec.ts"
 
 echo ""
 echo "--- Policy edit window on upsert and merge ---"
@@ -4793,10 +4412,6 @@ check_file_contains \
   "packages/twenty-server/src/modules/policy/query-hooks/policy-query-hook.module.ts" \
   "PolicyMergeManyPreQueryHook" \
   "PolicyQueryHookModule must register the merge hook"
-check_file_contains \
-  "packages/twenty-server/src/modules/messaging/common/query-hooks/attachment/apply-attachments-visibility-restrictions.service.ts" \
-  "restrictReconciliationAttachments" \
-  "Attachments on the admin-only reconciliation objects (carrier book-of-business files, PHI) must be blanked for readers who cannot read those objects"
 
 echo ""
 echo "--- Policy submittedDate: dated before the insert, only on rows the runner inserts ---"
@@ -4838,83 +4453,6 @@ check_file_contains \
 
 echo ""
 echo "--- Reconciliation v2 engine ---"
-check_file_exists \
-  "packages/twenty-server/src/database/commands/custom/seed-reconciliation-objects.command.ts" \
-  "Seed command that creates the Reconciliation + CarrierConfig custom workspace objects"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/seed-reconciliation-objects.command.ts" \
-  "reconciliationDecisionRule" \
-  "Seed command must create the learned reconciliation decision rule object"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/jobs/match.job.ts" \
-  "decision.crmPolicyId" \
-  "Reconciliation status engine must receive matched policy id to avoid self-cancel previous-version writes"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/status.ts" \
-  "deriveCanceledStatus" \
-  "Reconciliation status engine must preserve payment-error cancellation descriptors"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/status.ts" \
-  "isPaidThroughCurrentMonth" \
-  "Ambetter active payment error must require paid-through coverage through current month end"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/status.ts" \
-  "No payment data for active effective date" \
-  "Ambetter active policies with missing paid-through data must stay in payment error"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/status.ts" \
-  "normalizePaidThroughDateForEffectiveDate" \
-  "Ambetter status input must ignore paid-through dates before the policy effective date"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/diff.ts" \
-  "isInvalidPaidThroughDateMove" \
-  "Ambetter reconciliation diffs must not propose stale pre-effective paid-through dates"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/diff.ts" \
-  "isJanuaryFirstRolloverEffectiveDateMove" \
-  "Ambetter reconciliation diffs must suppress ACA January 1 rollover effective-date writes"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/status.ts" \
-  "derivedStatus === 'PAYMENT_ERROR_CANCELED'" \
-  "Broker-effective audit must treat Payment Error-Canceled as canceled (logic unified into deriveBrokerEffAudit 2026-06-11, audit item 4.5)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/reconciliation.resolver.ts" \
-  "batchApplyReviewItems" \
-  "Reconciliation toolbar batch action must call a mutation that applies/undoes CRM writes"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "buildUpdatesForTarget" \
-  "Reconciliation batch apply/undo must mirror individual Apply all / Undo all field patch semantics"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "buildFieldTypeByCrmField" \
-  "Reconciliation batch apply/undo must use column mapping field types for numeric diff coercion"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "cancelPreviousPolicyIfRequested" \
-  "Reconciliation batch apply must preserve previous-policy cancellation behavior"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/services/decision-rule.service.ts" \
-  "Learned reconciliation decision rule service"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/decision-rule.service.ts" \
-  "buildStatusRuleSignature" \
-  "Learned reconciliation rule service must build strict status signatures"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/decision-rule.service.ts" \
-  "RECONCILIATION_AUTO_RULE_BLOCKING_FLAGS" \
-  "Learned reconciliation rules must centralize risky flag blocking"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/jobs/match.job.ts" \
-  "applyLearnedRulesForReconciliation" \
-  "Reconciliation match job must auto-apply active learned status rules"
-check_file_exists \
-  "packages/twenty-server/src/database/commands/custom/backfill-reconciliation-decision-rules.command.ts" \
-  "Backfill command for learned reconciliation decision rules"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "coerceFieldDiffValueForRecordUpdate" \
-  "Server batch apply must coerce numeric diff strings (client write mirror deleted 2026-06-11, audit item 2.1 — server is the only CRM write path)"
 
 echo ""
 echo "--- Reconciliation audit remediation (2026-06-10/11) ---"
@@ -4925,166 +4463,12 @@ check_file_contains \
   "packages/twenty-server/src/modules/policy/query-hooks/policy-update-one.pre-query.hook.ts" \
   "PolicyWriteAuthorizationService" \
   "Policy updateOne pre-query hook must delegate to the shared write-authorization service"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "resolveCancelTargetPolicy" \
-  "Batch apply must validate the snapshot-supplied cancel target against the matched policy (lead/carrier) before canceling"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/parsers/xlsx.ts" \
-  "MAX_PARSED_ROWS" \
-  "XLSX parse must enforce a row cap (blast-radius bound for unpatched xlsx CVEs)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/attachment.service.ts" \
-  "MAX_SOURCE_FILE_BYTES" \
-  "Reconciliation source file reads must enforce a byte cap before parsing"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item-reconcile.util.ts" \
-  "Non-destructive re-run reconcile planner (decided review items must survive match re-runs)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/jobs/match.job.ts" \
-  "reconcileMatchResults" \
-  "Match job must reconcile review items by identity, never delete-all-recreate"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "deleteByReconciliation" \
-  "The delete-all-review-items path must stay deleted (re-runs destroyed reviewer decisions)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "carrierPolicyNumber" \
-  "fetchOverrides must read policy numbers from the first-class column, not snapshot key guessing"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/review-item.service.ts" \
-  "cancelPriorStatus" \
-  "Cancel-previous-policy must capture prior state so UNDO can restore it"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/decision-rule.service.ts" \
-  "hasCancelAction" \
-  "Learned rules must never be built from or applied to cancel-bearing review items"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/decision-rule.service.ts" \
-  "deactivateRuleForUndoneAutoApply" \
-  "Undoing an auto-applied item must deactivate the rule that applied it"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/backfill-reconciliation-decision-rules.command.ts" \
-  "isHumanApprovedReviewItem" \
-  "Backfill must learn rules only from human approvals, never machine ones"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/state-machine.service.ts" \
-  "TransitionConflictError" \
-  "State machine transitions must be compare-and-swap (concurrent jobs must conflict, not clobber)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/mutation.service.ts" \
-  "updateReconciliationIfStatus" \
-  "Mutation service must expose the conditional status update backing CAS transitions"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/matching.ts" \
-  "POLICY_NUMBER_NARROWED_RECENT" \
-  "Recency-narrowed match winners must carry a distinct method with capped confidence"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/services/data.service.ts" \
-  "MAX_POLICIES_FOR_MATCHING" \
-  "Policy corpus fetch must be capped and carrier-scoped (null carrierId is a hard error)"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/types/carrier-config.ts" \
-  "Validated carrier pipeline config boundary (parseCarrierPipelineConfig)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/jobs/match.job.ts" \
-  "parseCarrierPipelineConfig" \
-  "Match job must load carrier config through the validated boundary, not raw casts"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/jobs/parse.job.ts" \
-  "parseCarrierPipelineConfig" \
-  "Parse job must load carrier config through the validated boundary, not raw casts"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/parsers/transforms.ts" \
-  "buildTransforms" \
-  "Transform vocabulary must be a per-carrier factory (DD/MM carriers are pure config)"
 check_file_not_exists \
   "packages/twenty-server/src/modules/reconciliation/parsers/generic.ts" \
   "Dead config-driven parser stack must stay deleted (audit 4.1)"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/seed-ambetter-carrier-config.command.ts" \
-  "buildCarrierConfigUpdate" \
-  "Carrier seed must merge (never overwrite) user-captured column/status mappings"
 
 echo ""
 echo "--- Multi-carrier readiness (2026-06-12) ---"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/status.ts" \
-  "requiredRoles" \
-  "Status engines must be self-describing descriptors (requiredRoles/knownRoles/paramsSchema)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/parsers/transforms.ts" \
-  "missingRequired" \
-  "Status-role validation must check required-role PRESENCE per engine, not just resolvability"
-check_file_exists \
-  "docs/reconciliation/status-engine-authoring.md" \
-  "Status-engine author playbook (the documented engine contract)"
-check_file_exists \
-  "packages/twenty-server/src/database/commands/custom/seed-carrier-config.command.ts" \
-  "Generic carrier-config seed command with pre-flight validation"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/types/carrier-config.ts" \
-  "unknown match tier" \
-  "enabledTiers must hard-fail unknown tier ids (typos silently disabled tiers)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/types/carrier-config.ts" \
-  "matchingConfig.startDate not set" \
-  "Boundary must warn when a carrier config inherits the Ambetter startDate default"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/matching.ts" \
-  "DEFAULT_TIER_TUNING" \
-  "Tier confidences/weights/bands must be tierTuning knobs defaulting to the historical constants"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/services/carrier-config-validation.service.ts" \
-  "validateCarrierConfig pre-run validation service (dry-run the fail-fast chain)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/jobs/parse.job.ts" \
-  "configFingerprint" \
-  "Runs must persist boundary warnings + a config fingerprint into stats"
-check_file_exists \
-  "packages/twenty-server/src/modules/reconciliation/query-hooks/carrier-config-update-one.pre-query.hook.ts" \
-  "carrierConfig rename guard (learned rules/overrides join on carrierName)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/parsers/transforms.ts" \
-  "compileArithmeticExpr" \
-  "Computed-field arithmetic must use the safe evaluator (never eval)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/parsers/xlsx.ts" \
-  "headerRow" \
-  "XLSX parsing must honor parseSettings.headerRow (header below row 1)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/diff.ts" \
-  "DEFAULT_DIFF_POLICY" \
-  "Diff suppression policy must be per-carrier diffConfig with bit-for-bit defaults"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/types/policy-statuses.ts" \
-  "DEFAULT_STATUS_VOCABULARY" \
-  "Status vocabulary must be per-carrier configurable with the Omnia sets as defaults"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/matching.ts" \
-  "IDENTIFIER_EXACT" \
-  "Identifier-role matching tier must exist (BCBS-class identity unlock)"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/engines/matching.ts" \
-  "buildIdentifierCanonicalizer" \
-  "Per-carrier identifier canonicalization (capture group + normalization) must exist"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/jobs/match.job.ts" \
-  "buildMissingFromBobItems" \
-  "Missing-from-BOB must be implemented behind the enableMissingFromBob knob"
-check_file_contains \
-  "packages/twenty-server/src/modules/reconciliation/jobs/match.job.ts" \
-  "runPolicyNumberDiscovery" \
-  "Policy-number discovery must be implemented behind the enableDiscovery knob"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/reconciliation/types/carrier-config.ts" \
-  "not yet implemented server-side" \
-  "The dead-knob warnings must stay dead — enableMissingFromBob/discovery are live now"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/seed-reconciliation-objects.command.ts" \
-  "parseSettings" \
-  "Seed must materialize the parseSettings/diffConfig/statusVocabulary carrierConfig fields"
 
 # ======================================================================
 # Apps platform and internal apps (Compliance QA, Brokerage)
@@ -5105,26 +4489,6 @@ check_file_not_contains \
 
 echo ""
 echo "--- Brokerage adoption command (dry run only, deploy-gated) ---"
-check_file_not_contains \
-  "packages/twenty-server/src/database/commands/custom/adopt-brokerage-app.command.ts" \
-  "ActiveOrSuspendedWorkspaceCommandRunner" \
-  "Omnia CLI commands extend ProvisionedWorkspaceCommandRunner (v2.58 deleted ActiveOrSuspendedWorkspaceCommandRunner)"
-check_file_not_contains \
-  "packages/twenty-server/src/database/commands/custom/adopt-brokerage-app.command.ts" \
-  "GlobalWorkspaceOrmManager" \
-  "Omnia CLI commands use WorkspaceOrmManager (v2.58 deleted GlobalWorkspaceOrmManager)"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/adopt-brokerage-app.command.ts" \
-  "workspace:adopt-brokerage-app is disabled on Twenty v2.58 until the Brokerage rewrite lands" \
-  "Brokerage deploy gate: adoption refuses to apply until the v2.58 rewrite copies row-level permission rules (--dry-run still prints the plan)"
-check_file_not_contains \
-  "packages/twenty-server/src/database/commands/custom/adopt-brokerage-app.command.ts" \
-  'INSERT INTO core."rowLevelPermissionPredicate' \
-  "Brokerage adoption must never insert RLS predicates or groups with raw SQL; the rewrite copies rules through upsertRowLevelPermissionPredicates (contract C1)"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/__tests__/adopt-brokerage-app.command.spec.ts" \
-  "refuses to adopt" \
-  "Brokerage adoption spec must keep the fail-closed refusal coverage"
 
 echo ""
 echo "--- Logic-function AWS credentials for Omnia apps (HIPAA) ---"
@@ -5255,86 +4619,6 @@ check_file_not_exists \
 echo ""
 echo "--- Brokerage app (deploy-gated) ---"
 check_file_contains \
-  "packages/twenty-apps/internal/brokerage/README.md" \
-  "Do not install, sync or adopt Brokerage on Twenty v2.58" \
-  "Brokerage README must keep the v2.58 deploy gate until the Brokerage SDK migration (U15-U17) lands"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/README.md" \
-  "workspace:omnia-verify-permissions" \
-  "Brokerage deploy gate must require the permission verification after every install or sync"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "scope" \
-  "Brokerage post-install must not send RLS scope: v2.58 inputs have none and grants live on rules (contract C1)"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "RowLevelPermissionPredicateScope" \
-  "Brokerage post-install must not reintroduce the RLS scope type"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "canUpdateObjectRecords: true" \
-  "Brokerage post-install must never grant Agent update on every policy: an object grant bypasses the agent rule (C1)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "canUpdateObjectRecords: false" \
-  "Brokerage post-install must turn off Agent object-level Policy writes (C1)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "canCreateRecords: true" \
-  "Brokerage Agent Policy rule must grant create explicitly (C1 read all, write own)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "canReadRecords: false" \
-  "Brokerage Agent Policy rule must not grant read; reads stay an object-level grant (C1)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "canUpdateRecords: true" \
-  "Brokerage Agent Policy rule must grant update explicitly (C1)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "canSoftDeleteRecords: false" \
-  "Brokerage Agent Policy rule must not grant soft delete; agents never held it on Policy (C1)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "canDestroyRecords: false" \
-  "Brokerage Agent Policy rule must not grant destroy; agents never held it on Policy (C1)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "...ruleGrants," \
-  "Brokerage RLS upsert must send every rule grant explicitly; omitted grants default to false on new rules"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "predicateGroups: []," \
-  "Brokerage RLS upsert must keep the (Agent, Policy) pair at a single rule (C1 single-rule invariant)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "relationFieldMetadataId: agentPolicyFieldIds.policyAgentFieldMetadataId" \
-  "Brokerage Agent Policy predicate must be the policy.agent -> agentProfile.workspaceMember hop (contract C2)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/agent.role.ts" \
-  "canUpdateObjectRecords: false" \
-  "Brokerage Agent manifest must not grant update on every policy; the agent rule decides Policy writes (C1)"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/application-config.ts" \
-  "write-scoped" \
-  "Brokerage About text must not describe the removed RLS scope"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/README.md" \
-  "read included, for any operation an Agent rule restricts" \
-  "Brokerage deploy gate must forbid object-level all-records reads too: on v2.58 such a grant wins over the Agent's own-leads rule (C1, PHI)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/README.md" \
-  "Edit window in the manifest" \
-  "Brokerage deploy gate must require the Agent edit window in the manifest: every app sync resets an omitted editWindowMinutes to null (C3)"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/README.md" \
-  "workspace adoption copies the current Member" \
-  "Brokerage README must not claim adoption copies Member permissions: on v2.58 workspace:adopt-brokerage-app is dry-run only"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/agent.role.ts" \
-  "...(editWindowMinutes === undefined ? {} : { editWindowMinutes })," \
-  "Brokerage memberObjectPermission must pass a declared edit window through to the manifest (C3 deploy-gate item)"
-check_file_contains \
   "packages/twenty-apps/internal/compliance-qa/README.md" \
   "WHERE \"workspaceWorkflowId\" = '32ef78c2-f7f2-4e07-96b0-8b35e57b2d13';" \
   "Compliance QA README must find the legacy pipeline by core.workflow.workspaceWorkflowId: the 2.23 upgrade gives the core workflow a new id"
@@ -5342,411 +4626,6 @@ check_file_contains \
   "packages/twenty-apps/internal/compliance-qa/README.md" \
   "the legacy core workflow from the lookup" \
   "Compliance QA 1.2.0 cut-over must deactivate the legacy core workflow found by workspaceWorkflowId, or every Call is processed twice (PHI to Deepgram and Bedrock)"
-check_file_not_contains \
-  "packages/twenty-server/src/database/commands/custom/constants/brokerage-app-adoption.constants.ts" \
-  "ROLE_UNIVERSAL_IDENTIFIER_NAMESPACE" \
-  "Brokerage adoption must not derive permission identifiers with the pre-v2.58 role namespace; the rewrite uses getObjectPermissionUniversalIdentifier / getFieldPermissionUniversalIdentifier"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/agent.role.ts" \
-  "STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.dashboard.universalIdentifier" \
-  "Brokerage Agent must declare its dashboard deny row: undeclared, every manifest sync deletes the audience sync's deny row and reopens every dashboard (C1)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/agent.role.ts" \
-  "canReadObjectRecords: false," \
-  "Brokerage Agent dashboard row must deny reads at object level; only the audience rule grants dashboards (C1)"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/objects/agent-profile.ts" \
-  "isSearchable: true" \
-  "Brokerage must not make agentProfile.email or npn searchable: the Agent role cannot read them, and search matches hidden values"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/README.md" \
-  "makes unreadable, such as" \
-  "Brokerage deploy gate must forbid isSearchable on fields a role cannot read (agentProfile.email, npn)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/README.md" \
-  "seeds the Agent dashboard audience rule" \
-  "Brokerage deploy gate must seed the Agent dashboard audience rule: with the manifest deny row the audience sync never creates it"
-check_file_exists \
-  "docs/brokerage-app-spec.md" \
-  "Brokerage app implementation spec must exist"
-check_file_contains \
-  "docs/brokerage-app-spec.md" \
-  "Do not use uninstall/reinstall to refresh or upgrade an existing Omnia" \
-  "Brokerage app spec must document destructive uninstall behavior for adopted workspaces"
-check_file_exists \
-  "docs/brokerage-app-test-plan.md" \
-  "Brokerage production-readiness test plan must exist"
-check_file_contains \
-  "docs/brokerage-app-test-plan.md" \
-  "existing Omnia adoption path is the highest-risk area" \
-  "Brokerage test plan must prioritize existing Omnia adoption risk"
-check_file_contains \
-  "docs/brokerage-app-test-plan.md" \
-  "App Upgrade After Adoption" \
-  "Brokerage test plan must cover post-adoption upgrade"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/package.json" \
-  "Brokerage app package must exist"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/README.md" \
-  "Existing Omnia-shaped workspaces with live data must not be refreshed by" \
-  "Brokerage README must warn against uninstall/reinstall on live Omnia data"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/package.json" \
-  '"lint": "oxlint -c .oxlintrc.json ."' \
-  "Brokerage app lint script must stay executable"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/application-config.ts" \
-  "displayName: 'Brokerage'" \
-  "Brokerage app must keep the user-facing app name"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/application-config.ts" \
-  "aboutDescription: BROKERAGE_ABOUT_DESCRIPTION" \
-  "Brokerage app must keep rich About-page markdown"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/application-config.ts" \
-  "defaultRoleUniversalIdentifier" \
-  "Brokerage app must keep the default function role binding"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/constants/universal-identifiers.ts" \
-  "Brokerage universal identifiers must stay stable"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/constants/field-options.ts" \
-  "Brokerage shared field options must exist"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/objects/agent-profile.ts" \
-  "Brokerage Agent object must exist"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/objects/call.ts" \
-  "Brokerage Call object must exist"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/objects/policy.ts" \
-  "Brokerage Policy object must exist"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/objects/lead-source.ts" \
-  "Brokerage Lead Source object must exist"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/objects/carrier.ts" \
-  "junctionTargetFieldUniversalIdentifier:" \
-  "Brokerage Carrier Products relation must declare Product as its junction target for picker filtering"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/objects/product.ts" \
-  "junctionTargetFieldUniversalIdentifier:" \
-  "Brokerage Product Carriers relation must declare Carrier as its junction target for picker filtering"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/fields/assigned-agent-on-lead.field.ts" \
-  "Brokerage Lead must expose Assigned Agent"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/fields/policies-on-lead.field.ts" \
-  "Brokerage Lead must expose related Policies"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/fields/family-members-on-lead.field.ts" \
-  "Brokerage Lead must expose related Family Members"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/fields/calls-on-lead.field.ts" \
-  "Brokerage Lead must expose related Calls"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/fields/agent-profile-on-workspace-member.field.ts" \
-  "Brokerage Workspace Member must expose related Agent profile"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/objects/call.ts" \
-  "convosoCallId" \
-  "Brokerage Call object must not include provider-specific Convoso IDs"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/objects/call.ts" \
-  "convosoLeadId" \
-  "Brokerage Call object must not include provider-specific lead IDs"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/objects/policy.ts" \
-  "oldCrmPolicyId" \
-  "Brokerage Policy object must not include legacy import IDs"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/objects/policy.ts" \
-  "reviewItems" \
-  "Brokerage Policy object must not include reconciliation review relations"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/objects/lead-source.ts" \
-  "convosoListId" \
-  "Brokerage Lead Source object must not include provider-specific list IDs"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/objects/lead-source.ts" \
-  "queueKey" \
-  "Brokerage Lead Source object must not include provider-specific queue keys"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/default-function.role.ts" \
-  "PermissionFlag.VIEWS" \
-  "Brokerage default function role must be able to normalize app-managed view sorts"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/default-function.role.ts" \
-  "PermissionFlag.ROLES" \
-  "Brokerage default function role keeps ROLES until U15; on v2.58 app tokens cannot write roles (see the README deploy gate)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/default-function.role.ts" \
-  "STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.person.universalIdentifier" \
-  "Brokerage default function role must be able to update Lead status records"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "ensureAgentPolicyOwnershipRls" \
-  "Brokerage post-install must keep the C1 Agent Policy ownership writer until U15 moves it server-side"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "UPSERT_ROW_LEVEL_PERMISSION_PREDICATES_MUTATION" \
-  "Brokerage post-install must upsert the Agent Policy rule with every grant explicit (C1)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "RowLevelPermissionPredicateInput" \
-  "Brokerage post-install must send only RLS predicate input fields (no DTO-only objectMetadataId)"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/agent.role.ts" \
-  "label: 'Agent'" \
-  "Brokerage Agent role template must exist"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/manager.role.ts" \
-  "label: 'Manager'" \
-  "Brokerage Manager role template must exist"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/agent.role.ts" \
-  "canReadAllObjectRecords: true" \
-  "Brokerage Agent keeps role-wide read-all until the deploy gate's C1 item lands (README); flip this pin with that change"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/agent.role.ts" \
-  "showAllObjectsInSidebar: false" \
-  "Brokerage Agent role must use Omnia Member sidebar gating"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/agent.role.ts" \
-  "showInSidebar: true" \
-  "Brokerage Agent role must explicitly expose the Omnia Member sidebar objects"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/agent.role.ts" \
-  "STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.note" \
-  "Brokerage Agent role must expose Notes like Omnia Member"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/agent.role.ts" \
-  "STANDARD_OBJECT_UNIVERSAL_IDENTIFIERS.task" \
-  "Brokerage Agent role must expose Tasks like Omnia Member"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/constants/brokerage-app-adoption.constants.ts" \
-  "junctionTargetFieldUniversalIdentifier:" \
-  "Brokerage adoption must preserve Carrier to Product junction picker metadata"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/adopt-brokerage-app.command.ts" \
-  "mergeFieldSettingsPatch" \
-  "Brokerage adoption plan must patch relation field settings without recreating fields"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/roles/manager.role.ts" \
-  "canUpdateAllSettings: true" \
-  "Brokerage Manager role must not have workspace admin settings access"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/navigation-menu-items/carriers-folder.navigation-menu-item.ts" \
-  "Brokerage Carrier/Product setup must stay grouped in the sidebar"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/navigation-menu-items/leads.navigation-menu-item.ts" \
-  "targetObjectUniversalIdentifier:" \
-  "Brokerage Leads sidebar entry must open the locked default Leads object view"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/navigation-menu-items/policies.navigation-menu-item.ts" \
-  "targetObjectUniversalIdentifier: POLICY_OBJECT_UNIVERSAL_IDENTIFIER" \
-  "Brokerage Policies sidebar entry must open the locked default Policies object view"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/navigation-menu-items/calls.navigation-menu-item.ts" \
-  "targetObjectUniversalIdentifier: CALL_OBJECT_UNIVERSAL_IDENTIFIER" \
-  "Brokerage Calls sidebar entry must open the locked default Calls object view"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/navigation-menu-items/leads.navigation-menu-item.ts" \
-  "NavigationMenuItemType.VIEW" \
-  "Brokerage Leads sidebar entry must not create a duplicate default view"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/navigation-menu-items/policies.navigation-menu-item.ts" \
-  "NavigationMenuItemType.VIEW" \
-  "Brokerage Policies sidebar entry must not create a duplicate default view"
-check_file_not_contains \
-  "packages/twenty-apps/internal/brokerage/src/navigation-menu-items/calls.navigation-menu-item.ts" \
-  "NavigationMenuItemType.VIEW" \
-  "Brokerage Calls sidebar entry must not create a duplicate default view"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/views/leads-today.view.ts" \
-  "Brokerage Leads must include a Today view"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/views/leads-mtd.view.ts" \
-  "Brokerage Leads must include an MTD view"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/views/policies-today.view.ts" \
-  "Brokerage Policies must include a Today view"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/views/policies-mtd.view.ts" \
-  "Brokerage Policies must include an MTD view"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/views/calls-today.view.ts" \
-  "Brokerage Calls must include a Today view"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/views/calls-mtd.view.ts" \
-  "Brokerage Calls must include an MTD view"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/views/lead-record-page-fields.view.ts" \
-  "Brokerage Lead record page must use a curated fields-widget view"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/views/lead-record-page-fields.view.ts" \
-  "ViewType.FIELDS_WIDGET" \
-  "Brokerage Lead record page fields view must be a fields widget view"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/views/policy-record-page-fields.view.ts" \
-  "Brokerage Policy record page must use a curated fields-widget view"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/views/policy-record-page-fields.view.ts" \
-  "ViewType.FIELDS_WIDGET" \
-  "Brokerage Policy record page fields view must be a fields widget view"
-check_file_exists \
-  "packages/twenty-apps/internal/brokerage/src/views/call-record-page-fields.view.ts" \
-  "Brokerage Call record page must use a curated fields-widget view"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/views/call-record-page-fields.view.ts" \
-  "ViewType.FIELDS_WIDGET" \
-  "Brokerage Call record page fields view must be a fields widget view"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "createViewSort" \
-  "Brokerage post-install must add missing descending view sorts"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "updateViewSort" \
-  "Brokerage post-install must repair existing non-descending view sorts"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "shouldRunOnVersionUpgrade: true" \
-  "Brokerage post-install view sort normalization must run on app upgrades"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "VIEW_MODIFICATION_PERMISSION_ERROR_MESSAGE" \
-  "Brokerage post-install view sort normalization must not fail installs when locked views cannot be modified"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/fields/lead-status.field.ts" \
-  "defaultValue: \"'ASSIGNED'\"" \
-  "Brokerage Lead Status field must default new Leads to Assigned"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "LEAD_STATUS_DEFAULT_VALUE" \
-  "Brokerage post-install must repair existing Lead Status defaults"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/objects/policy.ts" \
-  "defaultValue: \"'SUBMITTED'\"" \
-  "Brokerage Policy Status field must default new Policies to Submitted"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/post-install.ts" \
-  "POLICY_STATUS_DEFAULT_VALUE" \
-  "Brokerage post-install must repair existing Policy Status defaults"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/set-lead-assigned-status-on-create.ts" \
-  "eventName: 'person.created'" \
-  "Brokerage Lead status creation automation must listen to Lead creation"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/set-lead-assigned-status-on-update.ts" \
-  "eventName: 'person.updated'" \
-  "Brokerage Lead status update automation must listen to Lead updates"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/logic-functions/set-lead-assigned-status-on-update.ts" \
-  "updatedFields: ['assignedAgentId']" \
-  "Brokerage Lead status update automation must only run when Assigned Agent changes"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/utils/lead-status.ts" \
-  "leadStatus: 'ASSIGNED'" \
-  "Brokerage Lead status automation must set Status to Assigned"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/lead-record-page-layout.ts" \
-  "LEAD_RECORD_PAGE_FIELDS_VIEW_ID" \
-  "Brokerage Lead record page layout must use the curated production-style fields view"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/lead-record-page-layout.ts" \
-  "LEAD_POLICIES_FIELD_ID" \
-  "Brokerage Lead record page layout must expose Policies as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/lead-record-page-layout.ts" \
-  "LEAD_SOURCE_FIELD_ID" \
-  "Brokerage Lead record page layout must expose Lead Source as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/lead-record-page-layout.ts" \
-  "LEAD_ASSIGNED_AGENT_FIELD_ID" \
-  "Brokerage Lead record page layout must expose Assigned Agent as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/lead-record-page-layout.ts" \
-  "LEAD_CALLS_FIELD_ID" \
-  "Brokerage Lead record page layout must expose Calls as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/lead-record-page-layout.ts" \
-  "LEAD_FAMILY_MEMBERS_FIELD_ID" \
-  "Brokerage Lead record page layout must expose Family Members as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/lead-record-page-layout.ts" \
-  "fieldDisplayMode: 'CARD'" \
-  "Brokerage Lead relation fields must render as record-page cards"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/policy-record-page-layout.ts" \
-  "viewUniversalIdentifier: POLICY_RECORD_PAGE_FIELDS_VIEW_ID" \
-  "Brokerage Policy record page layout must use the curated fields view"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/policy-record-page-layout.ts" \
-  "fieldMetadataId: POLICY_LEAD_FIELD_ID" \
-  "Brokerage Policy record page layout must expose Lead as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/policy-record-page-layout.ts" \
-  "fieldMetadataId: POLICY_AGENT_FIELD_ID" \
-  "Brokerage Policy record page layout must expose Agent as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/policy-record-page-layout.ts" \
-  "fieldMetadataId: POLICY_CARRIER_FIELD_ID" \
-  "Brokerage Policy record page layout must expose Carrier as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/policy-record-page-layout.ts" \
-  "fieldMetadataId: POLICY_PRODUCT_FIELD_ID" \
-  "Brokerage Policy record page layout must expose Product as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/call-record-page-layout.ts" \
-  "viewUniversalIdentifier: CALL_RECORD_PAGE_FIELDS_VIEW_ID" \
-  "Brokerage Call record page layout must use the curated fields view"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/call-record-page-layout.ts" \
-  "fieldMetadataId: CALL_LEAD_FIELD_ID" \
-  "Brokerage Call record page layout must expose Lead as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/call-record-page-layout.ts" \
-  "fieldMetadataId: CALL_AGENT_FIELD_ID" \
-  "Brokerage Call record page layout must expose Agent as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/call-record-page-layout.ts" \
-  "fieldMetadataId: CALL_LEAD_SOURCE_FIELD_ID" \
-  "Brokerage Call record page layout must expose Lead Source as a relation card"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/lead-record-page-layout.ts" \
-  "configurationType: 'EMAILS'" \
-  "Brokerage Lead record page layout must expose the Emails tab"
-check_file_contains \
-  "packages/twenty-apps/internal/brokerage/src/page-layouts/lead-record-page-layout.ts" \
-  "configurationType: 'CALENDAR'" \
-  "Brokerage Lead record page layout must expose the Calendar tab"
-check_file_exists \
-  "packages/twenty-server/src/database/commands/custom/adopt-brokerage-app.command.ts" \
-  "Brokerage metadata adoption planner (dry run only on v2.58) must exist for existing Omnia workspaces"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/adopt-brokerage-app.command.ts" \
-  "workspace:adopt-brokerage-app" \
-  "Brokerage adoption command must stay registered under the expected name"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/adopt-brokerage-app.command.ts" \
-  "options.dryRun === true" \
-  "Brokerage adoption must treat only an explicit --dry-run as safe; every other invocation refuses"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/adopt-brokerage-app.command.ts" \
-  "DRY_RUN_BROKERAGE_APPLICATION_ID" \
-  "Brokerage adoption dry-run must work before the app shell exists"
-check_file_exists \
-  "packages/twenty-server/src/database/commands/custom/__tests__/adopt-brokerage-app.command.spec.ts" \
-  "Brokerage adoption command must keep focused regression coverage"
-check_file_exists \
-  "packages/twenty-server/src/database/commands/custom/constants/brokerage-app-adoption.constants.ts" \
-  "Brokerage adoption constants must exist"
-check_file_contains \
-  "packages/twenty-server/src/database/commands/custom/constants/brokerage-app-adoption.constants.ts" \
-  "BROKERAGE_APP_UNIVERSAL_IDENTIFIER" \
-  "Brokerage adoption constants must keep the app universal identifier"
 
 echo ""
 echo "--- Compliance QA app ---"
@@ -6887,42 +5766,6 @@ check_file_contains \
 echo ""
 echo "--- Spreadsheet import: reconciliation dialog options ---"
 check_file_contains \
-  "packages/twenty-front/src/modules/spreadsheet-import/types/SpreadsheetImportDialogOptions.ts" \
-  "allowDuplicateFieldMatching?: boolean;" \
-  "Reconciliation must be able to map one field to several sheet columns"
-check_file_contains \
-  "packages/twenty-front/src/modules/spreadsheet-import/types/SpreadsheetImportDialogOptions.ts" \
-  "onSheetSelected?: (sheetName: string) => void;" \
-  "Reconciliation must learn which sheet the run read"
-check_file_contains \
-  "packages/twenty-front/src/modules/spreadsheet-import/types/SpreadsheetImportDialogOptions.ts" \
-  "precomputedMatches?: Record<string, string>;" \
-  "Reconciliation must pass the carrier's saved column map into the dialog"
-check_file_contains \
-  "packages/twenty-front/src/modules/spreadsheet-import/steps/components/MatchColumnsStep/MatchColumnsStep.tsx" \
-  "const existingFieldIndex = allowDuplicateFieldMatching" \
-  "Choosing a field must not unmatch its other column when duplicate matching is allowed"
-check_file_contains \
-  "packages/twenty-front/src/modules/spreadsheet-import/steps/components/UploadStep/UploadStep.tsx" \
-  "onSheetSelected?.(workbook.SheetNames[0]);" \
-  "Single-sheet uploads must report the sheet name to reconciliation"
-check_file_contains \
-  "packages/twenty-front/src/modules/spreadsheet-import/steps/components/SelectSheetStep/SelectSheetStep.tsx" \
-  "onSheetSelected?.(sheetName);" \
-  "Multi-sheet uploads must report the chosen sheet to reconciliation"
-check_file_contains \
-  "packages/twenty-front/src/modules/spreadsheet-import/hooks/useComputeColumnSuggestionsAndAutoMatch.ts" \
-  "precomputedMatches," \
-  "Auto-match must pass the saved column map to getMatchedColumnsWithFuse"
-check_file_contains \
-  "packages/twenty-front/src/modules/spreadsheet-import/utils/getMatchedColumnsWithFuse.ts" \
-  "const precomputedFieldKey = precomputedMatches?.[column.header];" \
-  "A saved column match must win over Fuse matching"
-check_file_contains \
-  "packages/twenty-front/src/modules/spreadsheet-import/utils/getMatchedColumnsWithFuse.ts" \
-  "threshold: 0.2," \
-  "Fuse threshold stays stricter than upstream's 0.3 for carrier headers"
-check_file_contains \
   "packages/twenty-front/src/modules/spreadsheet-import/utils/getMatchedColumnsWithFuse.ts" \
   "secondMatch.score > firstMatch.score + 0.05" \
   "Auto-match accepts a near-exact match or a clearly best one (long relation labels tie)"
@@ -6930,13 +5773,6 @@ check_file_contains \
   "packages/twenty-front/src/modules/spreadsheet-import/utils/getMatchedColumnsWithFuse.ts" \
   "field.alternateMatches" \
   "Keep upstream's alternateMatches search key next to the Omnia matching rules"
-check_file_exists \
-  "packages/twenty-front/src/modules/spreadsheet-import/utils/__tests__/getMatchedColumnsWithFusePrecomputedMatches.test.ts" \
-  "Regression test: saved column matches win over Fuse and fall back when the field is gone"
-check_file_contains \
-  "packages/twenty-front/src/modules/spreadsheet-import/utils/getMatchedColumnsWithFuse.ts" \
-  "precomputedMatches" \
-  "getMatchedColumnsWithFuse must accept precomputedMatches param"
 
 echo ""
 echo "--- Spreadsheet import: whitespace trim and unlimited rows ---"
@@ -7536,23 +6372,8 @@ echo ""
 echo "--- Record creation form extensions (v2.58): reconciliation create intercept ---"
 check_file_contains \
   "packages/twenty-front/src/modules/object-record/hooks/useCreateNewRecord.ts" \
-  "openReconciliationWizard" \
-  "Create on reconciliation must open the run wizard instead of the record creation form"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/hooks/useCreateNewRecord.ts" \
   "requestRecordCreation" \
   "Record creation must go through the upstream creation form (nothing is persisted before Create)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/hooks/useCreateNewRecord.ts" \
-  "sidePanelNavigationStackState" \
-  "Create on a reconciliation index open in the side panel must not navigate the main page to a second carrier picker"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/hooks/useCreateNewRecord.ts" \
-  "OMNIA-CUSTOM: reconciliation intercept dependencies" \
-  "createNewRecord must re-create when the location changes, or the reconciliation intercept reads a stale pathname"
-check_file_exists \
-  "packages/twenty-front/src/modules/object-record/hooks/__tests__/useCreateNewRecord.test.tsx" \
-  "Spec for the reconciliation create intercept in useCreateNewRecord"
 
 echo ""
 echo "--- Record creation form extensions (v2.58) ---"
@@ -7654,14 +6475,6 @@ check_file_exists \
 
 echo ""
 echo "--- Review item comments side-panel page ---"
-check_file_contains \
-  "packages/twenty-shared/src/types/SidePanelPages.ts" \
-  "ReviewItemComments" \
-  "SidePanelPages enum must include ReviewItemComments for the audit-comments side panel"
-check_file_contains \
-  "packages/twenty-front/src/modules/side-panel/constants/SidePanelPagesConfig.tsx" \
-  "SidePanelReviewItemCommentsPage" \
-  "SIDE_PANEL_PAGES_CONFIG must register SidePanelReviewItemCommentsPage for SidePanelPages.ReviewItemComments"
 
 # ======================================================================
 # Front: navigation shell and sidebar
@@ -7772,10 +6585,6 @@ check_file_contains \
   "packages/twenty-front/src/modules/app/hooks/__tests__/usePageChangeEffectNavigateLocation.test.ts" \
   "sends a deactivated object index to the home page" \
   "Regression tests for the deactivated/deleted object redirects must stay"
-check_file_contains \
-  "packages/twenty-front/src/modules/app/routing/utils/__tests__/createWorkspaceRouteObjects.test.tsx" \
-  "serves the reconciliation review URL from the generic record show route" \
-  "Regression test: /object/reconciliation/:id must stay on the generic show route (CORE_OBJECT_SHOW_PAGES + route context store)"
 check_file_contains \
   "packages/twenty-front/src/modules/app/hooks/__tests__/usePageChangeEffectNavigateLocation.test.ts" \
   "stays on SignInUp while a trusted sibling URL is in the query" \
@@ -8707,10 +7516,6 @@ check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-field/hooks/useRelevantRecordsGqlFields.ts" \
   "mergeRelationSubFieldsIntoRecordGqlFields" \
   "Record index query must fetch relation sub-field columns inside their relation selection"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-index/components/RecordIndexContainer.tsx" \
-  "ReconciliationCarrierPickerModal" \
-  "Reconciliation index must mount the carrier picker step of the run wizard"
 
 echo ""
 echo "--- Relation sub-field columns: table header ---"
@@ -8956,14 +7761,6 @@ check_file_exists \
 
 echo ""
 echo "--- Filters outside a record index (reconciliation review page) ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/views/components/ViewBarFilterDropdownAdvancedFilterButton.tsx" \
-  "ViewBarFilterDropdownAdvancedFilterButtonInner" \
-  "Advanced filter button must render nothing without a current view (reconciliation review page); upstream throws"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/object-filter-dropdown/hooks/useOptionsForSelect.ts" \
-  "useRecordIndexContextOrThrow" \
-  "useOptionsForSelect must read object metadata from RecordIndexContext, not the URL (reconciliation review page)"
 
 echo ""
 echo "--- One-to-many relation filters on upstream relation traversal (ftv U17-U19, U23) ---"
@@ -9133,82 +7930,6 @@ echo "=== Front: record pages, fields, pickers, timeline and reconciliation revi
 
 echo ""
 echo "--- Reconciliation inline diff overlay ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationInlineCellDiffValue.tsx" \
-  "promotePrimaryPhoneToAdditional" \
-  "Inline diff Accept must promote old primary phone/email to additional* (reconciliation review page)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationInlineCellDiffValue.tsx" \
-  "fieldDiff.note" \
-  "Inline diff must render note as a tooltip over the diff display (reconciliation review page)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationInlineCellDiffValue.tsx" \
-  'fieldDiff.oldValue !== fieldDiff.newValue' \
-  "Inline diff must render and allow Accept/Undo when either side of the diff is null"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationInlineCellDiffValue.tsx" \
-  "normalizeDiffComparableValue" \
-  "Inline diff accepted-state comparison must treat null/undefined/empty strings consistently"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationInlineCellDiffValue.tsx" \
-  "coerceFieldDiffValueForRecordUpdate" \
-  "Inline diff Accept/Undo must coerce numeric diff strings before record updates"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationInlineCellDiffValue.tsx" \
-  "color: #fff" \
-  "Inline diff accept button must use theme colors, not hardcoded white"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-inline-cell/components/RecordInlineCellContainer.tsx" \
-  "ReconciliationInlineCellDiffValue" \
-  "Inline cell value slot must branch to the reconciliation diff overlay (reconciliation review page)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-inline-cell/components/RecordInlineCellContainer.tsx" \
-  "useReconciliationFieldDiff" \
-  "Inline cell must read its reconciliation diff through the context-only hook (no per-cell store subscriptions)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useReconciliationFieldDiff.ts" \
-  "isForbidden === true" \
-  "Reconciliation diff overlay must never render over a field the reader cannot see (PHI)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationInlineCellDiffValue.tsx" \
-  "disabled={isRecordFieldReadOnly}" \
-  "Inline diff Accept/Undo must be disabled when the reader cannot edit the field"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/types/FieldDiffOverlay.ts" \
-  "note?: string | null" \
-  "FieldDiffOverlay must carry note for per-field diff explanations (reconciliation status-change reason)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/utils/getFieldDiffOverlay.ts" \
-  "fieldDiff.bobValue === fieldDiff.crmValue" \
-  "Diff overlay mapping must only drop no-op diffs, never diffs whose proposed value is null"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/reconciliation/utils/getFieldDiffOverlay.ts" \
-  "bobValue === null" \
-  "Diff overlay mapping must keep diffs that clear a field (null proposal)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/utils/getFieldDiffOverlay.ts" \
-  "fieldDiff.action === 'INFO_ONLY'" \
-  "Inline review must never offer Accept on INFO_ONLY diffs (server never writes them)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/utils/getRelationScopedFieldDiffs.ts" \
-  "startsWith(relationPathPrefix)" \
-  "Relation diff scope must keep only <relation>.* diffs and strip the prefix"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationRelationDiffsScope.tsx" \
-  "getRelationScopedFieldDiffs" \
-  "Expanded related record must see its own diffs re-rooted (lead.phones.* -> phones.*)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationRelationNameDiffChip.tsx" \
-  "restrictedFieldNames.includes('name')" \
-  "Relation name-diff chip must fall back to the plain chip when the reader cannot see the name (PHI)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field-list/record-detail-section/relation/components/RecordDetailRelationRecordsListItem.tsx" \
-  "ReconciliationRelationNameDiffChip" \
-  "Relation chip must render the reconciliation name-diff chip (old -> new, Accept/Undo) on the review page"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-record/record-field-list/record-detail-section/relation/components/RecordDetailRelationRecordsListItem.tsx" \
-  "ReconciliationRelationDiffsScope" \
-  "Expanded related record must be wrapped in the reconciliation relation diff scope"
 check_file_not_contains \
   "packages/twenty-front/src/modules/object-record/record-field-list/record-detail-section/relation/components/RecordDetailRelationRecordsListItem.tsx" \
   "IconTrash" \
@@ -9217,51 +7938,6 @@ check_file_not_contains \
   "packages/twenty-front/src/modules/object-record/record-field-list/record-detail-section/relation/components/RecordDetailRelationRecordsListItem.tsx" \
   "useDeleteOneRecord" \
   "Relation chip must not wire a delete of the related record (Detach only)"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/types/FieldDiffOverlay.ts" \
-  "Reconciliation inline diff overlay type (moved out of FieldContext)"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useReconciliationFieldDiff.ts" \
-  "Context-only hook giving each inline cell its reconciliation diff"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationInlineCellDiffValue.tsx" \
-  "Inline diff value (old -> new, Accept/Undo, highlight, note tooltip)"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationRelationNameDiffChip.tsx" \
-  "Relation chip with name diff and Accept/Undo (reconciliation review)"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationRelationDiffsScope.tsx" \
-  "Re-provides ReconciliationDiffsContext with one relation's diffs, prefix stripped"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/utils/getFieldDiffOverlay.ts" \
-  "FieldDiff -> FieldDiffOverlay mapping (moved out of RecordFieldList)"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/utils/getRelationScopedFieldDiffs.ts" \
-  "Relation-scoped diff helper"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/utils/normalizeDiffComparableValue.ts" \
-  "Null-safe diff comparison helper (moved out of RecordInlineCellContainer)"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/contexts/ReconciliationDiffsContext.ts" \
-  "Reconciliation diffs context (contract with the review page)"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/utils/__tests__/getFieldDiffOverlay.test.ts" \
-  "Spec for composite matching, no-op skip and null proposals"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/utils/__tests__/getRelationScopedFieldDiffs.test.ts" \
-  "Spec for relation diff scoping"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/utils/__tests__/normalizeDiffComparableValue.test.ts" \
-  "Spec for null-safe diff comparison"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/utils/getRelationFieldNamesWithPendingDiffs.ts" \
-  "Relations auto-expand while their BOB diffs are pending and collapse once resolved"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/components/__tests__/ReconciliationInlineCellDiffValue.test.tsx" \
-  "Inline diff Accept/Undo payload spec: NUMBER coercion, phone/email promotion, clearing, read-only guard"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/utils/__tests__/getRelationFieldNamesWithPendingDiffs.test.ts" \
-  "Omnia test from the v2.58 merge (G2): getRelationFieldNamesWithPendingDiffs.test.ts"
 
 echo ""
 echo "--- Workflow filter: IS_NOT_RELATIVE operand ---"
@@ -9302,9 +7978,6 @@ check_file_contains \
   "packages/twenty-front/src/modules/ui/feedback/background-job-indicator/components/__tests__/BackgroundJobIndicator.test.tsx" \
   "should let a running job be cancelled" \
   "Indicator spec must cover the Cancel action on running cards"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/hooks/__tests__/useOpenReconciliationWizard.test.tsx" \
-  "Run wizard spec: renders without reconciliation metadata (every create entry point renders it), ignores a run while configs load, stable callback"
 
 echo ""
 echo "--- Dashboard chart bucket filters ---"
@@ -9647,120 +8320,12 @@ check_file_contains \
 
 echo ""
 echo "--- Reconciliation review page (CORE_OBJECT_SHOW_PAGES) ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-core/constants/CoreObjectShowPages.ts" \
-  "'reconciliation'" \
-  "Reconciliation review page must be a CORE_OBJECT_SHOW_PAGES entry (standard /object/reconciliation/:id route + route context store)"
-check_file_contains \
-  "packages/twenty-front/src/modules/object-core/constants/CoreObjectShowPages.ts" \
-  "new Map<string, CoreObjectShowPageComponent>" \
-  "CORE_OBJECT_SHOW_PAGES must accept workspace object names (string keys), not only StandardObjectNameSingular"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationReviewPage.tsx" \
-  "RecordShowPageContent" \
-  "A reconciliation opened in the side panel must fall back to the default record page"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationReviewPageContent.tsx" \
-  "contextStoreCurrentPageTypeComponentState" \
-  "Review page must not write the context store by hand; the /object/reconciliation/:id route sets it"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/MatchedDiffView.tsx" \
-  "ReconciliationDiffsContext.Provider" \
-  "Matched view must hand BOB diffs to the inline cells through ReconciliationDiffsContext"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/MatchedDiffView.tsx" \
-  "ReconciliationRecordRelationsList" \
-  "Matched view must render the policy relations through the Omnia relations list (upstream RecordFieldList is non-relation only)"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationRecordRelationsList.tsx" \
-  "Review page relations list (readable relation fields, reassign dropdown, auto-expanding pending diffs)"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationRecordRelationSection.tsx" \
-  "Review page relation section (title, All (N) link, reassign dropdown, list items)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationRecordRelationsList.tsx" \
-  "useFieldListFieldMetadataItems" \
-  "Review relations list must start from readableFields and readable relation targets (HIPAA)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationFilterBar.tsx" \
-  "getViewBarFilterDropdownId(viewBarId)" \
-  "Review filter bar must scope its filter dropdown to its own viewBarId"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useReconciliationActiveFilter.ts" \
-  "reviewItemMetadata.readableFields" \
-  "Review filters must only build predicates over readable reviewItem fields"
 
 echo ""
 echo "--- Reconciliation flows: wizard, carrier picker, comments, audit tasks ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useOpenCreateAuditTaskDraft.ts" \
-  "requestRecordCreation" \
-  "Audit tasks must be created through the record creation form (nothing is saved until Create)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useOpenCreateAuditTaskDraft.ts" \
-  "createRecordWithAttachmentHandler" \
-  "Audit task retries must reuse the saved task, so a failed review-item link never creates a second task"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useOpenCreateAuditTaskDraft.ts" \
-  "draftRecordIdsState" \
-  "Audit tasks must not use the removed side-panel draft state"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useOpenReconciliationWizard.ts" \
-  "reconciliationCarrierPickerState" \
-  "Run wizard must hand every run to the carrier picker on the reconciliation index"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useOpenReconciliationWizard.ts" \
-  "useShowAuthModal" \
-  "Run wizard must not use the auth modal guard (removed upstream, #22398)"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useOpenReconciliationWizard.ts" \
-  "useSnackBar" \
-  "Run wizard must use v2.58 toasts, not the removed snackbar"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useOpenReconciliationImportDialog.ts" \
-  "useShowAuthModal" \
-  "Reconciliation import dialog must not use the auth modal guard (removed upstream, #22398)"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useOpenReconciliationImportDialog.ts" \
-  "useSnackBar" \
-  "Reconciliation import dialog must report failures with useToast"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useOpenReconciliationImportDialog.ts" \
-  "START_RECONCILIATION_PARSING" \
-  "Reconciliation import must trigger the parse + match pipeline after upload"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationCarrierPickerModal.tsx" \
-  "DialogInstance" \
-  "Carrier picker must use the v2.58 Dialog (ModalStatefulWrapper and ConfirmationModal are gone)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/SidePanelReviewItemCommentsPage.tsx" \
-  "getRichTextFieldTextLines" \
-  "Comment previews must read TipTap, markdown and legacy BlockNote task bodies"
-check_file_not_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/SidePanelReviewItemCommentsPage.tsx" \
-  "blocknote-editor" \
-  "Comments panel must not import the removed BlockNote editor utils"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/SidePanelReviewItemCommentsPage.tsx" \
-  "getViewBarFilterDropdownId" \
-  "Comments filter dropdown must be scoped to its own view bar, not the page-level filter"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/hooks/useFilteredTasksForReviewItem.ts" \
-  "useTasks" \
-  "Review item comments must load tasks through the permission-checked upstream task hook"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/hooks/__tests__/useOpenCreateAuditTaskDraft.test.tsx" \
-  "Audit task retry-without-duplicate spec"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/components/__tests__/ReconciliationCarrierPickerModal.test.tsx" \
-  "Carrier picker spec (one config opens the import, several show the picker, none explains)"
 
 echo ""
 echo "--- RECONCILIATION flag label (C8) ---"
-check_file_contains \
-  "packages/twenty-front/src/modules/marketplace/constants/PermissionFlagSummaryConfigs.ts" \
-  "PermissionFlagType.RECONCILIATION" \
-  "Marketplace permission summary must label the Omnia RECONCILIATION flag (Record<PermissionFlagType, ...> needs every flag)"
 
 echo ""
 echo "--- Record fetch and SSE (upstream-native guards, no-cache offset fetch) ---"
@@ -9779,64 +8344,6 @@ check_file_contains \
   "packages/twenty-front/src/modules/object-record/record-field-list/record-detail-section/relation/components/RecordDetailRelationRecordsListItem.tsx" \
   "Delete intentionally omitted" \
   "Relation chip menu must NOT offer Delete — only Detach (admins were cross-deleting related records)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/MatchedDiffView.tsx" \
-  'cancelId && cancelId !== policyId' \
-  "Reconciliation Apply all must not cancel the same policy it is updating"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/MatchedDiffView.tsx" \
-  "normalizeDiffComparableValue(value) === d.bobValue" \
-  "Reconciliation Apply all / Undo all accepted-state detection must handle null target values"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/MatchedDiffView.tsx" \
-  "useRecordStoreValue" \
-  "Reconciliation review must read recordStoreFamilyState through the lint-compatible helper"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/utils/buildSyntheticPolicyRecord.ts" \
-  "current-month payment coverage" \
-  "Frontend synthetic reconciliation status derivation must mirror Ambetter current-month payment coverage"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/utils/buildSyntheticPolicyRecord.ts" \
-  "Missing paid-through data is not current" \
-  "Frontend synthetic reconciliation status derivation must keep missing paid-through active policies in payment error"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/utils/buildSyntheticPolicyRecord.ts" \
-  "normalizePaidThroughDateForEffectiveDate" \
-  "Frontend synthetic reconciliation must blank paid-through dates before the policy effective date"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/UnmatchedView.tsx" \
-  "normalizePaidThroughDateForEffectiveDate" \
-  "Unmatched reconciliation create flow must blank stale pre-effective paid-through dates"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationReviewPageContent.tsx" \
-  "SidePanelToggleButton" \
-  "Reconciliation review page must mount the SidePanelToggleButton (cmd+K hotkey entry point) in the header"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationReviewBody.tsx" \
-  "BATCH_APPLY_REVIEW_ITEMS" \
-  "Reconciliation review body must use the CRM-mutating batch apply/undo mutation"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationReviewBody.tsx" \
-  "RECONCILIATION_AUTO_APPLY_BLOCKING_FLAGS" \
-  "Reconciliation review body must use the shared blocking-flag list (client/server parity)"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationToolbar.tsx" \
-  "batchUndoCount" \
-  "Reconciliation toolbar must expose batch undo alongside batch apply"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/MatchedDiffView.tsx" \
-  "syncReviewItemDecisionWithServer" \
-  "Individual reconciliation Apply all must sync through the server mutation for learned rules"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/utils/invertColumnMapping.ts" \
-  "Frontend must resolve BOB values via inverted columnMapping, not hardcoded Ambetter headers"
-check_file_contains \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationCarrierPickerModal.tsx" \
-  "resolveCarrierConfigSelection" \
-  "Run wizard must route through carrier selection, never the first carrierConfig record"
-check_file_exists \
-  "packages/twenty-front/src/modules/reconciliation/components/ReconciliationRunSummaryBanner.tsx" \
-  "Review page must surface run stats/errors/warnings to operators"
 
 # ======================================================================
 # Repository tooling, AI instructions and CI

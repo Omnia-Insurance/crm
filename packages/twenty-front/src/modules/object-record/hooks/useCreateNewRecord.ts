@@ -9,16 +9,11 @@ import { useUpsertRecordsInStore } from '@/object-record/record-store/hooks/useU
 import { newRecordTitleCellToOpenState } from '@/object-record/record-title-cell/states/newRecordTitleCellToOpenState';
 import { type ObjectRecord } from '@/object-record/types/ObjectRecord';
 import { type OnRecordCreated } from '@/object-record/types/OnRecordCreated';
-// OMNIA-CUSTOM: reconciliation create opens the run wizard
-import { useOpenReconciliationWizard } from '@/reconciliation/hooks/useOpenReconciliationWizard';
-import { isSidePanelOpenedState } from '@/side-panel/states/isSidePanelOpenedState';
-import { sidePanelNavigationStackState } from '@/side-panel/states/sidePanelNavigationStackState';
 import { useOpenRecordInSidePanel } from '@/side-panel/hooks/useOpenRecordInSidePanel';
 import { useSidePanelMenu } from '@/side-panel/hooks/useSidePanelMenu';
 import { useWorkspaceSurface } from '@/ui/layout/hooks/useWorkspaceSurface';
 import { useStore } from 'jotai';
 import { useCallback } from 'react';
-import { matchPath, useLocation } from 'react-router-dom';
 import { AppPath, OpenRecordIn } from 'twenty-shared/types';
 import { isDefined } from 'twenty-shared/utils';
 import { v4 } from 'uuid';
@@ -60,10 +55,6 @@ export const useCreateNewRecord = ({
       objectMetadataItem,
     });
 
-  // OMNIA-CUSTOM: reconciliation runs start from the carrier import wizard, never a blank record
-  const { openReconciliationWizard } = useOpenReconciliationWizard();
-  const location = useLocation();
-
   const createRecord = useCallback(
     async (recordInput?: Partial<ObjectRecord>) => {
       const recordId = v4();
@@ -100,35 +91,6 @@ export const useCreateNewRecord = ({
 
   const createNewRecord = useCallback(
     async (recordInput?: Partial<ObjectRecord>) => {
-      // OMNIA-CUSTOM: the wizard's carrier picker is mounted on the reconciliation index only.
-      // Commands run outside the side panel's router, so its routed page is read from the store.
-      if (objectMetadataItem.nameSingular === 'reconciliation') {
-        const sidePanelPathname = store.get(isSidePanelOpenedState.atom)
-          ? store.get(sidePanelNavigationStackState.atom).at(-1)?.routedLocation
-              ?.pathname
-          : undefined;
-
-        const isReconciliationIndexShown = [
-          location.pathname,
-          sidePanelPathname,
-        ].some(
-          (pathname) =>
-            isDefined(pathname) &&
-            matchPath(AppPath.RecordIndexPage, pathname)?.params
-              .objectNamePlural === objectMetadataItem.namePlural,
-        );
-
-        if (!isReconciliationIndexShown) {
-          navigate(AppPath.RecordIndexPage, {
-            objectNamePlural: objectMetadataItem.namePlural,
-          });
-        }
-
-        await openReconciliationWizard();
-
-        return;
-      }
-
       let submittedRecordInput = recordInput;
 
       const createdRecord = await requestRecordCreation({
@@ -206,9 +168,6 @@ export const useCreateNewRecord = ({
       closeSidePanelMenu,
       workspaceSurface.type,
       requestRecordCreation,
-      // OMNIA-CUSTOM: reconciliation intercept dependencies
-      location.pathname,
-      openReconciliationWizard,
     ],
   );
 
