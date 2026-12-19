@@ -2200,39 +2200,16 @@ check_file_exists \
 echo ""
 echo "--- Timeline activity row-level security (HIPAA) ---"
 check_file_contains \
-  "packages/twenty-server/src/modules/timeline/query-hooks/apply-timeline-activities-visibility-restrictions.service.ts" \
-  "findTimelineActivitiesDescribingUnreadableRecords" \
-  "Timeline diffs and cached names must follow the row-level security of the activity's target and linked records; upstream only checks object-level readability of linked objects, and Omnia runs without related record paths"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/query-hooks/apply-timeline-activities-visibility-restrictions.service.ts" \
-  "omitDescribedRecordValuesFromTimelineActivity(timelineActivity)" \
-  "Activities describing unreadable records must lose their diff and cached name"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/query-hooks/apply-timeline-activities-visibility-restrictions.service.ts" \
-  "return new Set(restrictableTimelineActivities);" \
-  "A reader whose permissions cannot be resolved must read no diff or cached name (fail closed)"
-check_file_contains \
   "packages/twenty-server/src/modules/timeline/query-hooks/timeline-query-hook.module.ts" \
   "PermissionsModule" \
   "The timeline visibility handler injects the record permission services"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/utils/add-timeline-activity-object-columns-to-select.util.ts" \
-  "flatFieldMetadata.name === 'linkedRecordId'" \
-  "linkedRecordId must be selected so the row-level check reaches the linked record (otherwise linked activities fail closed for restricted readers)"
 check_file_contains \
   "packages/twenty-server/src/engine/api/common/common-query-runners/common-group-by-query-runner.service.ts" \
   "assertTimelineActivityPropertiesAreQueryableOrThrow" \
   "Restricted readers must not group timeline activities by linkedRecordCachedName (group keys would return cached names)"
 check_file_exists \
-  "packages/twenty-server/src/modules/timeline/utils/omit-described-record-values-from-timeline-activity.util.ts" \
-  "Omnia timeline redaction: empty diff and null cached name"
-check_file_exists \
   "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
   "Timeline row-level security spec: other agent's lead, review item, linked records, admin, fail closed, events, group by"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
-  "should omit the diff of another agent's lead" \
-  "Spec pins that an agent cannot read another agent's lead diffs through the timeline"
 check_file_contains \
   "packages/twenty-server/src/engine/core-modules/search/services/search.service.ts" \
   "nameSingular === 'timelineActivity'" \
@@ -2245,21 +2222,24 @@ check_file_contains \
   "'searchVector'," \
   "searchVector is tokenised from linkedRecordCachedName, so it is redacted, checked and refused like the cached name"
 check_file_contains \
-  "packages/twenty-server/src/modules/timeline/query-hooks/apply-timeline-activities-visibility-restrictions.service.ts" \
-  "TIMELINE_ACTIVITY_DESCRIBED_RECORD_VALUE_FIELD_NAMES.some(" \
-  "A timeline activity selected only for its search vector must still go through the row-level check"
+  "packages/twenty-server/src/engine/permissions/record-read-custom-permissions/handlers/timeline-activity/timeline-activity-read-custom-permission-handler.service.ts" \
+  "'linkedRecordCachedName' in timelineActivity ||" \
+  "An activity read only for its cached name or search vector must still go through the row-level check"
 check_file_contains \
-  "packages/twenty-server/src/modules/timeline/utils/omit-described-record-values-from-timeline-activity.util.ts" \
-  "if ('searchVector' in timelineActivity) {" \
-  "Activities describing unreadable records must lose their search vector (the cached name in tokens)"
-check_file_not_contains \
-  "packages/twenty-server/src/modules/timeline/utils/omit-described-record-values-from-timeline-activity.util.ts" \
-  "...properties," \
-  "Keys apps write into properties can hold the record's values; the redaction must not spread them back"
+  "packages/twenty-server/src/engine/permissions/record-read-custom-permissions/handlers/timeline-activity/timeline-activity-read-custom-permission-handler.service.ts" \
+  "omitUnreadableTimelineActivityCachedName({" \
+  "Upstream redacts an unreadable record's diff only; its cached name and search vector must go too"
 check_file_contains \
-  "packages/twenty-server/src/modules/timeline/utils/add-timeline-activity-object-columns-to-select.util.ts" \
-  "isDefined(select[fieldName])" \
-  "Selecting only the cached name or search vector must also select the columns the row-level check needs"
+  "packages/twenty-server/src/engine/permissions/record-read-custom-permissions/handlers/timeline-activity/timeline-activity-read-custom-permission-handler.service.ts" \
+  "omitUnreadableCachedNameFromTimelineActivityEvent({" \
+  "Timeline events (realtime, webhooks) must lose an unreadable record's cached name too"
+check_file_contains \
+  "packages/twenty-server/src/modules/timeline/utils/omit-unreadable-timeline-activity-cached-name.util.ts" \
+  "isDefined(sourceRecord?.recordId) &&" \
+  "An activity whose source record cannot be resolved must read no cached name (fail closed)"
+check_file_exists \
+  "packages/twenty-server/src/modules/timeline/utils/__tests__/omit-unreadable-timeline-activity-cached-name.util.spec.ts" \
+  "Omnia test: cached name and search vector redaction, fail closed, event snapshots and diff"
 check_file_contains \
   "packages/twenty-server/src/modules/timeline/utils/assert-timeline-activity-properties-are-queryable-or-throw.util.ts" \
   "TIMELINE_ACTIVITY_DESCRIBED_RECORD_VALUE_FIELD_NAMES.some(" \
@@ -2323,24 +2303,12 @@ check_file_contains \
   "The timeline create check reads object metadata from the workspace cache"
 check_file_contains \
   "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
-  "should check a timeline activity selected only for its search vector" \
-  "Spec pins the search vector redaction"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
   "to a role held only by row-level rules, since cursors carry the raw value" \
   "Spec pins the row-level gate on filter/order/group-by"
 check_file_contains \
   "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
   "should refuse an agent's update of another agent's lead activity that %s" \
   "Spec pins the re-targeting and unlinking refusal"
-check_file_contains \
-  "packages/twenty-server/src/modules/timeline/__tests__/omnia-timeline-activity-row-level-security.spec.ts" \
-  "should strip nested timeline activities through the registered handler" \
-  "Spec pins the handler registration and nested collection"
-
-# ======================================================================
-# twenty-shared: Omnia types and helpers
-# ======================================================================
 echo ""
 echo "=== twenty-shared: Omnia types and helpers ==="
 
@@ -2447,11 +2415,6 @@ echo "=== Server metadata: requiredCondition, view-field sub-fields, nav targets
 
 echo ""
 echo "--- View-field sub-field columns (C6) ---"
-check_file_contains \
-  "packages/twenty-server/src/engine/metadata-modules/metadata-side-effect/handlers/utils/compute-system-view-fields-to-create.util.ts" \
-  "subFieldName: null" \
-  "v2.58 system view-field builder must set subFieldName (representative builder marker)"
-
 echo ""
 echo "--- Field searchability default (create and update transpilers) ---"
 check_file_contains \

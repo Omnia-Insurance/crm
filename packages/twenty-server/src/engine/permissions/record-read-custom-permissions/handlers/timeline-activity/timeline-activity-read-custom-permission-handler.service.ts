@@ -21,6 +21,9 @@ import { type FlatObjectMetadata } from 'src/engine/metadata-modules/flat-object
 import { type PermissionsPrincipalsWithRolesContext } from 'src/engine/permissions/principal/types/permissions-principals-with-roles-context.type';
 import { PrincipalPermissionsReadService } from 'src/engine/permissions/principal-permissions-read.service';
 import { RecordPermissionsReadService } from 'src/engine/permissions/record-permissions-read.service';
+// OMNIA-CUSTOM: cached name redaction
+import { omitUnreadableCachedNameFromTimelineActivityEvent } from 'src/modules/timeline/utils/omit-unreadable-cached-name-from-timeline-activity-event.util';
+import { omitUnreadableTimelineActivityCachedName } from 'src/modules/timeline/utils/omit-unreadable-timeline-activity-cached-name.util';
 import { buildSystemAuthContext } from 'src/engine/twenty-orm/utils/build-system-auth-context.util';
 import { WorkspaceOrmManager } from 'src/engine/twenty-orm/workspace-orm.manager';
 import { buildIsTimelineActivitySourceRecordReadable } from 'src/engine/permissions/record-read-custom-permissions/handlers/timeline-activity/utils/build-is-timeline-activity-source-record-readable.util';
@@ -47,8 +50,12 @@ export class TimelineActivityReadCustomPermissionHandlerService implements Recor
     flatObjectMetadataMaps,
     flatFieldMetadataMaps,
   }: RecordReadCustomPermissionRecordsInput): Promise<void> {
+    // OMNIA-CUSTOM: an activity read only for its cached name or search vector is checked too
     const timelineActivities = records.filter(
-      (timelineActivity) => 'properties' in timelineActivity,
+      (timelineActivity) =>
+        'properties' in timelineActivity ||
+        'linkedRecordCachedName' in timelineActivity ||
+        'searchVector' in timelineActivity,
     );
 
     if (timelineActivities.length === 0) {
@@ -73,16 +80,31 @@ export class TimelineActivityReadCustomPermissionHandlerService implements Recor
       });
 
     for (const timelineActivity of timelineActivities) {
-      timelineActivity.properties =
-        omitUnreadableFieldsFromTimelineActivityProperties({
-          properties: timelineActivity.properties,
-          timelineActivity:
-            sourceColumnsByTimelineActivityId.get(timelineActivity.id) ?? {},
-          recordReadRestrictions,
+      const sourceColumns =
+        sourceColumnsByTimelineActivityId.get(timelineActivity.id) ?? {};
+
+      if ('properties' in timelineActivity) {
+        timelineActivity.properties =
+          omitUnreadableFieldsFromTimelineActivityProperties({
+            properties: timelineActivity.properties,
+            timelineActivity: sourceColumns,
+            recordReadRestrictions,
+            isSourceRecordReadable,
+            flatObjectMetadataMaps,
+            flatFieldMetadataMaps,
+          });
+      }
+
+      // OMNIA-CUSTOM: an unreadable record's cached name and search vector are redacted with its diff
+      Object.assign(
+        timelineActivity,
+        omitUnreadableTimelineActivityCachedName({
+          timelineActivity,
+          sourceColumns,
           isSourceRecordReadable,
           flatObjectMetadataMaps,
-          flatFieldMetadataMaps,
-        });
+        }),
+      );
     }
   }
 
@@ -108,12 +130,17 @@ export class TimelineActivityReadCustomPermissionHandlerService implements Recor
       });
 
     return events.map((event) =>
-      omitUnreadableFieldsFromTimelineActivityEvent({
-        event,
-        recordReadRestrictions,
+      // OMNIA-CUSTOM: snapshots lose an unreadable record's cached name and search vector too
+      omitUnreadableCachedNameFromTimelineActivityEvent({
+        event: omitUnreadableFieldsFromTimelineActivityEvent({
+          event,
+          recordReadRestrictions,
+          isSourceRecordReadable,
+          flatObjectMetadataMaps,
+          flatFieldMetadataMaps,
+        }),
         isSourceRecordReadable,
         flatObjectMetadataMaps,
-        flatFieldMetadataMaps,
       }),
     );
   }

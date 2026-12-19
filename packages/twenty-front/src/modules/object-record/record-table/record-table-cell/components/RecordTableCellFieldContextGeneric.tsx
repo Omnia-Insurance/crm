@@ -2,6 +2,7 @@ import { getObjectPermissionsForObject } from '@/object-metadata/utils/getObject
 import { isRecordFieldReadOnly } from '@/object-record/read-only/utils/isRecordFieldReadOnly';
 import {
   FieldContext,
+  type GenericFieldContextType,
   type RecordUpdateHookParams,
 } from '@/object-record/record-field/ui/contexts/FieldContext';
 import { isFieldRelationManyToOne } from '@/object-record/record-field/ui/types/guards/isFieldRelationManyToOne';
@@ -15,7 +16,7 @@ import { RecordTableUpdateContext } from '@/object-record/record-table/contexts/
 import { isRecordTableCellsNonEditableComponentState } from '@/object-record/record-table/states/isRecordTableCellsNonEditableComponentState';
 import { type RecordTableCellFieldTarget } from '@/object-record/record-table/types/RecordTableCellFieldTarget';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
-import { useContext, type ReactNode } from 'react';
+import { useContext, useMemo, type ReactNode } from 'react';
 import {
   canAccessThroughAllRecordsOrRlsPermission,
   isDefined,
@@ -48,106 +49,122 @@ export const RecordTableCellFieldContextGeneric = ({
 
   const updateRecord = useContext(RecordTableUpdateContext);
 
-  const updateTargetRecord = (params: RecordUpdateHookParams) =>
-    updateRecord?.({
-      ...params,
-      objectNameSingular: objectMetadataItem.nameSingular,
-    });
-
-  let hasObjectReadPermissions = canAccessThroughAllRecordsOrRlsPermission({
-    objectRecordsPermissions: getObjectPermissionsForObject(
-      objectPermissionsByObjectMetadataId,
-      objectMetadataItem.id,
-    ),
-    operationType: 'read',
-  });
-  let isInvalidJunctionRelation = false;
-
-  // todo @guillim : adjust this to handle morph relations permissions display
-  if (
-    isFieldRelationManyToOne(fieldDefinition) ||
-    isFieldRelationOneToMany(fieldDefinition)
-  ) {
-    const relationObjectMetadataId =
-      fieldDefinition.metadata.relationObjectMetadataId;
-
-    const relationObjectPermissions = getObjectPermissionsForObject(
-      objectPermissionsByObjectMetadataId,
-      relationObjectMetadataId,
-    );
-
-    hasObjectReadPermissions = canAccessThroughAllRecordsOrRlsPermission({
-      objectRecordsPermissions: relationObjectPermissions,
-      operationType: 'read',
-    });
-
-    if (hasObjectReadPermissions) {
-      const junctionConfig = resolveJunctionConfig({
-        settings: fieldDefinition.metadata.settings,
-        relationObjectMetadataId,
-        relationTargetFieldMetadataId:
-          fieldDefinition.metadata.relationFieldMetadataId,
-        sourceObjectMetadataId: objectMetadataItem.id,
-        objectMetadataItems,
+  // OMNIA-CUSTOM: memoized (one value per cell), so cells only re-render when their inputs change
+  const fieldContextValue = useMemo<GenericFieldContextType>(() => {
+    const updateTargetRecord = (params: RecordUpdateHookParams) =>
+      updateRecord?.({
+        ...params,
+        objectNameSingular: objectMetadataItem.nameSingular,
       });
 
-      if (isDefined(junctionConfig)) {
-        isInvalidJunctionRelation = !isUsableJunctionConfig(junctionConfig);
+    let hasObjectReadPermissions = canAccessThroughAllRecordsOrRlsPermission({
+      objectRecordsPermissions: getObjectPermissionsForObject(
+        objectPermissionsByObjectMetadataId,
+        objectMetadataItem.id,
+      ),
+      operationType: 'read',
+    });
+    let isInvalidJunctionRelation = false;
 
-        if (isInvalidJunctionRelation) {
-          hasObjectReadPermissions = false;
-        }
+    // todo @guillim : adjust this to handle morph relations permissions display
+    if (
+      isFieldRelationManyToOne(fieldDefinition) ||
+      isFieldRelationOneToMany(fieldDefinition)
+    ) {
+      const relationObjectMetadataId =
+        fieldDefinition.metadata.relationObjectMetadataId;
 
-        const targetObjectMetadataIds = junctionConfig.targetFields.flatMap(
-          getTargetObjectMetadataIdsFromField,
-        );
+      const relationObjectPermissions = getObjectPermissionsForObject(
+        objectPermissionsByObjectMetadataId,
+        relationObjectMetadataId,
+      );
 
-        if (targetObjectMetadataIds.length > 0) {
-          hasObjectReadPermissions = targetObjectMetadataIds.some((targetId) =>
-            canAccessThroughAllRecordsOrRlsPermission({
-              objectRecordsPermissions: getObjectPermissionsForObject(
-                objectPermissionsByObjectMetadataId,
-                targetId,
-              ),
-              operationType: 'read',
-            }),
+      hasObjectReadPermissions = canAccessThroughAllRecordsOrRlsPermission({
+        objectRecordsPermissions: relationObjectPermissions,
+        operationType: 'read',
+      });
+
+      if (hasObjectReadPermissions) {
+        const junctionConfig = resolveJunctionConfig({
+          settings: fieldDefinition.metadata.settings,
+          relationObjectMetadataId,
+          relationTargetFieldMetadataId:
+            fieldDefinition.metadata.relationFieldMetadataId,
+          sourceObjectMetadataId: objectMetadataItem.id,
+          objectMetadataItems,
+        });
+
+        if (isDefined(junctionConfig)) {
+          isInvalidJunctionRelation = !isUsableJunctionConfig(junctionConfig);
+
+          if (isInvalidJunctionRelation) {
+            hasObjectReadPermissions = false;
+          }
+
+          const targetObjectMetadataIds = junctionConfig.targetFields.flatMap(
+            getTargetObjectMetadataIdsFromField,
           );
+
+          if (targetObjectMetadataIds.length > 0) {
+            hasObjectReadPermissions = targetObjectMetadataIds.some(
+              (targetId) =>
+                canAccessThroughAllRecordsOrRlsPermission({
+                  objectRecordsPermissions: getObjectPermissionsForObject(
+                    objectPermissionsByObjectMetadataId,
+                    targetId,
+                  ),
+                  operationType: 'read',
+                }),
+            );
+          }
         }
       }
     }
-  }
 
-  const isFieldRestricted = restrictedFieldNames.includes(
-    fieldDefinition.metadata.fieldName,
-  );
+    const isFieldRestricted = restrictedFieldNames.includes(
+      fieldDefinition.metadata.fieldName,
+    );
+
+    return {
+      fieldMetadataItemId: fieldMetadataItem.id,
+      recordId,
+      fieldDefinition,
+      useUpdateRecord: isDefined(updateRecord)
+        ? () => [updateTargetRecord, {}]
+        : undefined,
+      // Label identifier columns of the table get their own context
+      isLabelIdentifier: false,
+      displayedMaxRows: 1,
+      isRecordFieldReadOnly:
+        isRecordTableCellsNonEditable ||
+        isInvalidJunctionRelation ||
+        isFieldRestricted ||
+        isRecordFieldReadOnly({
+          isRecordReadOnly,
+          objectMetadataId: objectMetadataItem.id,
+          fieldMetadataItem,
+          fieldDefinition,
+          objectPermissionsByObjectMetadataId,
+        }),
+      isForbidden: !hasObjectReadPermissions || isFieldRestricted,
+      fieldValueKey,
+    };
+  }, [
+    fieldDefinition,
+    fieldMetadataItem,
+    fieldValueKey,
+    isRecordReadOnly,
+    isRecordTableCellsNonEditable,
+    objectMetadataItem,
+    objectMetadataItems,
+    objectPermissionsByObjectMetadataId,
+    recordId,
+    restrictedFieldNames,
+    updateRecord,
+  ]);
 
   return (
-    <FieldContext.Provider
-      value={{
-        fieldMetadataItemId: fieldMetadataItem.id,
-        recordId,
-        fieldDefinition,
-        useUpdateRecord: isDefined(updateRecord)
-          ? () => [updateTargetRecord, {}]
-          : undefined,
-        // Label identifier columns of the table get their own context
-        isLabelIdentifier: false,
-        displayedMaxRows: 1,
-        isRecordFieldReadOnly:
-          isRecordTableCellsNonEditable ||
-          isInvalidJunctionRelation ||
-          isFieldRestricted ||
-          isRecordFieldReadOnly({
-            isRecordReadOnly,
-            objectMetadataId: objectMetadataItem.id,
-            fieldMetadataItem,
-            fieldDefinition,
-            objectPermissionsByObjectMetadataId,
-          }),
-        isForbidden: !hasObjectReadPermissions || isFieldRestricted,
-        fieldValueKey,
-      }}
-    >
+    <FieldContext.Provider value={fieldContextValue}>
       {children}
     </FieldContext.Provider>
   );
