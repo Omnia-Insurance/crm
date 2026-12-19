@@ -22521,6 +22521,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"agentation@npm:^3.0.2":
+  version: 3.1.2
+  resolution: "agentation@npm:3.1.2"
+  peerDependencies:
+    react: ">=18.0.0"
+    react-dom: ">=18.0.0"
+  peerDependenciesMeta:
+    react:
+      optional: true
+    react-dom:
+      optional: true
+  checksum: 10c0/8f68480d2b9d1d04fc3d9fdda5a5af6689f68ed6dc4abad3af4753bfdc0d5a6ddd8ff8a34c1081a8eb69697d58d90dfe017844bc216d67db4c4107eb8c0b72f9
+  languageName: node
+  linkType: hard
+
 "agentkeepalive@npm:^4.2.1":
   version: 4.5.0
   resolution: "agentkeepalive@npm:4.5.0"
@@ -45339,6 +45354,7 @@ __metadata:
     "@vitest/coverage-istanbul": "npm:^4.1.0"
     "@wyw-in-js/vite": "npm:^1.1.0"
     "@xyflow/react": "npm:^12.4.2"
+    agentation: "npm:^3.0.2"
     ai: "npm:7.0.126"
     apollo-link-rest: "npm:^0.10.0-rc.2"
     apollo-upload-client: "npm:^19.0.0"
